@@ -1,0 +1,188 @@
+'use strict';
+// Planar contact solver. Road coordinates (x,s), metres, seconds, kg.
+// AI follows its original path with a separate inertial displacement.
+const contacts58=new WeakMap();
+function collisionBody(a){
+ let c=vehicle(a),t=a.yaw+a.slip+a.twist;
+ let w=c.width*.958,l=2.39*c.size;
+ return {a,w,l,rx:cos(t),rz:-sin(t),fx:sin(t),fz:cos(t),im:1/c.mass,ii:3/(c.mass*(w*w+l*l))}
+}
+function impactVelocity(a){
+ if(a===player)return [sin(a.yaw)*a.v+cos(a.yaw)*a.sway,cos(a.yaw)*a.v-sin(a.yaw)*a.sway];
+ let speed=a.sign?a.v*a.sign:a.v;
+ return [sin(a.yaw)*speed+a.kx,cos(a.yaw)*speed+a.kz]
+}
+function lever(x,z,nx,nz){return z*nx-x*nz}
+function projected58(b,x,z){
+ return abs(b.rx*x+b.rz*z)*b.w+abs(b.fx*x+b.fz*z)*b.l
+}
+// Clip the incident edge to the width of the reference face. A centred
+// bumper contact consequently generates no torque.
+function collisionPatch(A,B,dx,dz){
+ let depth=1e6,nx,nz,owner;
+ for(let b of [A,B])for(let i=0;i<2;i++){
+  let x=i?b.fx:b.rx,z=i?b.fz:b.rz,d=dx*x+dz*z;
+  let gap=projected58(A,x,z)+projected58(B,x,z)-abs(d);
+  if(gap<=0)return null;
+  if(gap<depth){depth=gap;nx=d<0?-x:x;nz=d<0?-z:z;owner=b}
+ }
+ let other=owner===A?B:A,tx=nz,tz=-nx,along=dx*tx+dz*tz;
+ let tc=owner===A?0:along,half=projected58(owner,tx,tz);
+ let lateral=abs(nx*other.rx+nz*other.rz)>abs(nx*other.fx+nz*other.fz);
+ let hx=lateral?other.rx:other.fx,hz=lateral?other.rz:other.fz;
+ let sign=(owner===A?-1:1)*Math.sign(hx*nx+hz*nz);
+ let centre=(owner===A?along:0)+sign*(lateral?other.w:other.l)*(hx*tx+hz*tz);
+ let span=(lateral?other.l:other.w)*abs(hx*nx+hz*nz);
+ let tangent=clamp((max(tc-half,centre-span)+min(tc+half,centre+span))*.5,tc-half,tc+half);
+ let plane=projected58(A,nx,nz)-depth*.5;
+ return {depth,nx,nz,ax:nx*plane+tx*tangent,az:nz*plane+tz*tangent}
+}
+function offset58(a,x,z){
+ a.x+=x;a.s+=z;
+ if(a!==player){a.ox+=x;a.oz+=z}
+}
+function impulse58(b,x,z,jx,jz){
+ let a=b.a,dx=jx*b.im,dz=jz*b.im;
+ if(a===player){
+  a.v+=dx*sin(a.yaw)+dz*cos(a.yaw);
+  a.sway+=dx*cos(a.yaw)-dz*sin(a.yaw);
+ }else{a.kx+=dx;a.kz+=dz}
+ a.spinRate=clamp(a.spinRate+lever(x,z,jx,jz)*b.ii,-4.5,4.5)
+}
+function damage58(b,x,z,dv){
+ let a=b.a,localX=x*b.rx+z*b.rz,localZ=x*b.fx+z*b.fz;
+ let side=abs(localX/b.w)>abs(localZ/b.l);
+ let part=side?(localX>0?'dentR':'dentL'):(localZ>0?'dentF':'dentB');
+ let intensity=clamp((dv-1.1)/26,0,1);
+ if(a===player&&cfg.failure60&&part==="dentF")a.engine67=min(1,(a.engine67||0)+intensity);
+ if(a!==player||visual67())a[part]=min(1,a[part]+intensity);
+ if(dv>6)a.hazard=max(a.hazard,min(4,dv*.16));
+ if(dv>1.5)a.impactTime=max(a.impactTime,min(1.25,dv*.047));
+ if(a!==player){a.wait=max(a.wait||0,1.3);a.recover58=max(a.recover58||0,2.2)}
+ return [localX,localZ]
+}
+function collide58(a,b){
+ let dx=b.x-a.x,dz=b.s-a.s;
+ if(!layout)dz=wrap(dz+lengthM/2)-lengthM/2;
+ if(abs(dx)>6.7||abs(dz)>6.7)return;
+ let A=collisionBody(a),B=collisionBody(b),p=collisionPatch(A,B,dx,dz);
+ if(!p)return;
+ let {nx,nz,ax,az,depth}=p,bx=ax-dx,bz=az-dz;
+ let inv=A.im+B.im,correction=max(0,depth-.002)*.84/inv;
+ offset58(a,-nx*correction*A.im,-nz*correction*A.im);
+ offset58(b,nx*correction*B.im,nz*correction*B.im);
+ let [au,av]=impactVelocity(a),[bu,bv]=impactVelocity(b);
+ let vx=au+az*a.spinRate-bu-bz*b.spinRate,vz=av-ax*a.spinRate-bv+bx*b.spinRate;
+ let closing=vx*nx+vz*nz;
+ if(closing<=0)return;
+ let la=lever(ax,az,nx,nz),lb=lever(bx,bz,nx,nz);
+ let e=closing<1?0:.042+.26*exp(-closing/10);
+ let j=(1+e)*closing/(inv+A.ii*la*la+B.ii*lb*lb);
+ impulse58(A,ax,az,-j*nx,-j*nz);impulse58(B,bx,bz,j*nx,j*nz);
+ let tx=nz,tz=-nx,ta=lever(ax,az,tx,tz),tb=lever(bx,bz,tx,tz);
+ let rub=vx*tx+vz*tz;
+ let jt=clamp((rub-j*(A.ii*la*ta+B.ii*lb*tb))/(inv+A.ii*ta*ta+B.ii*tb*tb),-.37*j,.37*j);
+ impulse58(A,ax,az,-jt*tx,-jt*tz);impulse58(B,bx,bz,jt*tx,jt*tz);
+ let mag=hypot(j,jt),dv=mag*A.im;
+ if(closing<.65&&abs(rub)<4)return;
+ let last=contacts58.get(b);
+ if(last&&last.a===a&&time-last.t<.32&&mag<last.j*1.8)return;
+ contacts58.set(b,{a,t:time,j:mag});
+ let [cx,cz]=damage58(A,ax,az,dv);
+ damage58(B,bx,bz,mag*B.im);
+ if(a!==player)return;
+ let severity=dv+.13*min(abs(rub),14)*min(1,dv);
+ if(severity<.48)return;
+ let side=Math.sign(cx)||1;
+ if(dv>2.5){a.jet=0;a.boost=false;delay=max(delay,.13+min(.4,dv*.016));a.driftTime=0}
+ if(a.springs){
+  for(let i=0;i<4;i++)a.springs[i+4]+=clamp(.033*dv,-.95,.95)*((i%2?1:-1)*cx*.53+(i<2?-1:1)*cz*.31)
+ }
+ a.lastImpact={dv,closing,impulse:mag,x:cx,z:cz,at:time};
+ hit(a,severity,side,cx,cz,abs(rub))
+}
+function aiBase58(a){
+ a.x-=a.ox;a.s-=a.oz
+}
+function settle58(a,dt){
+ a.impactTime=max(0,a.impactTime-dt);a.hazard=max(0,a.hazard-dt);
+ let rate=a.impactTime>0?2.8:4.1;
+ a.spinRate+=(-rate*rate*a.twist-rate*1.66*a.spinRate)*dt;
+ a.twist=clamp(a.twist+a.spinRate*dt,-1.33,1.33);
+ if(a===player){
+  let x=cos(a.yaw)*a.sway*dt,z=-sin(a.yaw)*a.sway*dt;
+  if(layout!==2||atCity(a.x+x,a.s+z)){a.x+=x;a.s+=z}else a.sway*=-.16;
+  a.sway*=exp(-dt*(2.65-1.1*wet)*(cfg.esp?1:.81));
+  return
+ }
+ // Recover gradually. No snapping to a lane after a hit or lane change.
+ let lateral=a.impactTime>0||a.recover58>0?.25:1.55;
+ a.kx+=(-lateral*lateral*a.ox-(lateral+1.45)*a.kx)*dt;
+ a.kz+=(-.36*a.oz-1.52*a.kz)*dt;
+ a.ox+=a.kx*dt;a.oz+=a.kz*dt;
+ a.x+=a.ox;a.s+=a.oz;
+ if(abs(a.kx)+abs(a.kz)>1)a.brake=true
+}
+function bound58(a){
+ if(layout===2||abs(a.x)<half63(a.s)-3.35)return;
+ let b=collisionBody(a),edge=half63(a.s)-.12-projected58(b,1,0),x=clamp(a.x,-edge,edge);
+ if(x===a.x)return;
+ let side=Math.sign(a.x);
+ offset58(a,x-a.x,0);
+ if(a===player&&a.sway*side>0){if(abs(a.sway)>3)hit(a,abs(a.sway),side);a.sway*=-.18}
+ if(a!==player&&a.kx*side>0)a.kx*=-.18
+}
+function resolveCars58(cars){
+ for(let a of cars)collide58(player,a);
+ for(let i=0;i<cars.length;i++){
+  let a=cars[i];
+  if(a.impactTime<=0)continue;
+  for(let k=0;k<cars.length;k++){
+   if(k===i||k<i&&cars[k].impactTime>0)continue;
+   collide58(a,cars[k])
+  }
+ }
+ for(let a of cars)bound58(a);
+ bound58(player)
+}
+// Transfer the longitudinal impulse to actual traffic speed. A recovering
+// vehicle yields to a blocked lane; its controller cannot tow the player.
+function recoverTraffic58(a,p,dt){
+ if(a.cruise58===undefined)a.cruise58=a.v;
+ a.v+=a.kz;a.kz=0;
+ a.s+=a.oz;a.oz=0;
+ let gap=(p.s-a.s)*a.sign,dx=a.x+a.ox-p.x;
+ let block=gap>0&&gap<10&&abs(dx)<2.46&&a.recover58>0;
+ if(block){
+  let side=abs(p.x)>5?-Math.sign(p.x):Math.sign(dx)||1;
+  let goal=p.x+side*2.77-a.x;
+  let pull=clamp((goal-a.ox)*6-a.kx*2.6,-9,9);
+  a.kx+=pull*dt;
+  a.recover58=max(a.recover58,.92);
+ }
+ // As the wreck rolls backwards with the player, let it coast until clear.
+ let goal=block?(a.sign<0?max(0,p.v*cos(p.yaw)):min(0,p.v*cos(p.yaw))):a.cruise58;
+ let force=block||a.v*a.sign<0?12:abs(a.v)>abs(goal)?6.7:3.8;
+ a.v+=clamp(goal-a.v,-force*dt,force*dt);
+ if(block&&abs(a.v-goal)<.9)a.v=goal;
+ a.brake=block||abs(a.v)>abs(a.cruise58)+2;
+ a.recover58=max(0,(a.recover58||0)-dt)
+}
+function collisionSummary58(x){
+ const a=player.lastImpact;
+ if(!a)return;
+ const lng=cfg.lang,units=['км/ч','km/h','км/с'][lng],at=x-299;
+ const direction=abs(a.z)/(spec().size*2.39)>abs(a.x)/spec().width?(a.z>0?0:1):(a.x<0?2:3);
+ let face=[['Спереди','Сзади','Слева','Справа'],['Front','Rear','Left','Right'],['Пеш','Қафо','Чап','Рост']][lng][direction];
+ box(at,215,271,349,'#091320ed',16,'#ffffff32');
+ text(['Последний удар','Last impact','Бархӯрди охир'][lng],at+20,247,22,white);
+ text(face,at+20,279,19,orange);
+ let data=[
+ [['Скорость сближения','Closing speed','Суръати наздикшавӣ'][lng],Math.round(a.closing*3.6)+' '+units],
+ [['Изменение скорости','Velocity change','Тағйири суръат'][lng],(a.dv*3.6).toFixed(1)+' '+units],
+ [['Импульс','Impulse','Импулс'][lng],(a.impulse/1000).toFixed(1)+(lng===1?' kN·s':' кН·с')]];
+ data.forEach(([label,val],i)=>{
+  let y=317+i*78;
+  text(label,at+20,y,16,muted);text(val,at+20,y+31,26,white)
+ })
+}

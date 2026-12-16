@@ -1,0 +1,202 @@
+'use strict';
+// Reusable dynamic billboard and trail batch
+class Batch{
+ constructor(cap){
+ this.v=new Float32Array(cap*52);let id=new Uint16Array(cap*6);
+ for(let i=0;i<cap;i++)id.set([0,1,2,0,2,3].map(j=>j+4*i),i*6);
+ this.vao=gl.createVertexArray();gl.bindVertexArray(this.vao);
+ this.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,this.v.byteLength,gl.DYNAMIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,id,gl.STATIC_DRAW);
+ let i=0,o=0;for(let n of [3,3,4,3]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i++,n,gl.FLOAT,false,52,o);o+=n*4}this.n=0
+ }
+ quad(a,b,c,d,col,opacity,k=10){
+ if(this.n+52>this.v.length)return;
+ let cc=color(col),j=0;
+ for(let p of [a,b,c,d]){
+ let n=this.n,v=this.v;v[n]=p[0];v[n+1]=p[1];v[n+2]=p[2];v[n+4]=1;v[n+6]=cc[0];v[n+7]=cc[1];v[n+8]=cc[2];v[n+9]=opacity;v[n+10]=j===1||j===2?1:0;v[n+11]=j>1?1:0;v[n+12]=k;j++;this.n+=13
+ }
+ }
+ plane(p,x,y,c,a,k=10){
+ this.quad(sub(sub(p,x),y),add(sub(p,y),x),add(add(p,x),y),sub(add(p,y),x),c,a,k)
+ }
+ sprite(p,w,h,c,a,k=11){this.plane(p,mul(cam.slice(0,3),w),mul(cam.slice(3,6),h),c,a,k)}
+ flush(additive=false){
+ if(!this.n)return;
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ gl.uniform3fv(main.u.off,zero);gl.uniformMatrix3fv(main.u.basis,false,I);
+ gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.v,0,this.n);
+ gl.drawElements(gl.TRIANGLES,this.n/52*6,gl.UNSIGNED_SHORT,0);
+ gl.disable(gl.BLEND);gl.depthMask(true);this.n=0
+ }
+}
+const fx=new Batch(2600),glow=new Batch(1250),particles=Array.from({length:540},()=>({life:0})),marks=Array.from({length:1320},()=>({life:0}));
+let ti=0,mi=0,sprayClock=0,smokeWait=0,trail=null;
+function clearFX(){smokeWait=sprayClock=0;for(let f of particles)f.life=0;for(let f of marks)f.life=0;trail=null}
+function particle(pos,vel,ttl,kind){Object.assign(particles[ti++%particles.length],{pos,vel,life:ttl,total:ttl,kind})}
+function local(p,x,y,z){return add(road(p.s,p.x,p.bounce),trans(frameFor(p),[x,y,z]))}
+function emitHit(p,side,severity=12,cx=side*1.02,cz=1.35,scrape=0){
+ let factor=clamp((severity+.13*scrape)/19,.02,1),at=local(p,cx,.51,cz);
+ let amount=Math.ceil((11+cfg.particles*17)*factor);
+ for(let i=0;i<amount;i++){
+  let kick=trans(frameFor(p),[(rnd()*2-1)*(1+factor*6),rnd()*(1+factor*6),p.v*.23+(rnd()-.5)*12]);
+  particle(at,kick,.1+rnd()*(.13+.46*factor),1)
+ }
+ if(factor>.45)for(let i=0;i<3+cfg.particles;i++)particle(at,[rnd()*3-1.5,.5+rnd()*2,rnd()*4-2],.3+factor*.48,0)
+}
+function effects(dt,p){
+ smokeWait-=dt;
+ let slide=(p.skid||input.brake&&p.v>32&&abs(p.steer)>.7),dust=abs(p.x)>8.45&&abs(p.v)>9;
+ if((slide||dust)&&smokeWait<0){
+ smokeWait=[.054,.027,.014,.01][cfg.particles]*(1.7-1.06*ease(abs(p.slip)/.48));
+ for(let side of [-1,1]){
+ let at=local(p,.963*side,.16,(spec().axles[0]-.1)*spec().size);
+ let flow=rot(angle(p.s)+p.yaw);
+ particle(at,trans(flow,[rnd()*1.8-.9,.69+rnd()*.8,p.v*.34+rnd()-.5]),.65+rnd()*.61,dust?2:wet>.5?3:0);
+ if(cfg.particles>1&&!wet&&!dust)particle(at,trans(flow,[side*rnd()*1.7,1.35+rnd(),p.v*.58]),.65+rnd()*.48,0)
+ }}
+ sprayClock-=dt;
+ if(cfg.particles&&sprayClock<=0){
+ sprayClock=[1,.055,.029,.018][cfg.particles];
+ const c=spec(),speed=abs(p.v),r=frameFor(p,true);
+ for(let side of [-1,1]){
+ if((wet>.15||wx.snow>.16)&&speed>7){
+ let at=local(p,side*.94,.13,c.axles[0]*c.size-.12);
+ let force=min(1,speed/46)*(wx.snow>.16?.65:1);
+ particle(at,trans(r,[side*(1+rnd()*2),.5+force*rnd()*1.4,p.v*.48]),.35+.31*rnd(),3);
+ for(let j=0;j<cfg.particles;j++)particle(at,trans(r,[side*(.7+rnd()*3.8),1+rnd()*3*force,p.v*(.55+.32*rnd())]),.15+.28*rnd(),4)
+ }
+ if(p.boost&&c.tips.length){
+ let tip=c.tips[side===1?c.tips.length-1:0];
+ for(let j=0;j<cfg.particles;j++)particle(local(p,tip[0],tip[1],-2.46*c.size),
+ trans(r,[rnd()*3-1.5,rnd()*1.7-.44,p.v-14-rnd()*14]),.058+.105*rnd(),5)
+ }
+ }
+ if(wet>.15)for(let a of traffic.concat(bots)){
+ if(abs(a.s-p.s)>47||abs(a.v)<8)continue;
+ let s=rnd()>.5?1:-1;
+ for(let side of cfg.quality>0?[s,-s]:[s]){
+  let at=local(a,side*.88,.14,-1.58);
+  particle(at,trans(frameFor(a,true),[side*1.67,.64+rnd()*.83,abs(a.v)*.33]),.48+wet*.19,3);
+  if(cfg.quality>1&&wx.rain>.35)particle(at,trans(frameFor(a,true),[side*3.,1.55,abs(a.v)*.59]),.25,4)
+ }
+ }
+ }
+ let powder=wx.snow>.14,washed=wet>.15;
+ if((slide||washed||powder||p.pedal>.82&&p.v>21)&&abs(p.v)>2){
+ let shade=powder?0x99b5ca:slide?0x080810:0x212a37;
+ let alpha=powder?.51:slide?.68:washed?.35:.32;
+ let life=powder?19:washed?4:28;
+ let ends=[-1,1].map(s=>[spec().width-.28,spec().width-.012].map(x=>add(road(p.s,p.x),trans(frameFor(p,true),[x*s,.045,spec().axles[0]*spec().size]))));
+ if(trail&&hypot(...sub(ends[0][0],trail[0][0]))>.44){
+ for(let j=0;j<2;j++)Object.assign(marks[mi++%marks.length],{a:trail[j][0],b:trail[j][1],c:ends[j][1],d:ends[j][0],life,shade,alpha});trail=ends
+ }else if(!trail)trail=ends
+ }else trail=null;
+ for(let f of particles)if(f.life>0){
+ f.life-=dt;f.pos=add(f.pos,mul(f.vel,dt));if(f.kind>=6||f.kind===1||f.kind===4)f.vel[1]-=13*dt
+ }
+ for(let m of marks)if(m.life>0)m.life-=dt
+}
+function shadow(p,dusk){
+ let car=vehicle(p),m=frameFor(p,true),pos=road(p.s,p.x,.053);
+ let x=m.slice(0,3),z=m.slice(6,9);
+ fx.plane(pos,mul(x,1.56),mul(z,3.45),0x060610,.87);
+ fx.plane(pos,mul(x,1.32),mul(z,3.13),0x04040b,.87);
+ fx.plane(add(pos,[-.41,0,-.81]),mul(x,1.65),mul(z,3.6),0x080816,.49);
+ for(let side of [-1,1]){
+ for(let a of car.axles)fx.plane(add(pos,trans(m,[.92*side,0,a*car.size])),mul(x,.37),mul(z,.65),0x060610,.87);
+ let rear=local(p,.674*side,car.tail,-2.387*car.size),front=local(p,.73*side,car.head,2.391*car.size);
+ if(p===player&&cfg.neon)glow.plane(add(pos,trans(m,[side*.91,.025,0])),mul(x,1.06),mul(z,2.24),[0,0x19c6ff,0xff1574,0x72ff2a,0xea7432][cfg.neon],.67);
+ if((p.hazard>0||p.signal62===side||p.signal62===2||p.blink&&side===p.blink)&&sin(clock*10)>0){
+ glow.sprite(local(p,.81*side,car.head,2.42*car.size),.72,.28,0xff9321,1.56);
+ let turn=local(p,.825*side,car.tail,-2.455*car.size);
+ glow.sprite(turn,.44,.23,0xffa218,1.5);
+ glow.sprite(turn,.95,.51,0xffa21c,.82)
+ }
+ if(p.cop)glow.sprite(local(p,side*.44,1.59,0),1.75,.66,sin(clock*27)*side>0?0xff1535:0x184aff,1);
+ if(dot(sub(eye,pos),z)<0){
+ glow.sprite(rear,p.brake?.94:.66,p.brake?.52:.31,0xff1020,p.brake?1:.74);
+ glow.sprite(rear,.83,.074,0xff2621,inStudio?.33:.78);
+ if(car.motor!=='Электро'&&(p.boost||p.shift>.08&&p.v>12)){
+ let a=p.boost?.82:.36;let c=p.boost?0x3ebfff:0xff7220;
+ for(let [x,y] of car.tips)if(side===(Math.sign(x)||1))for(let j=0;j<6;j++)glow.sprite(local(p,x,y,-2.448*car.size-j*a*.275),(.35-j*.042)*(.84+.16*sin(clock*90)),.32-j*.042,c,1)
+ }
+ }
+ if(!inStudio){
+ if(lamp60(p,side))continue;if(p.remoteLight)glow.sprite(front,2.2,.74,0xe2faff,1.35);let brightness=.22+.65*max(indoor,dusk);
+ let eyeDir=dot(sub(eye,pos),z);
+ if(eyeDir>0){
+ glow.sprite(front,1.55,.115,0xc6ebff,.84*brightness);
+ glow.sprite(front,1.02,.85,0xc7eaff,.74*brightness)
+ }
+ if(wet){
+ let tailLight=p.brake?1:.54;
+ glow.plane(add(pos,trans(m,[side*.68,.018,-3.24*car.size])),mul(x,.48),mul(z,2.48),0xf21227,tailLight*wet,11);
+ glow.plane(add(pos,trans(m,[side*.82,.018,4.38])),mul(x,.42),mul(z,3.8),0xb8dbff,brightness*.54,11)
+ }
+ if(cfg.quality&&cfg.beams&&hypot(...sub(pos,eye))<54){
+ const far=add(front,trans(m,[side*.65,-car.head*.51,10.8]));
+ for(let j=-1;j<=1;j++){
+ let axis=add(mul(x,cos(j*.96)),[0,sin(j*.96)*.42,0]);
+ glow.quad(sub(front,mul(axis,.16)),add(front,mul(axis,.16)),add(far,mul(axis,2.22)),sub(far,mul(axis,2.22)),0xc3ddff,brightness*(.053+.077*wx.fog),18)
+ }
+ }
+ }
+ glow.sprite(front,.75,.37,0xc4eaff,inStudio?.29:.81);
+ if(!inStudio)glow.plane(add(pos,trans(m,[side*1.2,.014,5.6])),mul(x,2.12),mul(z,4.6),0xffecc0,.12+.21*indoor);
+ if(p.brake||p.boost)glow.plane(add(pos,trans(m,[side*.78,.018,-2.73])),mul(x,.91),mul(z,1.73),p.boost?0x1e9aff:0xff1618,.36)
+ }
+}
+function fxScene(cars,dusk){
+ render81()
+ for(let c of cars)shadow(c,dusk);
+ if((high60(player)||player.long62)&&!inStudio){
+ let m=frameFor(player,true);
+ for(let d of [-1,1]){
+ if(lamp60(player,d))continue;glow.plane(local(player,d*1.36,.062,16),mul(m.slice(0,3),3.1),mul(m.slice(6,9),15),[0xcdeaff,0xffd394,0xffffff][cfg.bulb60],high60(player)?.23:.105);
+ glow.sprite(local(player,d*.78,.63,2.45),2,.58,0xd4f3ff,1.5)
+ }
+ for(let b of cars)if(b!==player&&b.s>player.s&&b.s-player.s<90&&abs(b.x-player.x)<3)glow.sprite(local(b,0,.62,-2.52),3.5,1.28,0xe1efff,.22)
+ }
+ if(cfg.guide&&state==='play'&&player.v>7){
+ // Place chevrons on approaching corners, tinted by available lateral grip.
+ for(let d=10-wrap(player.s,8);d<99;d+=8){
+ let s=player.s+d,b=curve(s+7);
+ if(abs(b)<.006||d<8)continue;
+ let limit=sqrt(25*spec().grip/abs(b)+2*13*max(0,d-11)),x=clamp(b*292,-4.3,4.3);
+ let tint=player.v>limit?0xff4334:player.v>limit*.83?0xffb231:0x39eac8;
+ for(let k of [-1,1]){
+ fx.quad(road(s,x+k*.79,.081),road(s+.62,x+k*.79,.081),road(s+1.44,x,.081),road(s+.82,x,.081),tint,.68,14)
+ }
+ }
+ }
+ for(let m of marks)if(m.life>0)fx.quad(m.a,m.b,m.c,m.d,m.shade,m.alpha*min(1,m.life*.7),14);
+ for(let p of particles)if(p.life>0){
+ let a=p.life/p.total,w=.22+(1-a)*1.24;
+ if(p.kind===1){
+ let v=mul(p.vel,.027);glow.plane(p.pos,v,mul(cam.slice(0,3),.028),0xffbc50,a,6);glow.sprite(p.pos,.153,.153,0xff9632,a)
+ }else if(p.kind===6||p.kind===7){
+ let v=unit([cos(a*9),sin(a*9),.33]);fx.plane(p.pos,mul(v,p.kind===6?.91:.17),[0,.12,.12],0x272e37,a,14)
+ }else if(p.kind===4||p.kind===5){
+ let fire=p.kind===5;
+ let axis=unit(cross(cam.slice(6,9),p.vel));
+ glow.plane(p.pos,mul(axis,fire?.013:.008),mul(p.vel,fire?.005:.0018),fire?0x55dfff:0xc2eaff,a*(fire?.91:.49),11);
+ if(fire)glow.sprite(p.pos,.16,.16,0x118fff,a*.73)
+ }else if(p.kind===3){
+ fx.sprite(p.pos,w*1.24,w*.72,0xc4ddf3,(.15+.19*wx.rain)*a*wet,17)
+ }else{
+ fx.sprite(p.pos,w*1.49,w, p.kind?0xd8ae83:0xc8d2e2,.46*a,17);
+ if(cfg.particles>1)fx.sprite(add(p.pos,[.12,w*.37,.09]),w*.86,w*.81,0xe4edf8,.21*a,17)
+ }
+ }
+ if(!inStudio)for(let p of layout?streetLights:lamps)if(visible(p,1,135)){
+ glow.sprite(p,2.4,1.9,0xffbd6e,.44+.42*dusk);
+ glow.sprite(p,3,.28,0xffdb96,.59);
+ if(cfg.beams&&cfg.quality&&layout&&p[1]>8){
+ let base=[p[0],.062,p[2]],axis=cam.slice(0,3),strength=.14+.56*dusk;
+ glow.quad(sub(p,mul(axis,.48)),add(p,mul(axis,.48)),add(base,mul(axis,4.7)),sub(base,mul(axis,4.7)),0xffcd86,strength*(wx.fog>.18?.34:.19),18);
+ glow.plane(base,[4.2,0,0],[0,0,6.6],0xffbc70,strength*.36,11);
+ if(wet)glow.plane(base,[.66,0,0],[0,0,8.7],0xffd08d,wet*strength*.55,11)
+ }
+ }
+ lowWeather();fx.flush();glow.flush(true)
+}

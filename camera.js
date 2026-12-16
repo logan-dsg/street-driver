@@ -1,0 +1,100 @@
+'use strict';
+// All orientation offsets are relative to a live chase frame or a chosen studio preset.
+const isInspecting=()=>['garage','shop','paint'].includes(state);
+let lookLift=0,garageHome=0;
+const roadReturn={active:false},studioReturn={active:false};
+function resetDriveLook(){
+ lookYaw=lookLift=0;backLook=false;roadReturn.active=false;
+ if(state==='play')drag=null
+}
+function garagePreset(yaw){
+ garageHome=orbit=yaw;garageLift=0;studioReturn.active=false
+}
+function orbitBy(dx,dy){
+ if(!dx&&!dy)return;
+ if(state==='photo'){
+  orbit=delta(orbit+dx);photoHeight=clamp(photoHeight+dy*1.38,.27,9);
+  return
+ }
+ const race=state==='play';
+ if(!race&&!isInspecting())return;
+ const ret=race?roadReturn:studioReturn;
+ if(race){
+  lookYaw=delta(lookYaw+dx);lookLift=clamp(lookLift+dy,-4.4,4.3)
+ }else{
+  orbit=garageHome+delta(orbit-garageHome+dx);garageLift=clamp(garageLift+dy,-1.45,5.45)
+ }
+ ret.elapsed=0;ret.active=true;
+ ret.yaw=race?lookYaw:orbit-garageHome;
+ ret.lift=race?lookLift:garageLift;
+ // At most half a turn, even after several complete revolutions.
+ let distance=max(abs(ret.yaw)/PI,abs(ret.lift)/5.45);
+ ret.duration=race?.44+.49*distance:.67+.58*distance
+}
+function updateLook(dt){
+ const race=state==='play';
+ if(!race&&!isInspecting()&&state!=='photo')return;
+ if(race&&backLook)return;
+ if(drag)return;
+ if(pad.active&&(pad.look||pad.lift)){
+  orbitBy(pad.look*dt*(race?3.82:2.98),pad.lift*dt*4.5);
+  return
+ }
+ if(state==='photo')return;
+ const ret=race?roadReturn:studioReturn;
+ if(!ret.active)return;
+ ret.elapsed+=dt;
+ const t=clamp((ret.elapsed-(race?.45:1.3))/ret.duration,0,1);
+ if(!t)return;
+ // Zero endpoint speed prevents a kick at the start or end of recentering.
+ const k=1-t*t*(3-2*t);
+ if(race){lookYaw=ret.yaw*k;lookLift=ret.lift*k}
+ else{orbit=garageHome+ret.yaw*k;garageLift=ret.lift*k}
+ if(t===1)ret.active=false
+}
+// Rotate the current chase boom. Pitch follows the slope of the track, even
+// when looking backwards. Blend out the forward aim as the car turns broadside.
+function chaseOrbit(p,pose,a,from,target){
+ const yaw=backLook?PI:lookYaw, lift=backLook?0:lookLift;
+ if(!yaw&&!lift)return [from,target];
+ const relative=sub(from,pose),baseYaw=atan2(-relative[0],-relative[2]);
+ const range=hypot(relative[0],relative[2]), grade=slope(p.s);
+ const focus=ease(hypot(yaw*1.25,lift*.62));
+ const center=spec().height*.51+.07,base=relative[1]+range*cos(baseYaw-a)*grade;
+ const h=clamp(base+lift,.51,6.15);
+ const dist=sqrt(max(3.55**2,range*range+(base-center)**2-(h-center)**2));
+ const theta=baseYaw+yaw;
+ let offset=[-dist*sin(theta),h-grade*dist*cos(theta-a),-dist*cos(theta)];
+ let aim=add(mul(sub(target,pose),1-focus),[0,center*focus,0]);
+ return [add(pose,offset),add(pose,aim)]
+}
+// Keep the camera inside the track envelope. When the guardrail blocks
+// a side view, look down over the car rather than entering the door.
+function protectView(p,pose,a,from,target){
+ if(layout===2)return [from,target];
+ const forward=[sin(a),0,cos(a)];
+ let s=p.s+dot(sub(from,pose),forward);
+ if(landscape())for(let i=0;i<2;i++){
+  let a=angle(s),v=sub(from,xyz(s));
+  s+=clamp(v[0]*sin(a)+v[2]*cos(a),-4,4)
+ }
+ const side=[cos(angle(s)),0,-sin(angle(s))];
+ const lateral=dot(sub(from,xyz(s)),side);
+ const edge=tunnel(s)?9.03:half63(s)-(landscape()&&covered58(s)?1.1:.54);
+ const excess=lateral-clamp(lateral,-edge,edge);
+ if(excess){
+  from=add(from,mul(side,-excess));
+  const clearance=hypot(from[0]-pose[0],from[2]-pose[2]);
+  const lift=ease((5.7-clearance)/4.7);
+  from[1]=mix(from[1],max(from[1],pose[1]+5.33),lift);
+  target=add(mul(target,1-lift),mul(add(pose,[0,spec().height*.51,0]),lift))
+ }
+ return [from,target]
+}
+function localLook(from,target){
+ const yaw=backLook?PI:lookYaw,lift=backLook?0:lookLift;
+ if(!yaw&&!lift)return target;
+ const dir=sub(target,from),az=atan2(dir[0],dir[2])+yaw;
+ const pitch=clamp(atan2(dir[1],hypot(dir[0],dir[2]))+lift*.25,-1.23,1.23);
+ return add(from,[sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch)])
+}

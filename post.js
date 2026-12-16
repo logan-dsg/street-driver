@@ -1,0 +1,72 @@
+'use strict';
+// The high preset resolves the MSAA colour buffer for a small radial blur and highlight pass.
+const grade=program(`
+out vec2 uv;
+void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}`,`
+in vec2 uv;uniform sampler2D scene,halos;uniform vec2 tone62;uniform float shimmer60;uniform vec2 rainLens;uniform float intensity;uniform float velocity;uniform float flare;out vec4 frag;
+void main(){
+ vec2 delta=uv-.5;vec2 d=delta*vec2(1.45,.89);
+ float weight=smoothstep(.28,.76,length(d));
+ vec2 streak=delta*(max(0.,velocity)*.022+flare*.012)*weight;
+ vec2 stepUV=3.8/vec2(textureSize(scene,0));
+ vec2 warp=vec2(.0026*sin(345.*uv.y+rainLens.y*7.)*shimmer60*exp(-abs(uv.y-.56)*21.),0.);
+ vec3 a=texture(scene,uv+warp).rgb;
+ vec3 b=texture(scene,uv-streak*.31-stepUV).rgb;
+ vec3 c=texture(scene,uv-streak*.65+stepUV).rgb;
+ vec3 e=texture(scene,uv-stepUV*vec2(1.,-1.)).rgb;
+ vec3 f=texture(scene,uv+stepUV*vec2(1.,-1.)).rgb;
+ if(velocity<-.5)a=mix(a,(b+c+e+f)*.25,smoothstep(.18,.64,length(d))*.88);
+ vec3 light=max((b+c+e+f)*.25-.69,vec3(0.));
+ if(velocity+flare>0.){
+ vec3 smear=texture(scene,uv-streak*.33).rgb+texture(scene,uv-streak*.66).rgb+texture(scene,uv-streak).rgb;
+ a=mix(a,smear/3.,weight*min(1.,velocity+flare)*.71);
+ }
+ if(intensity>0.){
+ vec3 bloom=textureLod(halos,uv,1.1).rgb*.39+textureLod(halos,uv,2.3).rgb*.38+textureLod(halos,uv,3.65).rgb*.39;
+ a+=intensity*(bloom+light*.29)*(1.-a*.59);
+ }
+ if(rainLens.x>.02&&weight>.09){
+  vec2 grid=uv*vec2(39.,18.);
+  float lane=fract(sin(floor(grid.x)*72.13)*431.7);
+  grid.y+=rainLens.y*(.26+lane*.52);
+  float n=fract(sin(dot(floor(grid),vec2(74.14,32.8)))*527.18);
+  vec2 z=(fract(grid)-vec2(.29+.44*n,.55))*(4.9+3.*lane);
+  z.y*=.8;
+  float radius=length(z);
+  if(radius<1.&&n>1.-.36*rainLens.x){
+   vec3 bead=texture(scene,uv-z*vec2(.007,.016)).rgb;
+   float glint=1.-smoothstep(.05,.42,length(z-vec2(.26,.47)));
+   bead+=vec3(.73,.85,.94)*glint-.22*radius;
+   a=mix(a,bead,weight*rainLens.x*.67*(1.-smoothstep(.77,1.,radius)));
+  }
+ }
+ a=(a-.39)*1.046+.395;
+ a*=1.-.155*weight;
+ a+=vec3(.0,.088,.15)*flare*weight;
+ if(tone62.x==1.)a=mix(a,a*vec3(1.17,1.015,.915)+vec3(.022,.003,.0),.85);
+ if(tone62.x==2.)a=a*vec3(.85,1.04,1.16)+vec3(.002,.004,.027);
+ if(tone62.x==3.)a=vec3(dot(a,vec3(.28,.61,.11)));
+ if(tone62.x==4.)a=mix(vec3(.15,.06,.16),a*vec3(1.25,1.05,1.28),smoothstep(.0,.9,length(a)));
+ frag=vec4(a*tone62.y,1.);
+}`);
+let sceneCopy=gl.createTexture(),sw=0,sh=0,disablePost=false;
+gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,sceneCopy);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+function finishFrame(v,boost){
+ if(sprint93()||cfg.quality<1||disablePost||(!cfg.halo&&cfg.quality===1&&!cfg.grade62&&cfg.exp62===2))return;
+ const first=sw!==view.width||sh!==view.height;
+ gl.activeTexture(gl.TEXTURE5);
+ if(sw!==view.width||sh!==view.height){
+ sw=view.width;sh=view.height;
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,sw,sh,0,gl.RGB,gl.UNSIGNED_BYTE,null)
+ }
+ gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,sw,sh);
+ if(first&&gl.getError()!==gl.NO_ERROR){disablePost=true;return}
+ gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);if(cfg.halo)bloomPass();
+ gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,9);gl.uniform1f(grade.u.intensity,cfg.halo*(inStudio?.17:.34));
+ gl.uniform2f(grade.u.tone62,cfg.grade62,.7+cfg.exp62*.15);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
+ gl.uniform1i(grade.u.scene,5);gl.uniform1f(grade.u.velocity,state==='photo'&&focus80?-1:cfg.speed63&&v>0?clamp((v-40)/35+.21*(player.flow90||0),.18*(player.flow90||0),1):0);gl.uniform1f(grade.u.flare,boost?1:0);
+ gl.drawArrays(gl.TRIANGLES,0,3)
+}

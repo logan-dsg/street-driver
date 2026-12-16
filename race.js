@@ -1,0 +1,115 @@
+'use strict';
+let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
+function resetCam(){resetDriveLook();camYaw=angle(player.s);camDistance=0;camFov=57;rev=0}
+function rendering(dt){
+ animate68(dt);arrive66(dt);if(!visual67())clean67(player);
+ const p=player,pose=road(p.s,p.x),speed=abs(p.v),menu=['road63','profile62','tune60','home','garage','catalog','modes','records','options','route','shop','paint','driver','effects','climate','career','lan'].includes(state);
+ inStudio=['garage','shop','paint','catalog'].includes(state);
+ const dusk=inStudio?.06:sun63(duo?.live?duo.clock:time);
+ sampleWeather(p);
+ let target,from,fov,a=angle(p.s);
+ driverPos=pose;indoor=wx.cover;blur=cfg.speed63?max((p.flow90||0)*.29,(speed-40)/40):0;
+ plateTexture();
+ if(state==='photo'){
+ photoSlide62();let theta=orbit+a+p.yaw;
+ from=add(pose,[-photoZoom*sin(theta),photoHeight,-photoZoom*cos(theta)]);
+ target=add(pose,[0,.79,0]);fov=43
+ }else if(menu&&!(state==='options'&&prev==='pause')){
+ let theta=['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
+ let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=inStudio?.162:.118;
+ let y=inStudio?1.93+garageLift:1.78+.19*sin(clock*.389),ar=innerWidth/innerHeight;
+ let lift68=state==="garage"?ease(hinges68[3]):0;dist+=2.1*lift68;y+=.82*lift68;let focus=pose;
+ if(cine66.active){
+ let k=1-smooth66((cine66.t-.18)/2.58);
+ let center=mix(cine66.anchor,p.s,.38);focus=road(center,0);a=angle(center);
+ theta=mix(theta,2.88,k);dist+=k*2.3;y=mix(y,1.17,k);side=mix(side,.005,k)
+ }
+ let x=-dist*sin(theta),z=-dist*cos(theta);fov=32.7+max(0,2.07-ar)*17;
+ let shift=side*2*dist*Math.tan(fov*PI/360)*ar;
+ let offset=mul([cos(theta),0,-sin(theta)],-shift);
+ from=add(focus,trans(rot(a),add([x,y,z],offset)));
+ target=add(focus,trans(rot(a),add([0,spec().height*.54+.045+.46*lift68,0],offset)))
+ }else{
+ let far=cfg.cam===1,hood=cfg.cam>=2;
+ rev=damp(rev,p.v<-.45?1:0,5,dt);
+ let yaw=a+p.yaw*(layout===2?1:.69)+p.slip*.25+p.twist*.255;
+ camYaw+=delta(yaw-camYaw)*(1-exp(-dt*(landscape()?6.9:7.9)));camDistance=damp(camDistance,(input.gas?.28:0)+(p.jet*.77),4,dt);
+ camFov=damp(camFov,(hood?68:far?60:54)+speed*(cfg.speed63?.116:0)+(p.jet*[0,6,9][cfg.speed63]),3.6,dt);
+ fov=camFov+([0,2,7][cfg.speed63]-2)*ease(speed/74);
+ let z=far?-8.35:-6.28,dist=z-camDistance+(1-cfg.distance90)*1.22;
+ let bump=Number(cfg.shakeOn)*shake*(rnd()-.5);
+ from=add(pose,trans(rot(camYaw,slope(p.s)),[bump,(far?3.64:2.43)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003,dist]));
+ target=add(pose,trans(rot(a+delta(camYaw-a)*(layout===2?1:.52),slope(p.s)),[bump,far?.58:.72,4.75]));
+ if(cfg.cam===2){from=local(p,0,spec().height*.78+.324,.92);target=local(p,0,.86,10.54)}
+ if(cfg.cam===3){let h=spec().height*.787+.089+cfg.seatY*.018;from=local(p,-.37,h,.06+cfg.seatZ*.025);target=local(p,-.37,h-1.65,18);fov=72+speed*[0,.045,.085][cfg.speed63]+p.jet*[0,2,4][cfg.speed63]}
+ if(cfg.cam===4){from=local(p,0,.51,2.8);target=local(p,0,.69,15)}
+ if(rev>.001&&!hood){
+ let next=add(pose,trans(rot(camYaw,slope(p.s)),[0,4.35,dist-1.87]));
+ from=add(mul(from,1-rev),mul(next,rev));target=add(mul(target,1-rev),mul(pose,rev))
+ }
+ if(!hood){
+ [from,target]=chaseOrbit(p,pose,a,from,target);
+ [from,target]=protectView(p,pose,a,from,target)
+ }else {if(cfg.cam===3)[from,target]=head68(p,dt,from,target);target=localLook(from,target)}
+ if(cfg.speed63){
+  fov+=(p.flow90||0)*2.65+(p.air90||0)*1.6;
+  if(cfg.shakeOn&&!hood){
+   let tremor=.014*ease((speed-69)/22)*sin(clock*71);
+   from[1]+=tremor;from[0]+=.68*tremor
+  }
+ }
+ fov+=6*(cfg.fov68-2)
+ }
+ bank90=damp(bank90,!menu&&landscape()&&cfg.cam<2&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
+ begin(from,target,fov,dusk,sprint93()?resolution93():scaleFrame60(dt)*([0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]));
+ let cars=bots.concat(traffic,netCars()).filter(b=>visible(road(b.s,b.x),4,sprint93()?(cfg.dist60===1?120:156):[194,120,258][cfg.dist60]));
+ gl.uniform1f(main.u.studio,inStudio?1:0);
+ gl.uniform3f(main.u.pave63,landscape()?cfg.pave63:0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
+ if(inStudio){
+  studioScene(dusk,pose);
+  if(state==='garage'&&!desk64.garage){
+    let display=cfg.collection80.filter(id=>id!==cfg.model).slice(0,2);
+    for(let [i,id] of display.entries()){
+      let car=entity(p.s+5.7,p.x+(i?3.6:-3.6),(id+4)%8);
+      car.model=id;car.yaw=i?-.42:.42;drawCar(car,false)
+    }
+  }
+ }else if(layout)drawRoutes();else drawTown();
+ if(cfg.cam<3||state==='photo'||menu&&!(state==='options'&&prev==='pause'))cars.push(p);
+ for(let v of cars)drawCar(v,v===p);if(!inStudio){air68(dusk);backdrop(dusk)}fxScene(cars,dusk);weatherVolume(dusk);
+ finishFrame(menu?0:speed,p.boost&&!menu);
+ if(cfg.cam===3&&!backLook&&(state==='play'||state==='pause'||state==='finish'||state==='options'&&prev==='pause'))driverInterior(dusk);drawUI(menu,dusk);
+ if(!ready){let load=document.getElementById("loading");if(load&&cine66.active){load.style.pointerEvents="none";load.style.transition="opacity .28s";load.style.opacity="0";setTimeout(()=>load.remove(),320)}else load?.remove();ready=true}
+}
+let due93=0,rate93=-1,window93=0,frames93=0,slow93=0;
+function dueFrame93(ms,rate){
+ if(rate!==rate93){due93=ms;rate93=rate;frames93=0;window93=ms;slow93=0}
+ if(!rate)return true;
+ let step=1000/rate;
+ if(ms<due93-.65)return false;
+ due93+=step*(1+max(0,floor((ms-due93+.65)/step)));
+ return true
+}
+function loop(ms){
+ if(!cine66.started)start66();
+ let rate=[0,30,60,90,120][cfg.fpsCap];
+ if(state==='pause'||state==='finish'||state==='home'&&!cine66.active)rate=30;
+ else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
+ if(!dueFrame93(ms,rate)){requestAnimationFrame(loop);return}
+ let elapsed=(ms-last)*.001;last=ms;let dt=min(.12,max(0,elapsed));
+ if(ms-window93>1800){frames93=0;window93=ms;slow93=0}
+ if(ms>window93){frames93++;if(elapsed>.0125)slow93++}
+ if(ms-window93>=990){
+ fps=1000*frames93/(ms-window93);
+ if(sprint93())tune93(fps,slow93);
+ window93=ms;frames93=slow93=0
+ }
+ readInput(dt);netUpdate(dt);
+ if(state==='replay')replayStep(dt);
+ if(state!=='replay'&&state!=='map'&&state!=='pause'&&state!=='finish'&&state!=='photo')clock+=dt;
+ if(state==='play'){
+ accum+=dt*(slow60>0?.36:1);slow60=max(0,slow60-dt);while(accum>=1/120&&state==='play'){drive(1/120);accum-=1/120}
+ }else accum=0;
+ rendering(dt);sound();requestAnimationFrame(loop)
+}
+home();requestAnimationFrame(loop);

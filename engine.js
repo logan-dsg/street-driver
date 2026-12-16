@@ -1,0 +1,84 @@
+'use strict';
+const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
+const gl=view.getContext('webgl2',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
+if(!gl){document.body.innerHTML='<p style="color:white">Для запуска нужен WebGL 2. Обновите Android System WebView.</p>';throw Error('WebGL2 required')}
+view.onwebglcontextlost=e=>e.preventDefault();view.onwebglcontextrestored=()=>location.reload();
+const {sin,cos,min,max,hypot,abs,sqrt,floor,PI,atan2,exp,pow}=Math,TAU=2*PI;
+const clamp=(x,a,b)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
+let seed=24891;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,t)=>[a[0]*t,a[1]*t,a[2]*t],unit=a=>mul(a,1/(hypot(...a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const up=[0,1,0],zero=[0,0,0],I=[1,0,0,0,1,0,0,0,1];
+function rot(y=0,p=0,r=0){
+ let f=[sin(y)*cos(p),sin(p),cos(y)*cos(p)],x=[cos(y),0,-sin(y)],v=cross(f,x);
+ return [...add(mul(x,cos(r)),mul(v,sin(r))),...sub(mul(v,cos(r)),mul(x,sin(r))),...f]
+}
+function trans(m,a){return [0,1,2].map(i=>m[i]*a[0]+m[i+3]*a[1]+m[i+6]*a[2])}
+function compose(m,b){return [0,3,6].flatMap(i=>trans(m,b.slice(i,i+3)))}
+function program(v,f){
+ let p=gl.createProgram();
+ for(let [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+ let h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(h);
+ if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+ let u={};for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){let n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}
+ return {p,u}
+}
+const cameraGL='uniform vec3 eye; uniform mat3 cam; uniform vec2 lens; uniform float dusk;\n';
+let eye,cam,lens,W,H;
+function setup(p,d){
+ gl.useProgram(p.p);let u=p.u;if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0,t>=0&&t<.37?exp(-7*t):0,landscape()&&cfg.tour60&&city60(player.s+distanceBase)===6?1:0)}if(u.climate)gl.uniform4fv(u.climate,climateMix());if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
+}
+let bank90=0;
+function begin(a,b,fov,d=0,scale=1){
+ let h=Math.round(min(1080,innerHeight*devicePixelRatio)*scale),w=Math.round(h*innerWidth/innerHeight);
+ if(view.width!==w||view.height!==h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
+ H=720;W=max(1200,H*innerWidth/innerHeight);
+ let hh=Math.round(min(innerHeight*devicePixelRatio,sprint93()?720:960)),ww=Math.round(hh*innerWidth/innerHeight);
+ if(hud.width!==ww||hud.height!==hh){hud.width=ww;hud.height=hh}
+ ui.setTransform(ww/W,0,0,hh/H,0,0);ui.clearRect(0,0,W,H);
+ eye=a;let z=unit(sub(b,a)),x=unit(cross(up,z));cam=compose([...x,...cross(z,x),...z],rot(0,0,bank90));let fy=1/Math.tan(fov*PI/360);lens=[fy*h/w,fy];
+ gl.clearColor(.83,.54,.5,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);setup(main,d);gl.uniform1f(main.u.tunnelLight,indoor);gl.uniform1f(main.u.tm,clock);gl.uniform3fv(main.u.driver,driverPos);gl.uniform1f(main.u.speed,blur);
+}
+function color(c){return typeof c=='number'?[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255,1]:c}
+class Mesh{
+ constructor(){this.data=[];this.ids=[];this.frame=I;this.origin=zero}
+ at(p=zero,r=I){this.frame=r;this.origin=p;return this}
+ q(a,b,c,d,col,k=0,uv=[0,0,1,1],ns=null){
+ let m=this.frame,o=this.origin,n=ns?null:unit(cross(sub(b,a),sub(d,a))),base=this.data.length/13;
+ let [s,t,u,v]=uv,cc=color(col);
+ for(let [i,p] of [a,b,c,d].entries()){
+ let j=ns?ns[i]:n;
+ if(m!==I){p=trans(m,p);j=trans(m,j)}
+ this.data.push(p[0]+o[0],p[1]+o[1],p[2]+o[2],...j,...cc,i===0||i===3?s:u,i<2?t:v,k)
+ }
+ this.ids.push(base,base+1,base+2,base,base+2,base+3)
+ }
+ box(x,y,z,w,h,l,c,k=0){
+ let a=x-w/2,b=x+w/2,d=y-h/2,e=y+h/2,f=z-l/2,g=z+l/2;
+ this.q([a,d,f],[a,d,g],[a,e,g],[a,e,f],c,k);this.q([b,d,g],[b,d,f],[b,e,f],[b,e,g],c,k);
+ this.q([a,d,g],[b,d,g],[b,e,g],[a,e,g],c,k);this.q([b,d,f],[a,d,f],[a,e,f],[b,e,f],c,k);
+ this.q([a,e,g],[b,e,g],[b,e,f],[a,e,f],c,k);this.q([a,d,f],[b,d,f],[b,d,g],[a,d,g],c,k)
+ }
+ bake(capacity=0){
+ let vao=gl.createVertexArray();gl.bindVertexArray(vao);let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.data),gl.STATIC_DRAW);
+ let i=0,offset=0;for(let n of [3,3,4,3]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i++,n,gl.FLOAT,false,52,offset);offset+=n*4}
+ let idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.ids),gl.STATIC_DRAW);
+ let count=this.ids.length;
+ if(capacity){
+ let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,capacity*16,gl.DYNAMIC_DRAW);
+ gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.FLOAT,false,16,0);gl.vertexAttribDivisor(4,1);
+ return function(data,n){
+ gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*4);
+ gl.uniform3fv(main.u.off,zero);gl.uniformMatrix3fv(main.u.basis,false,I);
+ gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_INT,0,n)
+ }
+ }
+ let draw=function(o=zero,r=I,u=main.u){gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0)}
+ draw.triangles=count/3;draw.dispose=()=>{gl.deleteVertexArray(vao);gl.deleteBuffer(idx);gl.deleteBuffer(buf)};return draw
+ }
+}
+
+function backdrop(d){
+ gl.depthFunc(gl.LEQUAL);gl.depthMask(false);setup(sky,d);gl.uniform1f(sky.u.skyTime,clock);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.useProgram(main.p)
+}

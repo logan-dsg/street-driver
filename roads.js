@@ -1,0 +1,178 @@
+'use strict';
+const routePieces=[],districts=[],streetLights=[],landmarks=[];
+function stretch(m,x1,x2,z1,z2,h,c,k=13){
+ m.q([x1,h,z1],[x2,h,z1],[x2,h,z2],[x1,h,z2],c,k,[x1/4,z1/8,x2/4,z2/8])
+}
+function lightPole(m,x,z,side){
+ m.box(x,4.6,z,.15,9.2,.15,0x34374b);
+ beam(m,[x,8.7,z],[x-side*3.6,9.7,z],.135,.158,0x485063);
+ m.box(x-side*3.55,9.64,z,1.55,.09,.31,0xffdfaf,6)
+}
+// Sidewalk vertices share the same 3m stations as the asphalt before
+// highwayMesh63 applies lane width, grade and horizontal curvature.
+function path91(m,side){
+ let a=side>0?10.9:-19.5,b=side>0?19.5:-10.9,c=0x454655;
+ for(let z=0;z<120;z+=3){
+  let t=z+3;
+  m.q([a,.28,t],[b,.28,t],[b,.28,z],[a,.28,z],c);
+  for(let x of [a,b])m.q([x,-.32,z],[x,-.32,t],[x,.28,t],[x,.28,z],c);
+ }
+ for(let z of [0,120])m.q([a,-.32,z],[b,-.32,z],[b,.28,z],[a,.28,z],c)
+}
+function highwayTile(j,k=null,type=0){
+ let m=new Mesh();
+ if(k!==null&&cfg.tour60&&!varzob82(k*120+60))travel60(m,k);if(k===null)stretch(m,-10,10,0,120,0,0xffffff,5);
+ if(k===null)stretch(m,-380,380,0,120,-.28,0x4a5057,14);
+ for(let side of [-1,1]){
+ for(let i=0;i<10;i++){
+ let z=i*12;
+ if(k===null)stretch(m,side*4.92,side*5.08,z,z+5,.022,0xe5e1d7);
+ if(k===null&&side===1)stretch(m,-.083,.083,z,z+5,.024,0xffce77);
+ if(k!==null)for(let j=0;j<4;j++)m.box(side*10.16,.44,z+j*3+1.5,.39,.88,3,0x6b7283);
+ else m.box(side*10.16,.44,z+6,.39,.88,12,0x6b7283);
+ for(let j=0;j<4;j++)m.box(side*9.95,.631,z+j*3+1.5,.043,.086,3,0x303649);
+ m.box(side*9.926,.631,z+1,.045,.097,1.7,i%2?0xff7733:0xd5deed,6);
+ m.box(side*10.12,1,z+3,.091,.49,.124,0x343749);
+ if(i%2===0&&(!type||i===0))lightPole(m,side*10.52,z,side)
+ }
+ for(let zz=1.5;zz<120;zz+=3)m.box(side*10.12,1.18,zz,.13,.09,3,0x353749);
+ if(k===null)stretch(m,side*9.23,side*9.42,0,120,.023,0xffcc75);
+ if(k!==null)scenery56(m,side,k,type);
+ if(type)continue;
+ // Raised pedestrian paths, planted verges and pools of light.
+ path91(m,side);
+ for(let i=0;i<10;i++){
+  let z=5+i*12;
+  if(j%3===1&&abs(z-76)<9)continue;
+  let x=side*(13.75+1.4*sin(i*31+j));
+  let h=(j>=4&&j<=6?8:6)+sin(i*47+side*j)*1.31;
+  m.box(x,.42,z,2.3,.46,2.3,0x585d67);
+  m.box(x,1.38,z,.22,1.98,.22,0x493c38);
+  for(let k=0;k<3;k++){
+   let t=k*PI/3,dx=cos(t)*h*.435,dz=sin(t)*h*.435;
+   m.q([x-dx,.51,z-dz],[x+dx,.51,z+dz],[x+dx,h+.51,z+dz],[x-dx,h+.51,z-dz],i%4?0xecffec:0xffc289,19,[0,1,1,0])
+  }
+  if(i%2===0){
+   m.box(side*11.7,1.16,z+4,.14,1.8,.14,0x323949);
+   m.box(side*11.7,1.94,z+4,.17,.38,.17,0xffd998,6)
+  }
+ }
+ if(j!==4&&j!==5&&j!==6)for(let n=0;n<3;n++){
+ let skyline=k===null?1:ease((zoneMix(k*120+n*40+20)[0]-.42)/.58);
+ tower(m,side*(36+rnd()*13),n*40+20,22,25,8+skyline*(11+rnd()**2*85),-1);
+ tower(m,side*(89+rnd()*65),n*40,38,39,12+skyline*(37+rnd()*120),-1,true);m.at()
+ }else{
+ for(let n=0;n<15;n++){
+ let x=side*(48+rnd()*70),z=n*8,h=14+rnd()*45;
+ for(let k=0;k<9;k++){
+ let dot=i=>[x+27*cos(i*TAU/9),-1,z+27*sin(i*TAU/9)];
+ m.q(dot(k),dot(k+1),[x,h,z],[x,h,z],0x615d65)
+ }}
+ }
+ }
+ if(type===1&&wrap(k,5)===2)gallery58(m);
+ if(!type&&j%3===1){
+ m.box(0,8.9,76,168,1.47,14,0x464957);
+ for(let i=-5;i<=5;i++){
+  m.box(i*2,8.095,76,.38,.34,14,0x252e42);
+  if(i%2===0)m.box(i*2,7.902,76,.22,.08,8,0xffe1ae,6)
+ }
+ for(let i=-8;i<=8;i++)m.box(i*2,10.54,68.98,.072,1.65,.1,0x3e4b5c);
+ m.box(0,11.34,68.98,32,.082,.107,0x515569);
+ for(let side of [-1,1]){
+ m.box(side*14.5,4.1,76,2.24,8.3,10,0x676775);
+ m.box(0,10,76+side*6.8,166,.76,.34,0x868d95);
+ m.box(0,9.68,76+side*7.12,164,.076,.063,0xffac68,6)
+ }}
+ if(!type&&j%2===0){
+ for(let side of [-1,1])m.box(side*10.52,3.9,28,.29,7.8,.3,0x414452);
+ m.box(0,7.69,28,21.42,.39,.49,0x4a4e63);
+ banner(m,-4.4,7.03,27.67,8.53,2.04,[1,3,8,6,2][j/2]);banner(m,4.4,7.03,27.67,7.67,2.04,0)
+ }
+ if(k!==null)highwayMesh63(m,k);return m.bake()
+}
+function districtTile(j){
+ let m=new Mesh();
+ stretch(m,0,120,0,120,0,0xffffff,5);
+ stretch(m,11,109,11,109,.044,j===8?0x45434d:0x787680,14);
+ for(let k=0;k<10;k++){
+ let z=k*12;
+ if(k>0&&k<9){stretch(m,0,.13,z,z+5,.026,0xffc670);stretch(m,z,z+5,0,.13,.026,0xffc670)}
+ if(k%2===1){lightPole(m,11.7,z,1);lightPole(m,108.3,z,-1)}
+ if(k<8){
+ stretch(m,1+k*1.22,1.61+k*1.22,11,14,.033,0xddd9cd);
+ stretch(m,11,14,1+k*1.22,1.61+k*1.22,.033,0xddd9cd)
+ }}
+ if(j===8)return m.bake();
+ for(let x of [34,83])for(let z of [35,84]){
+ if(j===7&&z===35)continue;
+ tower(m,x,z,31,31,13+rnd()**2*(j<4?73:32),0);m.at()
+ }
+ if(j===7){
+ m.box(58,5,29,74,.67,24,0x222431);m.box(58,5.35,29,74,.14,24,0xff621a,6);
+ for(let x of [33,58,83]){m.box(x,2.5,29,.61,5,.59,0xbcbfbf);m.box(x,1,29,2,2,1,0xda4020)}
+ }
+ m.box(12,2.5,12,.16,5,.16,0x292b34);m.box(12,4.7,12,.55,1.4,.5,0x181920);
+ 
+ return m.bake()
+}
+function buildRoutes(){
+ let saved=seed;seed=802;
+ for(let i=0;i<10;i++)routePieces.push(highwayTile(i));
+ for(let i=0;i<9;i++)districts.push(districtTile(i));
+ let m=new Mesh();
+ for(let [i,[name,x,z]] of sites.entries()){
+ m.at([x,0,z]);
+ for(let a of [-1,1])m.box(a*10.8,3.8,0,.24,7.6,.25,0x393a50);
+ m.box(0,7.51,0,21.6,.32,.32,0x292836);banner(m,0,7,-.3,11,2,12+i);
+ if(i===0){
+ for(let h=0;h<19;h++)m.box(39,2+h*4,39,21-h*.87,4,21-h*.87,0xcaa768);
+ for(let a of [-1,1])beam(m,[39+a*11,0,27],[39+a*3,76,36],.77,1,0xffdf90,6);
+ m.box(39,78,39,9,5,9,0xffc971,6)
+ }
+ if(i===1)for(let k=0;k<13;k++){
+ m.box(54,10+k*.82,54,73-3*k,.99,42-2*k,0x58aeb2);
+ m.box(22+k*5.2,4.9,33,1.21,9.8,1.1,0xf6dcc0)
+ }
+ if(i===2){
+ m.box(30,55,30,.72,110,.72,0xeeeeee);
+ [0xd83239,0xffffff,0x2d9355].forEach((c,j)=>m.box(45,106-j*5,30,30,5,.18,c));
+ for(let j=0;j<5;j++)m.box(45+j*.65-1.3,101+sin(j*.8),29.8,.42,.55,.13,0xffc539,6)
+ }
+ }
+ landmarks.push(m.bake());
+ for(let d of [402,804,1000]){
+ let f=new Mesh();
+ for(let i=-20;i<20;i++)for(let j=0;j<2;j++)f.box(i*.5+.25,.029,d+j*.5,.5,.013,.5,(i+j)%2?0xffffff:0x171727,13);
+ banner(f,0,6.88,d,14,2,9);
+ for(let x of [-9.84,9.84])f.box(x,3.6,d,.26,7.2,.3,0x2f323b);
+ f.box(0,7.31,d+.18,20,.33,.36,0x323341);landmarks.push(f.bake())
+ }
+ seed=saved
+}
+function drawRoutes(){
+ if(!routePieces.length)buildRoutes();
+ streetLights.length=0;
+ let reach=(255+cfg.quality*75)*[1,.68,1.24][cfg.dist60];
+ if(sprint93())reach=min(reach,255);
+ if(layout===1){
+ transport60();let n=floor(player.s/120);
+ for(let k=n-5;k<=n+5;k++){
+ let z=k*120;
+ if(!visible(xyz(z+60),100,reach))continue;
+ let tile=landscape()?scenicPiece(k+Math.round(distanceBase/120)):routePieces[wrap(k,10)];
+ tile([0,0,landscape()?z70(z+distanceBase)-z70(distanceBase):z]);
+ for(let s of [-1,1])for(let i=0;i<(landscape()&&zoneAt(z+distanceBase+60)!==0?1:5);i++)streetLights.push(road(z+24*i,(half63(z+24*i)-3.03)*s,9.54))
+ }
+ if(mode===5||mode===6||mode===7||mode===10)landmarks[mode===5?1:mode===7?3:2]()
+ }else{
+ for(let i=-5;i<=4;i++)for(let j=-5;j<=4;j++){
+ if(!visible([i*120+60,0,j*120+60],84,reach))continue;
+ let id=wrap(i*3+j*5,7);
+ if(i===-5&&j===-3||i===0&&j===4||i===-4&&j===2||i===2&&j===2)id=8;
+ if(i===4&&j===-2||i===-2&&j===-4)id=7;
+ districts[id]([i*120,0,j*120]);lights80(i,j,id)
+ }
+ landmarks[0]()
+ }
+}

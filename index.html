@@ -1,0 +1,25 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="connect-src wss://0.peerjs.com"><title>Street Velocity 9.3 Ultra</title><style>
+*{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}body{background:#10141e;overflow:hidden}canvas{position:absolute;width:100%;height:100%;top:0;left:0}
+@font-face{font-family:Race;src:url(fonts/BarlowCondensed_700Bold_Italic.ttf)}
+@font-face{font-family:Inter;src:url(fonts/Inter_700Bold.ttf)}
+</style><canvas id="view"></canvas><canvas id="hud"></canvas>
+<div id="loading"><style>
+#loading{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,#283a50,#0c1624 54%,#070c15);color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+#loading svg{width:40vh;animation:ignite .6s cubic-bezier(.15,.8,.2,1) both}
+#loading b{font:10vh Race,sans-serif;margin-top:-7vh;letter-spacing:.2vh}
+#loading em{color:#ff6526;font-style:normal}
+#loading i{display:block;width:62vh;height:.45vh;margin:6vh 0 3vh;background:#28364a;overflow:hidden}
+#loading i:after{content:"";display:block;height:100%;width:58%;background:linear-gradient(90deg,transparent,#ff6426,#ffcf97);animation:stream 1.1s linear infinite}
+#loading small{font:2.3vh Inter,sans-serif;letter-spacing:.68vh;color:#b2c3d8}
+@keyframes ignite{from{opacity:.05;transform:translateX(-9vh) scale(.8)}}
+@keyframes stream{from{transform:translateX(-101%)}to{transform:translateX(180%)}}
+</style>
+<svg viewBox="0 0 108 108"><path fill="#ff6526" d="M12 34H28L42 57L34 69Z"/><path fill="#fafaff" d="M36 34H51L57 47L72 34H94L52 76Z"/><path fill="#ff6526" d="M64 74L88 50H98Z"/></svg>
+<b>STREET <em>VELOCITY</em></b><i></i><small>ЗАГРУЗКА ТРАССЫ</small></div>
+<script>
+window.addEventListener("error",function(e){
+ let load=document.querySelector('#loading');
+ if(load){load.style.font="600 4vh sans-serif";load.textContent="Не удалось запустить 3D. Обновите Android System WebView и перезапустите игру."}
+});
+</script><script src="engine.js"></script><script src="track.js"></script><script src="probes.js"></script><script src="surface.js"></script><script src="fleet.js"></script><script src="dynamics.js"></script><script src="contact.js"></script><script src="drive.js"></script><script src="world.js"></script><script src="car.js"></script><script src="fx.js"></script><script src="audio.js"></script><script src="locale.js"></script><script src="ui.js"></script><script src="pad.js"></script><script src="post.js"></script><script src="expansion.js"></script><script src="scenery.js"></script><script src="roads.js"></script><script src="optics.js"></script><script src="extrasUI.js"></script><script src="duo.js"></script><script src="network.js"></script><script src="studio.js"></script><script src="camera.js"></script><script src="light.js"></script><script src="interior.js"></script><script src="weather.js"></script><script src="six.js"></script><script src="profile.js"></script><script src="highway.js"></script><script src="navigation.js"></script><script src="motion.js"></script><script src="alive.js"></script><script src="race.js"></script></html>
