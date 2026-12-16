@@ -51,6 +51,11 @@ void main(){
    col=mix(col,mix(horizon(r),hill*(1.-.47*dusk),.41+.19*j),1.-smoothstep(high-.003,high+.001,h));
   }
  }
+ if(tokyo31>.0){
+  float band32=exp(-abs(h-.085)*5.7);
+  vec3 night32=mix(vec3(.125,.163,.34),vec3(1.1,.43,.76),band32*(.46+.64*cloud));
+  col=mix(col,night32,.32+.64*dusk);
+ }
  if(tokyo31>.0 && r.z>.68){
   float x=a*6.283185-.026;
   float ridge=.172-.51*max(abs(x)-.012,0.)/(1.+abs(x)*1.33)+.0014*sin(411.*x);
@@ -58,7 +63,7 @@ void main(){
   float snow=smoothstep(.116,.126,h+.043*(flutes-.5)+.007*sin(183.*x));
   vec3 fuji=mix(vec3(.14,.24,.40),vec3(.95,.82,.84),snow)*(.74+.48*flutes);
   fuji=mix(vec3(.39,.41,.55),fuji,smoothstep(.015,.13,h));
-  col=mix(col,fuji*(1.-.68*dusk),(1.-smoothstep(ridge-.001,ridge+.001,h))*(1.-smoothstep(.35,.54,abs(x))));
+  col=mix(col,fuji*(1.-.52*dusk)+vec3(.11,.085,.19)*dusk,(1.-smoothstep(ridge-.001,ridge+.001,h))*(1.-smoothstep(.35,.54,abs(x))));
  }
  vec3 clouds=mix(vec3(.55,.614,.688),vec3(.152,.185,.27),dusk);
  clouds*=.66+.55*cloud;
@@ -237,6 +242,10 @@ void main(){
   float slat=.78+.22*smoothstep(.15,.23,fract(panel.y*4.));
   col-=vec3(.49,.1,-.28)*w.r*cool*(.66+dusk);
   col*=mix(1.,slat,w.r);
+  if(tokyo31>.0){
+   vec3 tint32=mix(vec3(.18,.47,.99),vec3(.98,.16,.54),.5+.5*sin(P.z*.083+P.x*.041));
+   col=mix(col,col*vec3(.59,.79,1.15)+tint32*(.052+.26*w.r+.14*exp(-abs(P.y-5.)*.36)),.6+.4*dusk);
+  }
   if(detail30>.5&&dist<120.){
    vec2 border=min(panel,1.-panel);
    float frame=1.-smoothstep(.009,.04,min(border.x,border.y));
@@ -286,8 +295,8 @@ void main(){
   col*=1.-.25*trees*smoothstep(.28,.87,side)-.15*smoothstep(.2,.96,side)*(.5+.5*sin(uv.y*1.83));
   if(tokyo31>.0){
    float band=sin(P.z*.47+sign(uv.x)*1.8);
-   vec3 neon=mix(vec3(.055,.19,.34),vec3(.44,.058,.023),.5+.5*band);
-   col+=neon*smoothstep(.17,.94,side)*(.14+.86*dusk)*(.19+.65*dampRoad)*(.28+.72*noise)*abs(band);
+   vec3 neon=mix(vec3(.03,.29,.59),vec3(.65,.025,.31),.5+.5*band);
+   col+=neon*smoothstep(.17,.94,side)*(.36+.64*dusk)*(.32+.64*dampRoad)*(.28+.72*noise)*abs(band);
   }
   float shadowFactor=smoothstep(.17,.84,sin(uv.y*.72+uv.x*.63)*.46+.5);
   col*=.84+.16*shadowFactor;
@@ -300,6 +309,8 @@ void main(){
   }
   col+=vec3(.21,.21,.18)*max(0.,1.-length(P-driver)/9.)*(.2+.8*dusk);
   col+=speed*vec3(.075,.06,.055)*smoothstep(.48,.95,abs(view.x*cam[0].x+view.z*cam[0].z))*texture(asphalt,uv*vec2(5.,.01)).r;
+ }else if(k==27){
+  col=C.rgb*(1.08+.44*dusk+.12*sin(tm*1.6+P.y*.22));
  }else if(k==6||k==7||k==8){
   col=C.rgb*(k==7?.94+brake*1.4:k==8?.65+boost*1.5:1.16);
   if(k==7)col.gb+=vec2(.25,.09)*brake;
@@ -405,7 +416,8 @@ void main(){
  airTone=mix(airTone,vec3(.89,.578,.305)*(1.-.57*dusk),storm.z);
  fog=1.-(1.-fog)*exp(-dist*(storm.z*.009+storm.y*.0045));
  if(k!=6&&k!=7&&k!=11&&k!=18&&studio<.5)col*=1.-storm.x*vec3(.215,.151,.094);
- col=mix(col,airTone,fog);
+ if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),(.32+.53*dusk)*(1.-storm.w));
+ col=mix(col,airTone,k==27?fog*.68:fog);
  if(k==1)col=mix(col,vec3(.86,.91,.97)*lit,broken60.z*smoothstep(.31,.89,n.y));
  if(k==2&&dents.x>.52){vec2 v=modelPos.xy-vec2(.24,.93);float crack=abs(sin(atan(v.y,v.x)*7.+length(v)*9.));col+=vec3(.4)*step(crack,.036);}
  if(k==6&&modelPos.z>1.5&&broken60.w*modelPos.x>.18)col*=.06;

@@ -51,9 +51,10 @@ function tokyoTile31(m,k){
   for(let j=0;j<4;j++){
    tower(m,d*(55+rnd()*22),15+j*30,21,23,24+rnd()*57,-5,true);m.at()
   }
+  if(boulevard32(m,d,block))continue;
   let open=block===2||block===3;
   if(open&&d<0)continue;
-  let count=open?4:block===5?6:9;
+  let count=open?4:9;
   for(let j=0;j<count;j++){
    const pitch=120/count,z=pitch*(j+.5),w=pitch-(j%4===2?4:.65),x=15+rnd()*2,
     h=(open?27:13)+rnd()*(count===9?19:33),id=floor(rnd()*16);
@@ -82,4 +83,77 @@ function tokyoTile31(m,k){
    }
   }
  }
+}
+
+// Local axes follow the promenade. Keep the gondolas clear of every lane.
+function wheel32(m){
+ const at=(u,v,w=0)=>[39+.88*u+.475*w,26+v,94-.475*u+.88*w];
+ const rim=(i,r,w=0)=>at(r*cos(i*TAU/48),r*sin(i*TAU/48),w);
+ const strut=(a,b,t,c,k=27)=>beam(m,a,b,t,t,c,k);
+ for(let w of [-2,2]){
+  for(let s of [-1,1])strut(at(0,0,w),at(s*12,-26,w*2),.95,0x55678d,0);
+  for(let i=0;i<48;i++){
+   strut(rim(i,22,w),rim(i+1,22,w),.24,0xffebff);
+   strut(rim(i,22,w),rim(i+1,22,-w),.1,0x93bcff);
+   if(i%2===0)strut(at(0,0,w),rim(i,22,w),.14,0xc4dfff)
+  }
+ }
+ for(let i=0;i<48;i++){
+  strut(rim(i,19,-2),rim(i+1,19,-2),.16,0xff74c2);
+  if(i%2)continue;
+  strut(rim(i,22,-2),rim(i,22,2),.21,0xffcf81);
+  let [x,y,z]=rim(i,22);
+  m.box(x,y-1.16,z,1.7,1.8,1.7,0x242b53);
+  m.box(x,y-1,z,1.78,.83,1.78,i%4?0x80eaff:0xff92cc,27);
+  m.box(x,y-2,z,1.85,.22,1.85,0xffe0b4,27)
+ }
+ strut(at(0,0,-3),at(0,0,3),3.3,0xffbe63);
+ for(let i=0;i<48;i+=2)strut(rim(i,3.6,-3),rim(i+2,3.6,-3),.55,0xffebaf);
+ m.box(39,1,94,34,2,40,0x303453)
+}
+function glass32(m,x,z,r,h,c){
+ const n=16;
+ const point=(i,y,scale=1)=>[x+scale*r*cos(i*TAU/n),y,z+scale*r*sin(i*TAU/n)];
+ const band=(i,y,t,col,k=27,s=1.015)=>m.q(point(i,y,s),point(i+1,y,s),point(i+1,y+t,s),point(i,y+t,s),col,k);
+ for(let i=0;i<n;i++){
+  let u=TAU*r/46/n;
+  m.q(point(i,0),point(i+1,0),point(i+1,h),point(i,h),0x384b72,4,[i*u,0,(i+1)*u,h/52]);
+  band(i,0,3.8,0x18203c,0);band(i,.5,2.85,i%3?0x674254:0x36426a,27,1.018);band(i,3.8,.27,0xffe0bc);
+  band(i,5,.38,c);band(i,h-1.2,.47,c);band(i,h-2,.1,0xf0e2ff);
+  beam(m,point(i,.3,1.023),point(i,3.8,1.023),.16,.16,0x1e2438);
+  band(i,3.17,.08,0xffb97e,27,1.024);
+  band(i,h,3,0x202540,0,.76);band(i,h+3,.24,c,27,.77);
+  if(h>40)for(let y=15;y<h-4;y+=14)band(i,y,.19,0xa2d8ff);
+  if(i%4===0)beam(m,point(i,5,1.012),point(i,h-1,1.012),.24,.24,c,27)
+ }
+}
+function boulevard32(m,d,block){
+ for(let j=0;j<10;j++){
+  let z=j*12+6;
+  m.box(d*10.17,1.05,z,.12,.106,12,d>0?0x4be8ff:0xff4aab,27);
+  m.box(d*15,.48,z,.33,.39,12,0x272c45);
+  m.box(d*15,.71,z,.26,.07,12,0xffdca3,27)
+ }
+ if(block===0&&d>0){
+  wheel32(m);
+  for(let j=0;j<7;j++){
+   let z=8+j*16;
+   m.box(24,1.7,z,6,3.4,15.8,0x252643);
+   m.box(21,3.4,z,.42,.19,16,0xffc896,27);
+   for(let i=-2;i<=2;i++)m.box(20.97,1.68,z+3*i,.1,2.41,2.8,i%2?0x795456:0x465578,27)
+  }
+  return true
+ }
+ if(block===6&&d>0)return true;
+ if((block===0&&d<0)||(block===1&&d>0)||block===5){
+  for(let j=0;j<4;j++){
+   let z=15+30*j,c=(j+(d>0?1:0))%2?0x57cdff:0xff419f;
+   glass32(m,d*28,z,10+j%3,16+((j*13+block*7)%21),c);
+   if(j%2===0)glass32(m,d*47,z+9,8,54+12*j,0x86beff);
+   tokyoSign31(m,d*16.8,1.05,z,8,2.1,(block+j*3)%14,d);
+   m.box(d*17,2,z,.36,2.5,8.3,0x212137)
+  }
+  return true
+ }
+ return false
 }

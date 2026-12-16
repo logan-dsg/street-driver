@@ -69,7 +69,7 @@ function finishFrame(v,boost){
  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,sw,sh);
  if(first&&gl.getError()!==gl.NO_ERROR){disablePost=true;return}
  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);if(cfg.halo)bloomPass();
- gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,9);gl.uniform1f(grade.u.intensity,cfg.halo*(inStudio?.17:.34));
+ gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,9);gl.uniform1f(grade.u.intensity,cfg.halo*(inStudio?.17:inTokyo32()?.52:.34));
  gl.uniform2f(grade.u.tone62,cfg.grade62,.7+cfg.exp62*.15);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
  gl.uniform1i(grade.u.scene,5);gl.uniform1f(grade.u.velocity,state==='photo'&&focus80?-1:cfg.speed63&&v>0?clamp((v-40)/35+.21*(player.flow90||0),.18*(player.flow90||0),1):0);gl.uniform1f(grade.u.flare,boost?1:0);
  gl.drawArrays(gl.TRIANGLES,0,3)
