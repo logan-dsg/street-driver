@@ -17,7 +17,7 @@ if(cfg.cabinLookVersion!==1){
  cfg.cabinLookVersion=1;
  save()
 }
-function save(){try{localStorage.setItem('sv1',JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...duo.saved}:trip80?{...cfg,...trip80}:cfg))}catch(e){}}
+function save(){try{localStorage.setItem('sv1',JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...duo.saved}:trip80?{...cfg,...trip80}:cfg));window.dispatchEvent(new Event("driver-save"))}catch(e){}}
 const damp=(a,b,k,t)=>mix(a,b,1-exp(-k*t));
 let state='home',mode=0,player,bots=[],time=0,clock=0,lapStart=0,gate=1,notice='',ttl=0,count=0,score=0,combo=0,chain=0,shake=0,flash=0,newBest=false,place=1,lap=1,lapCount=1,orbit=0,delay=0;
 let stick=null;

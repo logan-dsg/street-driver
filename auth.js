@@ -24,7 +24,7 @@ dialog.innerHTML = `
     <p><button type="button" id="reset">Сбросить пароль</button></p>
   </form>
   <button id="google" type="button">Войти через Google</button>
-  <section id="sync20" hidden><p>Прогресс в этом браузере · перенос вручную</p><button id="push20" type="button">Сохранить в облако</button><button id="pull20" type="button">Загрузить из облака</button><hr style="margin:12px 0"><button type="button" id="top20">Топ-10 · дистанция</button>
+  <section id="sync20" hidden><p><span id="cloudStatus" role="status">Проверяем облако…</span></p><button id="push20" type="button">Сохранить в облако</button><button id="pull20" type="button">Загрузить из облака</button><hr style="margin:12px 0"><button type="button" id="top20">Топ-10 · дистанция</button>
   <button type="button" id="share20">Опубликовать рекорд</button>
   <button type="button" id="unshare20">Убрать из рейтинга</button>
   <div id="board20" style="line-height:1.6;white-space:pre-line;touch-action:pan-y"></div></section>
@@ -69,7 +69,10 @@ async function run(action) {
   }
 }
 
+import {connect} from './cloud.js';
+const accountChanged=connect(auth,database20,entry,dialog);
 onAuthStateChanged(auth, user => {
+  accountChanged(user);
   form.hidden = google.hidden = Boolean(user);
   logout.hidden = !user;
   dialog.querySelector('#board20').textContent='';
@@ -115,43 +118,6 @@ async function database20(){
  const db=sdk.getDatabase(auth.app,'https://street-driver-84f40-default-rtdb.europe-west1.firebasedatabase.app');
  return {sdk,db};
 }
-async function sync20(pull){
- if(state!=='home')return 'Для переноса прогресса вернитесь в главное меню.';
- const uid=auth.currentUser?.uid;
- if(!uid)return 'Сначала войдите в аккаунт.';
- const {sdk,db}=await database20();
- const ref=sdk.ref(db,'saves/'+uid);
- const key='sdRev:'+uid;
- const cloud=(await sdk.get(ref)).val();
- if(auth.currentUser?.uid!==uid || state!=='home'||!dialog.open)return 'Операция отменена.';
- save();
- const local=localStorage.getItem('sv1');
- if(!local||JSON.parse(local).progress20?.id!==progress.id)return 'Локальная копия недоступна.';
- if(pull){
-   if(!cloud)return 'Облачной копии пока нет.';
-   const data=JSON.parse(cloud.payload);
-   const g=data.career94;
-   if(!data.progress20?.id||!Array.isArray(g?.owned)||!g.owned.includes(g.car)||
-      !fleet[g.car]||!Number.isSafeInteger(data.cash)||data.cash<0||!g.parts||
-      !Array.isArray(data.progress20.history)||!data.progress20.stats)return 'Копия повреждена.';
-   if(!confirm('Загрузить гараж '+data.nick62+' ('+g.owned.length+' авто, '+data.cash+' CR)? Локальный прогресс будет заменён.'))return 'Загрузка отменена.';
-   localStorage.setItem('sdBackup20',local);
-   for(const k of ['quality','fpsCap','resolution','positions','buttonSize','analog','tiltControl','volume','sound'])data[k]=cfg[k];
-   localStorage.setItem('sv1',JSON.stringify(data));
-   localStorage.setItem(key,String(cloud.rev));
-   location.reload();
-   return 'Прогресс загружен.';
- }
- if(cloud&&Number(localStorage.getItem(key))!==cloud.rev)return 'В облаке другая версия. Сначала загрузите её, чтобы не затереть прогресс.';
- if(!confirm('Записать текущий гараж и прогресс в аккаунт '+auth.currentUser.email+'?'))return 'Сохранение отменено.';
- const rev=(cloud?.rev||0)+1;
- await sdk.set(ref,{rev,payload:local});
- localStorage.setItem(key,String(rev));
- return 'Прогресс сохранён в облаке · версия '+rev;
-}
-dialog.querySelector('#push20').onclick=()=>run(()=>sync20(false));
-dialog.querySelector('#pull20').onclick=()=>run(()=>sync20(true));
-
 async function leaderboard20(action){
  const user=auth.currentUser;
  if(!user)return 'Войдите, чтобы открыть рейтинг.';
