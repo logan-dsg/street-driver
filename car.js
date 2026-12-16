@@ -34,6 +34,14 @@ function tyreMesh(simple=false,rim=0){
  let a=TAU*j/48;
  for(let d of [-1,1])beam(m,[.016*d,.36*cos(a),.36*sin(a)],[d*.118,.356*cos(a+.068),.356*sin(a+.068)],.008,.008,0x08090c)
  }
+ ring(.164,.236,.156,.228,0x424853,3);
+ ring(.162,.077,.156,.067,0x343c47);
+ ring(.166,.045,.166,.041,0xc1c6d2,3);
+ for(let j=0;j<18;j++){
+  const a=(j+.5)*TAU/18;
+  m.q([.096,.132*cos(a),.132*sin(a)],[.096,.191*cos(a+.085),.191*sin(a+.085)],[.096,.191*cos(a+.105),.191*sin(a+.105)],[.096,.132*cos(a+.023),.132*sin(a+.023)],0x34353b);
+ }
+ m.box(.156,.249,0,.018,.022,.01,0x1d2228);
  ring(.161,.248,.161,.244,0xbfc2cc,3);ring(.165,.058,.165,.052,0x95959b,3);
  }
  ring(.167,.024,.167,0,black);return m.bake()
@@ -243,6 +251,18 @@ function fascia(m,spoiler,c,lod){
  let a=mix(x1,x2,j/n),b=mix(x1,x2,(j+1)/n);
  m.q([a,lo,z],[b,lo,z],[b,hi,z],[a,hi,z],col,k,undefined,Array(4).fill([0,0,Math.sign(z)]))
  }}
+ if(!lod){
+  for(let side of [-1,1]){
+   for(let j=0;j<3;j++){
+    const x=side*(.52+.112*j);
+    m.box(x,y0+.022,rear-.018,.016,.083,.132,carbon);
+   }
+   m.box(side*.695,y0+.088,rear-.025,.152,.018,.018,0xb9232c);
+   m.box(side*.73,y0+.031,front+.012,.195,.012,.026,0x656d78,3);
+  }
+  if(c.motor!=='Электро')for(let j=0;j<4;j++)
+   m.box(0,y0+.068+j*.033,front+.007,.76,.009,.014,0x303844);
+ }
  let wide=['quad','c','hex','slot','bar'].includes(face);
  let dark=['gtr','sky','supra','rotor','f40','loop','split','arrows','tri','fork'].includes(lights);
  let round=['round','oval','quad'].includes(face);

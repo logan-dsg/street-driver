@@ -1,1 +1,1 @@
-{"name":"Street Driver","short_name":"Street Driver","display":"fullscreen","orientation":"landscape","start_url":"./","scope":"./","background_color":"#10141e","theme_color":"#10141e"}
+{"name": "Street Driver", "short_name": "Street Driver", "display": "fullscreen", "orientation": "landscape", "start_url": "./", "scope": "./", "background_color": "#10141e", "theme_color": "#10141e", "id": "./", "icons": [{"src": "icon192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon512.png", "sizes": "512x512", "type": "image/png"}]}

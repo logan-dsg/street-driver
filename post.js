@@ -40,6 +40,10 @@ void main(){
    a=mix(a,bead,weight*rainLens.x*.67*(1.-smoothstep(.77,1.,radius)));
   }
  }
+ float luma30=dot(a,vec3(.2126,.7152,.0722));
+ a=mix(vec3(luma30),a,1.055);
+ a+=vec3(.001,.009,.021)*(1.-smoothstep(.04,.39,luma30));
+ a+=vec3(.019,.007,-.008)*smoothstep(.54,.94,luma30);
  a=(a-.39)*1.046+.395;
  a*=1.-.155*weight;
  a+=vec3(.0,.088,.15)*flare*weight;

@@ -71,7 +71,7 @@ function streetHome(x){
  tile20(r-66,26,66,64,'',()=>open64('options'),false,'settings');
  text('STREET',x,145,27,white,'left',true);
  text('DRIVER',x+82,145,27,orange,'left',true);
- text('ДУШАНБЕ    /    2.5',x,175,15,dim25);
+ text('ДУШАНБЕ    /    3.0',x,175,15,dim25);
  badge25(x,458,car);
  text(car.drive+'     /     '+car.motor+'     /     '+Math.round(car.limit*3.6)+' КМ/Ч',x+128,477,18,white);
  text(car.name.toUpperCase(),x,536,57,white,'left',true,W*.51);

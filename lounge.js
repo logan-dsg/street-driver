@@ -237,21 +237,51 @@ function reports20(x){
    }
  });
 }
-function results20(x){
- const center=W/2,w=min(900,W-2*x),left=center-w/2;
- box(left,75,w,565,panel20,22);
- text(contractRun?(winner?'Контракт выполнен':'Контракт прерван'):(newBest?'Личный рекорд':'Итоги заезда'),center,135,48,white,'center',true);
- text('+'+ride.cr+' CR    /    +'+(progress.xp-ride.initialXP)+' XP',center,213,49,gold20,'center',true);
- text((ride.metres/1000).toFixed(2)+' км     ·     '+Math.round(ride.top)+' км/ч     ·     '+passes+' обгонов     ·     '+formatTime(time),center,279,22,white,'center');
- text((ride.bonus?'Чистый заезд  +'+ride.bonus+' CR    ':'')+(level20()>ride.level?'Новый уровень '+level20():rank20()),center,322,21,mint20,'center');
- if(ride.level<level20()){
-   const phase=(performance.now()-(ride.showAt??=performance.now()))/800;
-   bar20(left+80,349,w-160,min(1,phase),mint20);
-   text('Награда за уровень   +'+level20()*100+' CR',center,369,17,mint20,'center');
- }
+function fit30(value,x,y,maxWidth,size,color=white,align='center',race=false){
+ const str=String(value);
+ if(/[^\x00-\x7F]/.test(str))race=false;
+ const family=race?'Race':'Inter';
+ ui.font=size+'px '+family+',sans-serif';
+ const width=ui.measureText(str).width;
+ const px=Math.min(size,size*maxWidth/Math.max(1,width));
+ ui.font=px+'px '+family+',sans-serif';
+ ui.fillStyle=color;ui.textAlign=align;ui.textBaseline='middle';
+ ui.fillText(str,x,y,maxWidth);
+}
+function results20(){
+ const center=W/2,w=min(892,W-72),left=center-w/2,a=left+30,b=w-60;
+ box(left,46,w,628,panel20,22,'#ffffff25');
+ const title=contractRun?(winner?'Контракт выполнен':'Контракт прерван'):(newBest?'Личный рекорд':'Итоги заезда');
+ fit30(title,center,101,b,37);
+ const rewards=['+'+ride.cr+' CR','+'+(progress.xp-ride.initialXP)+' XP'];
+ rewards.forEach((v,i)=>fit30(v,a+b*(.25+i*.5),165,b*.46,50,gold20,'center',true));
+ line(center,144,center,185,'#ffffff30',2);
+ const metrics=[['Дистанция',(ride.metres/1000).toFixed(2)+' км'],['Макс. скорость',Math.round(ride.top)+' км/ч'],['Обгоны',passes],['Время',formatTime(time)]];
+ const col=b/4;
+ box(a,210,b,98,'#1b2737',12);
+ metrics.forEach(([k,v],i)=>{
+  const cx=a+(i+.5)*col;
+  if(i)line(a+col*i,228,a+col*i,290,'#ffffff22',1);
+  fit30(k,cx,237,col-22,17,metal20);
+  fit30(v,cx,275,col-22,25);
+ });
+ const up=level20()>ride.level;
+ const info=[ride.bonus?'Чистый заезд  +'+ride.bonus+' CR':'',up?'Уровень '+level20()+'  +'+level20()*100+' CR':rank20(),ride.record?'Рекорд скорости  +150 CR':''].filter(Boolean);
+ info.forEach((s,i)=>fit30(s,a+b*(i+.5)/info.length,344,b/info.length-12,20,mint20));
+ if(up)bar20(a,370,b,min(1,(performance.now()-(ride.showAt??=performance.now()))/800),mint20);
  const tasks=Number(progress.daily.km>=10)+Number(progress.daily.passes>=30)+Number(progress.week.km>=150)+Number(progress.week.drift>=60);
- text((ride.record?'Рекорд скорости +150 CR     ':'')+'Задания за день и неделю   '+tasks+'/4',center,477,19,metal20,'center');
- goal20(left+55,385,w-110);
+ const car=price20(garage.target);
+ if(car&&!garage.owned.includes(car.id))goal20(a+8,409,b-16);
+ else{
+  fit30(fleet[garage.car].name,a+8,407,b*.62,25,white,'left',true);
+  fit30('Баланс  '+money25(cfg.cash),a+b-8,407,b*.36,18,ice25,'right');
+  bar20(a+8,431,b-16,garage.owned.length/fleet.length,ice25);
+  fit30('Коллекция   '+garage.owned.length+' из '+fleet.length,a+8,458,b-16,17,metal20,'left');
+ }
+ fit30('Задания за день и неделю',a+8,511,b-230,19,metal20,'left');
+ for(let j=0;j<4;j++)box(a+b-185+j*32,508,26,7,j<tasks?mint20:'#ffffff30',3);
+ fit30(tasks+'/4',a+b-8,511,54,19,white,'right');
  const actions=[['Повторить',restartCareerRace],['Гараж',openCareerGarage],['Тюнинг',()=>{home();openPage20(2)}],['Главная',home]];
- actions.forEach(([s,fn],i)=>tile20(left+20+i*(w-30)/4,519,(w-30)/4-10,77,s,fn,i===0));
+ const step=(b+12)/4;
+ actions.forEach(([s,fn],i)=>tile20(a+i*step,553,step-12,89,s,fn,i===0));
 }

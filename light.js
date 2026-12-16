@@ -26,9 +26,10 @@ function castShadows(cars,pose,dusk){
  const active=!sprint93()&&!inStudio&&cfg.quality>0&&cfg.sunShadows;
  gl.uniform1f(u.shadePower,active?.51-.21*dusk:0);
  if(!active)return;
- const n=[0,384,640,896][cfg.quality];
+ const n=[0,384,768,1024][cfg.quality];
  const t=(1-indoor)*(1-dusk);
- gl.uniform2f(u.lightSlope,-.32*t-.16,-1.91*t-.32);
+ const sweep=cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0;
+ gl.uniform2f(u.lightSlope,-(.32+1.92*sweep)*t-.16,-1.91*t-.32);
  shadeTarget.bind(n,n);
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
  gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.casting,1);

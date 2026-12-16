@@ -1,7 +1,7 @@
 'use strict';
 let indoor=0,driverPos=zero,blur=0;
 const air=`
-uniform vec3 solar60;
+uniform float detail30;uniform vec3 solar60;
 #define sun normalize(vec3(.153+solar60.x,.174-.31*dusk,.973))
 uniform sampler2D grain;uniform vec4 climate,storm;
 vec3 horizon(vec3 rd){
@@ -55,6 +55,17 @@ void main(){
  clouds*=.66+.55*cloud;
  col=mix(col,clouds,min(.88,storm.x*.8+storm.w*.32+storm.y*.24));
  col=mix(col,vec3(.895,.586,.293)*(.85+.26*cloud)*(1.-.54*dusk),storm.z*.7);
+ if(detail30>.5){
+  float nearSun=pow(max(dot(r,sun),0.),15.);
+  float bank=smoothstep(.38,.64,cloud);
+  col+=vec3(1.,.66,.36)*nearSun*(.16+.35*rim)*(1.-bank)*(.9-.8*dusk);
+  col=mix(col,vec3(.075,.13,.27),.24*dusk*smoothstep(.02,.48,h));
+  if(dusk>.65&&detail30>1.5&&h>.03){
+   vec2 skyCell=vec2(a*960.,h*165.);
+   float pointLight=step(.987,fract(sin(dot(floor(skyCell),vec2(44.1,87.3)))*15265.));
+   col+=vec3(.67,.81,1.)*pointLight*(1.-smoothstep(.02,.18,length(fract(skyCell)-.5)))*smoothstep(.65,1.,dusk)*(1.-bank)*smoothstep(.02,.19,h);
+  }
+ }
  float shaft=sin(54.*atan(r.x-sun.x,r.y-sun.y)+cloud*7.);
  col+=vec3(.087,.064,.032)*max(0.,shaft)*max(0.,1.-s*1.8)*(1.-dusk);
  if(solar60.z>.5)col+=vec3(.09,.74,.58)*exp(-abs(h-.38-.079*sin(a*40.+skyTime*.25))*10.)*(.65+.32*cos(a*280.))*dusk;
@@ -170,6 +181,15 @@ void main(){
    float streak=pow(max(0.,dot(normalize(l),vr)),44.);
    reflected+=vec3(1.,.78,.47)*streak*(.32+dusk)*freeway;
   }
+  if(detail30>.5&&dist<22.){
+   float fall=1.-smoothstep(7.,22.,dist);
+   float fres=.055+.58*pow(f,4.);
+   float line30=abs(vr.y-.39+.085*vr.x);
+   float strip=1.-smoothstep(.013,.056,line30);
+   float rim30=pow(max(0.,dot(r,normalize(vec3(-.64,.58,.51)))),42.);
+   reflected+=fall*(studio*strip*vec3(.62,.74,.92)+vec3(1.,.78,.54)*rim30*.42)*(fres+.32);
+   if(k==2)reflected=mix(reflected,vec3(.11,.23,.31)+reflected*.87,.32*fall);
+  }
   float grazing=.085+.63*pow(f,3.);
   float ambient=.84+.16*smoothstep(.16,.58,modelPos.y);
   if(k==2)col=vec3(.035,.061,.094)+reflected*(.33+.38*f*f)+studio*.116*smoothstep(-.21,.36,vr.y);
@@ -178,6 +198,11 @@ void main(){
    vec3 key=mix(.52*lit+vec3(.27+.31*n.y+.21*ndl),vec3(.62,.66,.75)+.39*n.y+.28*ndl,studio);
    float pearl=texture(asphalt,modelPos.xy*1.4+modelPos.z*vec2(.71,.95)).r-.5;
    col=base*key*ambient*(.92+.08*ndl+.072*pearl)+reflected*(grazing+.071)+shine*.32;
+   if(detail30>1.5&&dist<10.&&coat==0.){
+    float flake=texture(asphalt,(modelPos.xy+modelPos.z*vec2(.31,.63))*3.7).r;
+    float sparkle=smoothstep(.52,.78,flake)*pow(max(dot(r,sun),0.),26.);
+    col+=(.034*base*pearl+vec3(.22,.19,.14)*sparkle)*(1.-smoothstep(4.,10.,dist));
+   }
    col+=base*vec3(.95,.92,1.)*.095*pow(max(0.,dot(vr,sun)),9.);
    col*=mix(.77,1.,smoothstep(.12,.61,modelPos.y));
    col+=vec3(1.,.97,.92)*smoothstep(1.38,9.,env.r)*.38;
@@ -203,6 +228,15 @@ void main(){
   float slat=.78+.22*smoothstep(.15,.23,fract(panel.y*4.));
   col-=vec3(.49,.1,-.28)*w.r*cool*(.66+dusk);
   col*=mix(1.,slat,w.r);
+  if(detail30>.5&&dist<120.){
+   vec2 border=min(panel,1.-panel);
+   float frame=1.-smoothstep(.009,.04,min(border.x,border.y));
+   float floorBand=1.-smoothstep(.025,.115,border.y);
+   float lit30=smoothstep(.73,.96,fract(sin(dot(floor(uv*vec2(24.,16.)),vec2(59.3,22.1)))*671.));
+   float fade30=1.-smoothstep(40.,120.,dist);
+   col*=1.-fade30*(frame*.34+floorBand*.22);
+   col+=vec3(.46,.26,.095)*lit30*dusk*(1.-frame)*fade30*w.g;
+  }
   col+=vec3(.125,.19,.29)*smoothstep(.24,.69,r.y)*w.g*(1.-dusk);
   col*=.66+.34*smoothstep(-3.,32.,P.y);
   col*=.72+.28*smoothstep(0.,6.,P.y);
@@ -325,6 +359,12 @@ void main(){
   }
  }
  vec3 reflected=mirror<-.5?texture(reflections,at+deform).rgb:zenith(r)*.53;
+ if(detail30>1.5&&mirror<-.5&&dist<42.){
+   vec2 stretch=vec2(.0003,.002+.012*(1.-pool))*(.4+f);
+   vec3 blur30=.5*(texture(reflections,at+deform+stretch).rgb+texture(reflections,at+deform-stretch).rgb);
+   reflected=mix(reflected,blur30,(1.-smoothstep(18.,42.,dist))*.55);
+   col*=1.-.095*pool*dampRoad;
+ }
  float slick=clamp(dampRoad*(.135+.39*f+.30*pool),0.,.86);
  col=mix(col*(1.-.31*dampRoad),reflected,slick)+rim*vec3(.22,.245,.27);
  col+=vec3(1.,.63,.29)*pow(max(dot(r,sun),0.),73.)*dampRoad*.49*(1.-storm.x*.85);
@@ -336,6 +376,10 @@ void main(){
  float occ=texture(shadeMap,pos).r*.36+
  .16*(texture(shadeMap,pos+d).r+texture(shadeMap,pos-d).r+
  texture(shadeMap,pos+vec2(d.x,-d.y)).r+texture(shadeMap,pos+vec2(-d.x,d.y)).r);
+ if(detail30>2.5&&fade>.0){
+  vec2 spread=d*1.85;
+  occ=.68*occ+.08*(texture(shadeMap,pos+vec2(spread.x,0.)).r+texture(shadeMap,pos-vec2(spread.x,0.)).r+texture(shadeMap,pos+vec2(0.,spread.y)).r+texture(shadeMap,pos-vec2(0.,spread.y)).r);
+ }
  col*=1.-occ*fade*shadePower;
  }
  float low=exp(-max(0.,P.y-driver.y)*.092);

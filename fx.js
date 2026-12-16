@@ -114,6 +114,9 @@ function shadow(p,dusk){
  }
  if(p.cop)glow.sprite(local(p,side*.44,1.59,0),1.75,.66,sin(clock*27)*side>0?0xff1535:0x184aff,1);
  if(dot(sub(eye,pos),z)<0){
+ if(cfg.quality>1&&p.brake&&!inStudio&&hypot(...sub(eye,pos))<30){
+  glow.plane(add(pos,trans(m,[side*.68,.014,-2.55*car.size])),mul(x,.72),mul(z,1.04),0xff1c14,.17+.32*dusk);
+ }
  glow.sprite(rear,p.brake?.94:.66,p.brake?.52:.31,0xff1020,p.brake?1:.74);
  glow.sprite(rear,.83,.074,0xff2621,inStudio?.33:.78);
  if(car.motor!=='Электро'&&(p.boost||p.shift>.08&&p.v>12)){
@@ -125,6 +128,11 @@ function shadow(p,dusk){
  if(lamp60(p,side))continue;if(p.remoteLight)glow.sprite(front,2.2,.74,0xe2faff,1.35);let brightness=.22+.65*max(indoor,dusk);
  let eyeDir=dot(sub(eye,pos),z);
  if(eyeDir>0){
+ if(cfg.quality>1&&eyeDir<42){
+  const strength=brightness*(1-eyeDir/42)*(.48+.52*wx.fog);
+  glow.sprite(front,2.6,.049,0xa4dfff,strength);
+  glow.sprite(front,.28,.17,0xf9fbff,1.3*strength);
+ }
  glow.sprite(front,1.55,.115,0xc6ebff,.84*brightness);
  glow.sprite(front,1.02,.85,0xc7eaff,.74*brightness)
  }
@@ -173,7 +181,7 @@ function fxScene(cars,dusk){
  for(let p of particles)if(p.life>0){
  let a=p.life/p.total,w=.22+(1-a)*1.24;
  if(p.kind===1){
- let v=mul(p.vel,.027);glow.plane(p.pos,v,mul(cam.slice(0,3),.028),0xffbc50,a,6);glow.sprite(p.pos,.153,.153,0xff9632,a)
+ let v=mul(p.vel,.009+.021*a);glow.plane(p.pos,v,mul(cam.slice(0,3),.012+.014*a),a>.64?0xffe6ac:0xff9441,a,6);glow.sprite(p.pos,.16*a,.16*a,0xff9632,a)
  }else if(p.kind===6||p.kind===7){
  let v=unit([cos(a*9),sin(a*9),.33]);fx.plane(p.pos,mul(v,p.kind===6?.91:.17),[0,.12,.12],0x272e37,a,14)
  }else if(p.kind===4||p.kind===5){
@@ -184,8 +192,8 @@ function fxScene(cars,dusk){
  }else if(p.kind===3){
  fx.sprite(p.pos,w*1.24,w*.72,0xc4ddf3,(.15+.19*wx.rain)*a*wet,17)
  }else{
- fx.sprite(p.pos,w*1.49,w, p.kind?0xd8ae83:0xc8d2e2,.46*a,17);
- if(cfg.particles>1)fx.sprite(add(p.pos,[.12,w*.37,.09]),w*.86,w*.81,0xe4edf8,.21*a,17)
+ fx.sprite(p.pos,w*(1.38+.42*(1-a)),w, p.kind?(dusk>.52?0x987763:0xd8ae83):(dusk>.52?0x77869d:0xc8d2e2),.46*a,17);
+ if(cfg.particles>1)fx.sprite(add(p.pos,[.12,w*.37,.09]),w*.86,w*.81,p.kind?0xe2be98:0xe4edf8,.21*a,17)
  }
  }
  if(!inStudio)for(let p of layout?streetLights:lamps)if(visible(p,1,135)){

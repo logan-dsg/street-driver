@@ -368,7 +368,7 @@ function overlay(){
  btn(x,215,440,84,'Продолжить',resume,true);if(duo?.live)btn(x,315,440,73,'К другу',()=>together61(duo));else btn(x,315,440,73,'Заново',restartCareerRace);btn(x,403,440,73,'Настройки',()=>open64('options'),false,'options');btn(x,491,440,73,mode===4&&!duo?'Завершить заезд':'В главное меню',()=>{if(mode===4&&!duo){state='play';winner=false;finish()}else home()});
  btn(x+466,215,236,65,'Фоторежим',()=>{cfg.clean=false;orbit=.8;change('photo')});if(!duo&&shots.length>4)btn(x+466,300,236,64,'Повтор',showReplay)
  }else{
- if(ride&&!duo){results20(x);return}
+ if(ride&&!duo){results20();return}
  text(mode===10?(net.result&&net.other?(winner?'Победа':'Второе место'):net.text==='Связь потеряна'?net.text:'Ожидание соперника'):career>=0?(winner?'Этап пройден':'Попробуйте ещё'):mode>=4?(winner?'Финиш':'Заезд проигран'):mode===2?place===1?'Победа':place+' место':'Финиш',W/2,142,52,white,'center');
  text(mode===7?Math.round(player.v*3.6)+' км/ч':mode===3?score+' ОЧКОВ':formatTime(time),W/2,246,76,orange,'center',mode!==3);
  text((contractRun?contractRun.mission.name:task60?runs60[task60]:newBest?'Новый рекорд':modes[mode])+'   +'+prize+' CR',W/2,318,24,white,'center');
