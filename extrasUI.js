@@ -14,17 +14,7 @@ function choice(x,y,w,label,value,fn){
 function optionList(x,y,w,rows){
  rows.forEach((row,i)=>choice(x,y+i*65,w,...row))
 }
-function careerMenu(x){
- dealer60(x);backTitle('Карьера   /   Душанбе',x);text(cfg.cash+' CR',W-x,78,30,orange,'right',true);
- quests.forEach(([name,m,goal],i)=>{
- let y=134+88*i,open=i<=cfg.unlocked;
- box(x,y,655,79,open?panelBg:'#131826a6',12,open?'#f6f7ff52':'#ffffff15');
- text(fmt(i+1),x+17,y+38,32,open?orange:muted,'left',true);
- text(name,x+82,y+23,21,open?white:muted);text(goal,x+82,y+55,16,muted);
- text(i<cfg.unlocked?'ПРОЙДЕНО':open?'+'+(1500+350*i)+' CR':'ЗАКРЫТО',x+632,y+39,17,open?'#69dece':muted,'right');
- if(open)tap(x,y,655,79,()=>{cfg.preCar60=cfg.model;cfg.model=cfg.careerPick60;career=i;start(m)})
- })
-}
+function careerMenu(x){drawCareer(x)}
 function drivingMap(x){
  let p=player;
  if(layout===1)box(x,33,218,175,gradient(x,33,x,208,'#060f1d24','#060f1d99'),8);else box(x,33,218,175,panelBg,15);

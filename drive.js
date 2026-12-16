@@ -25,8 +25,8 @@ const input={},keyState={},touches=new Map();
 const gates=10,gap=lengthM/gates;
 function entity(s,x,paint){return {s,x,paint,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
 function clearInput(){stick=null;touches.clear();for(let k in keyState)delete keyState[k];for(let k in input)input[k]=false}
-function home(){restore80();if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
-function start(m=mode){restore80();
+function home(){restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
+function start(m=mode,contractIndex=null){restore80();prepareContract(contractIndex);
  refresh62();open62=false;shots=[];lastShot=-1;mode=m;state='play';time=lapStart=score=combo=shake=flash=chain=ttl=delay=0;count=m?3:0;place=lap=gate=1;lapCount=m===2?2:1;newBest=false;
  player=entity(0,m===2?-2.2:0,cfg.paint);bots=m===2?[entity(0,2.2,2),entity(8,-2.2,7),entity(8,2.2,4)]:[];if(bots.length)place=4;
  task60=m===4&&!duo?(cfg.run60||0):0;slow60=0;beginExtra();clearInput();clearFX();resetCam()
@@ -115,19 +115,20 @@ function drive(dt){
  }
  if(landscape())gripRoad*=[1,.96,.79][cfg.pave63];p.heat=clamp(p.heat+dt*(p.pedal*u*.0082-(.087+.00094*u+.16*wet)*p.heat),0,1);
  let cold=1-ease(p.temp/.37),snow=wx.snow;
+ gripRoad*=1+.04*(contractRun?.levels[0]||0);
  gripRoad*=[1,1.073-.115*cold-.21*wet-.22*snow,.968+.122*wet+.175*snow][cfg.compound80];
  let transfer=p.transfer||0;
  let driveLoad=c.drive==='AWD'?.012:c.drive==='RWD'?transfer*.21:-transfer*.46;
  traction*=clamp(1+driveLoad-.17*hydro-.066*wet*turning,.71,1.055);
  if(!p.boost)traction*=[.91,1,1.04][cfg.profile];
  let spinLoss=!cfg.tcs&&p.load>.9&&u<13?1-gripRoad*(c.drive==='AWD'?.94:.79):0;
- let acc=(1-spinLoss)*p.load*(p.v<0?18:c.power*(1+.074*cfg.stage)*(1-.29*u/c.limit)*traction*(p.shift>0?.35:1));
+ let acc=(1-spinLoss)*p.load*(p.v<0?18:c.power*(1+.074*cfg.stage+.04*(contractRun?.levels[2]||0))*(1-.29*u/c.limit)*traction*(p.shift>0?.35:1));
  if(!p.brake)acc+=p.jet*(11.15+quick*2.8)*traction*(1-.14*turning*wet-.09*sliding);
  if(acc>0)acc*=(1+(cfg.air60===1?.135*p.load*min(1,u/25):cfg.air60===2?.087:0))*(time<p.start60?1.22:1)*(1-(cfg.failure60?.24*(p.engine67||0):0));
  if(acc>0&&p.v>=0)acc*=1+(tune70.torque-1)*(1-ease(u/36));
  let drag=aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+.42+(1-p.load)*1.13+.665*c.power*(u/c.limit)**2+turning*u*.025+sliding*u*.14;
  if(landscape())drag+=[0,.17,1.41][cfg.pave63];drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
- if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
+ if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*(contractRun?.levels[1]||0)+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
  if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s))*dt;
  if(stop&&p.v>=0&&p.reverse<=.46)v=p.v===0?0:max(0,v);
  if(gas&&p.v<0&&v>0)v=0;

@@ -38,7 +38,7 @@ window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
  if(state==='lan'&&duo){if(e.key==='Enter'||e.key==='Backspace'||/^\d$/.test(e.key)){digit61(e.key==='Enter'?'Войти':e.key==='Backspace'?'←':e.key);return}}
  initAudio();keyState[e.code]=true;
  if(e.code==='Escape'||e.code==='KeyP')backGame();
- if(e.code==='Enter'){if(state==='home')change('modes');else if(state==='modes')start(0);else if(state==='pause')resume();else if(state==='finish')start()}
+ if(e.code==='Enter'){if(state==='home')change('modes');else if(state==='modes')start(0);else if(state==='pause')resume();else if(state==='finish')restartCareerRace()}
  if(state==='play'){if(e.code==='KeyF')signal60();if(e.code==='KeyE')manualShift=1;if(e.code==='KeyQ')manualShift=-1;if(e.code==='KeyC')press('cam');if(e.code==='KeyR')press('reset')}
 };
 window.onkeyup=e=>delete keyState[e.code];
@@ -311,7 +311,7 @@ function playing(){
  let f=clamp((p.s-(gate-1)*gap)/gap,0,1);
  box(mid-120,110,240,3,'#ffffff38');box(mid-120,110,f*240,3,orange)
  }
- lanesHud80(mid);
+ lanesHud80(mid);careerStatus(x);
  if(count>0){
  circ(mid,260,72,'#111522b5');ui.beginPath();ui.arc(mid,260,70,-PI/2,-PI/2+TAU*(count%1));ui.strokeStyle=orange;ui.lineWidth=6;ui.stroke();
  text(Math.ceil(count),mid,254,113,white,'center',true)
@@ -365,14 +365,14 @@ function overlay(){
  if(state==='pause'){
  collisionSummary58(x);
  text('Пауза',W/2,131,51,white,'center');
- btn(x,215,440,84,'Продолжить',resume,true);if(duo?.live)btn(x,315,440,73,'К другу',()=>together61(duo));else btn(x,315,440,73,'Заново',()=>mode===10?joinNet():start());btn(x,403,440,73,'Настройки',()=>open64('options'),false,'options');btn(x,491,440,73,'В главное меню',home);
+ btn(x,215,440,84,'Продолжить',resume,true);if(duo?.live)btn(x,315,440,73,'К другу',()=>together61(duo));else btn(x,315,440,73,'Заново',restartCareerRace);btn(x,403,440,73,'Настройки',()=>open64('options'),false,'options');btn(x,491,440,73,'В главное меню',home);
  btn(x+466,215,236,65,'Фоторежим',()=>{cfg.clean=false;orbit=.8;change('photo')});if(!duo&&shots.length>4)btn(x+466,300,236,64,'Повтор',showReplay)
  }else{
  text(mode===10?(net.result&&net.other?(winner?'Победа':'Второе место'):net.text==='Связь потеряна'?net.text:'Ожидание соперника'):career>=0?(winner?'Этап пройден':'Попробуйте ещё'):mode>=4?(winner?'Финиш':'Заезд проигран'):mode===2?place===1?'Победа':place+' место':'Финиш',W/2,142,52,white,'center');
  text(mode===7?Math.round(player.v*3.6)+' км/ч':mode===3?score+' ОЧКОВ':formatTime(time),W/2,246,76,orange,'center',mode!==3);
- text((task60?runs60[task60]:newBest?'Новый рекорд':modes[mode])+'   +'+prize+' CR',W/2,318,24,white,'center');
+ text((contractRun?contractRun.mission.name:task60?runs60[task60]:newBest?'Новый рекорд':modes[mode])+'   +'+prize+' CR',W/2,318,24,white,'center');
  text(Math.round(peak)+' км/ч   •   '+hits+' столкн.   •   '+passes+' обг.',W/2,354,17,muted,'center');
- btn(x,392,440,81,'Ещё заезд',()=>mode===10?joinNet():start(),true);btn(x,491,440,73,'В главное меню',home);
+ btn(x,392,440,81,contractRun&&winner?'В гараж':'Ещё заезд',contractRun&&winner?openCareerGarage:restartCareerRace,true);btn(x,491,440,73,'В главное меню',home);
  btn(x+466,215,236,65,'Фоторежим',()=>{cfg.clean=false;orbit=.8;change('photo')});if(!duo&&shots.length>4)btn(x+466,300,236,64,'Повтор',showReplay)
  }
 }

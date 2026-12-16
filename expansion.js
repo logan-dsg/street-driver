@@ -50,6 +50,7 @@ function beginExtra(){
  if(!layout)traffic=[];
 }
 function reward(){
+ if(contractRun){prize=payContract();save();return}
  if(mode===4&&task60&&winner)cfg.stats60.won++;prize=mode===4&&task60&&winner?800+task60*250:0;
  if(career>=0){
  winner=quests[career][3]();
@@ -142,7 +143,7 @@ function driveExtra(dt){
  settle58(a,dt)
  }
  resolveCars58(traffic);
- if(landscape())cleanRun90(p,metres);check60(metres);if(mode===9&&siteDist()<13){
+ if(landscape())cleanRun90(p,metres);if(contractRun)checkContract(metres);else check60(metres);if(mode===9&&siteDist()<13){
  say(sites[point][0]+'   +250',2);
  cfg.cash+=250;save();if(point===4){wear=0;p.engine67=p.snow60=p.bent=p.flat=p.mirror60=p.bumper60=0;p.dentF=p.dentB=p.dentL=p.dentR=0}if(point===3){cfg.energy62=1;p.nos=1;save()};
  point=(point+1)%sites.length
