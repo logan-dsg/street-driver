@@ -54,7 +54,10 @@ void main(){
  if(tokyo31>.0){
   float band32=exp(-abs(h-.085)*5.7);
   vec3 night32=mix(vec3(.125,.163,.34),vec3(1.1,.43,.76),band32*(.46+.64*cloud));
-  col=mix(col,night32,.32+.64*dusk);
+  vec3 west33=vec3(1.,.55,.28)*pow(max(0.,dot(r,normalize(vec3(-.18,.11,1.)))),9.);
+  vec3 litCloud33=vec3(.76,.49,.62)*smoothstep(.43,.73,cloud)*smoothstep(.0,.24,h);
+  col=mix(col,night32,.21+.68*dusk)+litCloud33*.29+west33*(.09+.39*(1.-dusk))*band32;
+  col+=vec3(.27,.15,.23)*band32*dusk;
  }
  if(tokyo31>.0 && r.z>.68){
   float x=a*6.283185-.026;
@@ -204,6 +207,12 @@ void main(){
    reflected+=fall*(studio*strip*vec3(.62,.74,.92)+vec3(1.,.78,.54)*rim30*.42)*(fres+.32);
    if(k==2)reflected=mix(reflected,vec3(.11,.23,.31)+reflected*.87,.32*fall);
   }
+  if(studio<.5&&detail30>.5&&dist<24.&&coat!=1.){
+   float sweep33=abs(vr.y-.18-.12*vr.x+.065*sin(P.z*.45+vr.x*3.));
+   vec3 edge33=mix(vec3(.35,.69,1.),vec3(1.,.48,.31),smoothstep(-.6,.6,vr.x));
+   reflected+=edge33*(.24+.35*tokyo31)*exp(-sweep33*21.)*(.52+.48*f);
+   reflected+=vec3(1.,.88,.77)*pow(max(0.,dot(vr,sun)),112.)*(1.-dusk);
+  }
   float grazing=.085+.63*pow(f,3.);
   float ambient=.84+.16*smoothstep(.16,.58,modelPos.y);
   if(k==2)col=vec3(.035,.061,.094)+reflected*(.33+.38*f*f)+studio*.116*smoothstep(-.21,.36,vr.y);
@@ -242,6 +251,12 @@ void main(){
   float slat=.78+.22*smoothstep(.15,.23,fract(panel.y*4.));
   col-=vec3(.49,.1,-.28)*w.r*cool*(.66+dusk);
   col*=mix(1.,slat,w.r);
+  if(detail30>.5){
+   float pane33=fract(uv.y*16.);
+   float light33=smoothstep(.76,.80,pane33)*(1.-smoothstep(.83,.87,pane33));
+   col+=vec3(1.,.81,.58)*w.r*light33*(.75+.72*dusk);
+   col+=vec3(.78,.46,.29)*pow(max(0.,dot(r,sun)),32.)*w.b*(1.-dusk);
+  }
   if(tokyo31>.0){
    vec3 tint32=mix(vec3(.18,.47,.99),vec3(.98,.16,.54),.5+.5*sin(P.z*.083+P.x*.041));
    col=mix(col,col*vec3(.59,.79,1.15)+tint32*(.052+.26*w.r+.14*exp(-abs(P.y-5.)*.36)),.6+.4*dusk);
@@ -298,6 +313,12 @@ void main(){
    vec3 neon=mix(vec3(.03,.29,.59),vec3(.65,.025,.31),.5+.5*band);
    col+=neon*smoothstep(.17,.94,side)*(.36+.64*dusk)*(.32+.64*dampRoad)*(.28+.72*noise)*abs(band);
   }
+  if(detail30>.5){
+   float grit33=texture(asphalt,uv*vec2(4.,1.75)).r;
+   col*=1.+(grit33-.5)*.29*(1.-smoothstep(8.,39.,dist));
+   float joint33=abs(fract(uv.x*4./max(2.6,pave63.z))-.5);
+   col+=vec3(.12,.13,.15)*smoothstep(.47,.493,joint33)*pow(.5+.5*cos(P.z*1.04719755),32.)*(1.-smoothstep(9.,48.,dist));
+  }
   float shadowFactor=smoothstep(.17,.84,sin(uv.y*.72+uv.x*.63)*.46+.5);
   col*=.84+.16*shadowFactor;
   col+=vec3(.21,.12,.05)*pow(max(0.,1.-abs(abs(uv.x)-1.96)*2.4),2.)*pow(.5+.5*cos(uv.y*2.10),6.)*(.42+dusk);
@@ -313,6 +334,7 @@ void main(){
   col=C.rgb*(1.08+.44*dusk+.12*sin(tm*1.6+P.y*.22));
  }else if(k==6||k==7||k==8){
   col=C.rgb*(k==7?.94+brake*1.4:k==8?.65+boost*1.5:1.16);
+  if(k==7)col+=vec3(.23,.043,.013)*smoothstep(.25,.9,fract(abs(modelPos.x)*43.));
   if(k==7)col.gb+=vec2(.25,.09)*brake;
  }else if(k==26){
  vec2 start=vec2(mod(slot62,4.)*256.+4.,floor(slot62/4.)*100.+23.);
@@ -360,9 +382,11 @@ void main(){
   col+=.42*(1.-smoothstep(22.,25.,abs(P.x)-wave*3.));
   col*=1.-.68*dusk;
  }
- if(k==16||k==19){
+ if(k==16||k==19||k==28){
  vec4 leaf=texture(leaves,uv);if(leaf.a<.47)discard;
- col=leaf.rgb*C.rgb*mix(vec3(1.08,1.0,.95),vec3(.40,.53,.72),dusk);
+ vec3 foliage=leaf.rgb;
+ if(k==28)foliage=mix(leaf.rgb,vec3(1.52,.62,.81)*leaf.g+vec3(.29,.055,.072),smoothstep(.15,.34,leaf.g));
+ col=foliage*C.rgb*mix(vec3(1.08,1.0,.95),vec3(.40,.53,.72)+tokyo31*vec3(.44,.33,.36),dusk);
  }
  if(k==5&&dampRoad>.01){
  vec2 at=gl_FragCoord.xy/viewport;
@@ -370,7 +394,7 @@ void main(){
  if(storm.x>.04)grit+=storm.x*(texture(grain,P.xz*.16+tm*.17).r-.5)*.36;
  vec2 puddleUV=uv*.095;
  float pool=smoothstep(.32,.71,texture(grain,puddleUV).r+.09*grit);
- vec2 deform=vec2(grit*.004,grit*.022)*(1.-.55*pool);
+ vec2 deform=vec2(grit*.009,grit*.044)*(1.-.55*pool);
  float rim=0.;
  if(storm.x>.04&&dist<37.){
   for(int j=0;j<2;j++){
@@ -385,12 +409,20 @@ void main(){
  }
  vec3 reflected=mirror<-.5?texture(reflections,at+deform).rgb:zenith(r)*.53;
  if(detail30>1.5&&mirror<-.5&&dist<42.){
-   vec2 stretch=vec2(.0003,.002+.012*(1.-pool))*(.4+f);
+   vec2 stretch=vec2(.0003,.003+.019*(1.-pool))*(.4+f);
    vec3 blur30=.5*(texture(reflections,at+deform+stretch).rgb+texture(reflections,at+deform-stretch).rgb);
    reflected=mix(reflected,blur30,(1.-smoothstep(18.,42.,dist))*.55);
    col*=1.-.095*pool*dampRoad;
  }
- float slick=clamp(dampRoad*(.135+.39*f+.30*pool),0.,.86);
+ float slick=clamp(dampRoad*(.105+.31*f+.31*pool),0.,.88);
+ if(mirror<-.5){
+  vec3 bright33=max(vec3(0.),reflected-.42);
+  reflected+=bright33*(.46+.37*pool);
+  reflected=mix(vec3(dot(reflected,vec3(.21,.72,.07))),reflected,1.12);
+ }else if(tokyo31>.0){
+  float streak33=pow(.5+.5*sin(P.z*.31+grit*.36+uv.x*1.5),4.);
+  reflected+=mix(vec3(.14,.54,.89),vec3(1.,.33,.12),step(0.,uv.x))*streak33*smoothstep(.33,1.95,abs(uv.x))*.48;
+ }
  col=mix(col*(1.-.31*dampRoad),reflected,slick)+rim*vec3(.22,.245,.27);
  col+=vec3(1.,.63,.29)*pow(max(dot(r,sun),0.),73.)*dampRoad*.49*(1.-storm.x*.85);
  }
@@ -455,7 +487,7 @@ texture(2,'windows',512,(g,s)=>{
 const labels=['STREET   /   DRIVER','ДУШАНБЕ     ↑     МАРКАЗ','V  /  01        RUSH','SOMON     //     CITY','› › › › › › › ›','‹ ‹ ‹ ‹ ‹ ‹ ‹ ‹','P A M I R    07','T J     •     01','ШОҲРОҲИ ДӮСТӢ','FINISH    //    ФИНИШ','N O V A','T J    0 0 1'];
 labels.push('ИСТИҚЛОЛ','КОХИ НАВРӮЗ','ПАРЧАМ','АЗС','МОЙКА','DRIFT ARENA','82 МКР','91 МКР','92 МКР');
 texture(3,'signs',2048,(g,s)=>{
- paintTokyo31(g);
+ paintTokyo31(g);shops33(g);
  for(let i=0;i<labels.length;i++){
  let x=i%2*512,y=floor(i/2)*160;
  g.fillStyle=['#191d29','#126450','#ed5024','#1d283d','#191e2b','#191e2b','#a32b56','#101625','#105d77','#ef5120','#4046a8','#e8e5da'][i]||'#126450';

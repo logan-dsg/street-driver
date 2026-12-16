@@ -257,6 +257,14 @@ function fascia(m,spoiler,c,lod){
     const x=side*(.52+.112*j);
     m.box(x,y0+.022,rear-.018,.016,.083,.132,carbon);
    }
+   if(!suv){
+    for(let j=0;j<3;j++){
+     let x=side*(.19+.114*j);
+     beam(m,[x,y0-.028,-2.44],[x,y0+.078,-2.33],.016,.032,carbon);
+     m.box(x,y0-.021,-2.286,.018,.044,.34,graphite)
+    }
+    beam(m,[side*.45,y0+.072,-2.39],[side*.824,y0+.091,-2.39],.014,.012,chrome,3)
+   }
    m.box(side*.695,y0+.088,rear-.025,.152,.018,.018,0xb9232c);
    m.box(side*.73,y0+.031,front+.012,.195,.012,.026,0x656d78,3);
   }
@@ -431,7 +439,8 @@ function fascia(m,spoiler,c,lod){
  }
  if(lod<2)for(let [x,y,w,h] of c.tips){
  layer(x-w-.016,x+w+.016,y-h-.015,y+h+.015,-2.38,inkBlack);
- tube(x,y,-2.437,w,h,.039,chrome,3,.014)
+ tube(x,y,-2.437,w,h,.039,chrome,3,.014);
+ if(!lod&&min(w,h)>.03)tube(x,y,-2.429,w-.015,h-.015,.024,0x414955,3,.005)
  }
 }
 for(let c of fleet){

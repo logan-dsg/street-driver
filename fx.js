@@ -114,6 +114,12 @@ function shadow(p,dusk){
  }
  if(p.cop)glow.sprite(local(p,side*.44,1.59,0),1.75,.66,sin(clock*27)*side>0?0xff1535:0x184aff,1);
  if(dot(sub(eye,pos),z)<0){
+ if(!inStudio&&wet>.13&&cfg.quality>0&&hypot(...sub(eye,pos))<46){
+  let length33=(1.25+wet*.83)*(p.brake?1.22:1);
+  let pool33=add(pos,trans(m,[side*.65,.019,-2.27*car.size-length33*.54]));
+  glow.plane(pool33,mul(x,.56),mul(z,length33),0xff2015,wet*(p.brake?.59:.29)*(.71+.29*dusk));
+  if(cfg.quality>1)glow.plane(pool33,mul(x,.19),mul(z,length33*.82),0xff4027,wet*(p.brake?.39:.16))
+ }
  if(cfg.quality>1&&p.brake&&!inStudio&&hypot(...sub(eye,pos))<30){
   glow.plane(add(pos,trans(m,[side*.68,.014,-2.55*car.size])),mul(x,.72),mul(z,1.04),0xff1c14,.17+.32*dusk);
  }
