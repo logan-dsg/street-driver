@@ -139,10 +139,10 @@ function operate62(p,dt,u){
 }
 function dashboard62(x,p){
  let cx=W/2,ev=spec().motor==='Электро';
- let a=x+173,y=303;
+ let a=x+264,y=344;
  circ(a+34,y+24,30,open62?orange:'#0913258c','#ffffff66',1.8);
  for(let i=0;i<3;i++)line(a+18,y+15+9*i,a+51,y+15+9*i,white,2.5);
- tap(a,y,69,48,()=>open62=!open62);
+ tap(a-5,y-16,80,80,()=>open62=!open62);
  if(p.signal62&&sin(clock*10)>0)for(let d of [-1,1])if(p.signal62===d||p.signal62===2)chevron(cx+d*178,74,17,24,d,'#53ffac',6);
  if(cfg.real62){
  let fill=cfg.energy62;
@@ -152,18 +152,17 @@ function dashboard62(x,p){
  }
  if(!open62){p.phone80=false;return}
  box(cx-95,292,190,47,p.phone80?orange:panelBg,10);
- text(p.phone80?'Управление':'Телефон',cx,315,18,white,'center');
- tap(cx-95,292,190,47,()=>p.phone80=!p.phone80);
+ text(p.phone80?'Назад':'Закрыть',cx,315,18,white,'center');
+ tap(cx-95,292,190,47,()=>{if(p.phone80)p.phone80=false;else open62=false});
  if(p.phone80){phone80(p);return}
  let left=cx-214;
- let list=[['◀',()=>p.signal62=p.signal62===-1?0:-1],['Аварийка',()=>p.signal62=p.signal62===2?0:2],['▶',()=>p.signal62=p.signal62===1?0:1],
- ['Гудок',()=>{tone(390,.48,.27,'sawtooth',390);tone(490,.45,.2,'square',490)}],
+ let list=[
  [p.long62?'Дальний':'Ближний',()=>p.long62=!p.long62],
- ['Клиренс '+['0','−','+'][cfg.airRide62],()=>cfg.airRide62=(cfg.airRide62+1)%3]];
+ ['Клиренс '+['0','−','+'][cfg.airRide62],()=>cfg.airRide62=(cfg.airRide62+1)%3],['Телефон',()=>p.phone80=true]];
  if(cfg.real62)list.push([p.off62?'Запуск':'Заглушить',()=>{if(abs(p.v)>1)return say('Остановись');p.off62=!p.off62;if(!p.off62)tone(52,.5,.29,'sawtooth',169)}],[ev?'Зарядить':'Заправить',()=>{if(abs(p.v)>1)return say('Остановись');cfg.energy62=1;save();say('100%')}],['Сервис',()=>{if(abs(p.v)>1)return say('Остановись');p.flat=p.bent=p.tread=p.pad62=p.dentF=p.dentB=p.dentL=p.dentR=p.bumper60=p.mirror60=p.snow60=wear=0;say('Машина исправна')}]);
  for(let [i,[label,fn]] of list.entries()){
  let xx=left+i%3*145,yy=365+floor(i/3)*67;
- box(xx,yy,138,59,i<3&&p.signal62===[-1,2,1][i]?orange:'#0c192bf5',10,'#89c6e777');text(label,xx+69,yy+29,18,white,'center',false,122);tap(xx,yy,138,59,fn)
+ box(xx,yy,138,59,'#0c192bf5',10,'#89c6e777');text(label,xx+69,yy+29,18,white,'center',false,122);tap(xx,yy,138,59,fn)
  }
 }
 function photoSlide62(){

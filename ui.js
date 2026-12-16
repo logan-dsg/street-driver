@@ -11,7 +11,6 @@ let backGame=window.backGame=function(){
  if(state==='route'){if(desk64.origin==='modes')change('modes');else home();return true}
  if(state==='driver'||state==='edit'){change('options');prev=desk64.fromPause?'pause':'home';save();return true}
  if(state==='profile62'){change(card62.returnTo);card62=null;return true}
- if(state==='edit'){save();change('climate');return true}
  if(state==='replay'){endReplay();return true}
  if(state==='paint'){change('shop');return true}
  if(state==='map'){resume();return true}
@@ -41,7 +40,7 @@ window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
  initAudio();keyState[e.code]=true;
  if(e.code==='Escape'||e.code==='KeyP')backGame();
  if(e.code==='Enter'){if(state==='home')change('modes');else if(state==='modes')start(0);else if(state==='pause')resume();else if(state==='finish')restartCareerRace()}
- if(state==='play'){if(e.code==='KeyF')signal60();if(e.code==='KeyE')manualShift=1;if(e.code==='KeyQ')manualShift=-1;if(e.code==='KeyC')press('cam');if(e.code==='KeyR')press('reset')}
+ if(state==='play'){if(e.code==='KeyZ')switch34(player,-1);if(e.code==='KeyX')switch34(player,2);if(e.code==='KeyB')switch34(player,1);if(e.code==='KeyH')horn34();if(e.code==='KeyF')signal60();if(e.code==='KeyE')manualShift=1;if(e.code==='KeyQ')manualShift=-1;if(e.code==='KeyC')press('cam');if(e.code==='KeyR')press('reset')}
 };
 window.onkeyup=e=>delete keyState[e.code];
 const xy=e=>rotate22()?[e.clientY/width22()*W,(innerWidth-e.clientX)/height22()*H]:[e.clientX/width22()*W,e.clientY/height22()*H];
@@ -53,31 +52,13 @@ hud.onpointerdown=e=>{
  e.preventDefault();if(skip66())return;cine66.down=performance.now();pad.active=false;initAudio();hud.setPointerCapture(e.pointerId);
  if(state==='catalog'){let [sx,sy]=xy(e);gallery65.swipe={sx,sy,id:e.pointerId}}
  let [x,y]=xy(e),b=hitTest(buttons,x,y),h=state==='play'?hitTest(holds,x,y):null;
- if(state==='edit'&&!b){
- let c=hitTest(holds,x,y);if(c)moving={id:e.pointerId,key:c.id}
- }else if(b&&b.state===state)buttonDown[e.pointerId]=b;
- else if(h&&h.id==='wheel91'){
-  if(!stick){
-   let dx=x-h.cx,dy=y-h.cy;
-   stick={wheel:true,id:e.pointerId,cx:h.cx,cy:h.cy,r:h.r,
-    horizontal:hypot(dx,dy)<h.r*.46,angle:atan2(dy,dx),start:x,
-    raw:player.steer,value:player.steer,initial:player.steer}
-  }
- }else if(h&&h.id==='stick'){
- let cx=h.x+h.w*.5;
- stick={id:e.pointerId,cx,value:axis(x-cx)}
- }else if(h)touches.set(e.pointerId,h.id);
+ if(b&&b.state===state)buttonDown[e.pointerId]=b;
+ else if(h)touches.set(e.pointerId,h.id);
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
  else if(!(state==='career'&&browser20.sheet)&&!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
 };
-function axis(d){return Math.sign(d)*clamp((abs(d)-(landscape()?5:10))/(landscape()?121:116),0,1)}
 hud.onpointermove=e=>{
  let [x,y]=xy(e);
- if(state==='edit'&&moving?.id===e.pointerId)cfg.positions[moving.key]=[clamp(x/W,.075,.925),clamp(y,367,620)];
- if(stick?.id===e.pointerId){
-  if(stick.wheel)turnWheel91(stick,x,y);
-  else stick.value=axis(x-stick.cx)
- }
  if(drag&&drag.id===e.pointerId){
  const driver=state==='play'&&cfg.cam===3;
  const dx=x-drag.x,dy=y-drag.y;
@@ -88,8 +69,10 @@ hud.onpointermove=e=>{
  drag.x=x;drag.y=y}
  let active=touches.get(e.pointerId);
  if(active){
- let h=hitTest(holds,x,y),steering=k=>k==='left'||k==='right';
- if(h&&h.id!=='stick'&&h.id!=='wheel91'&&steering(active)===steering(h.id))touches.set(e.pointerId,h.id)
+ let h=hitTest(holds,x,y);
+ // Sliding is intentional between arrows and between the two pedal levels.
+ // A slide from gas must never engage the handbrake or nitro.
+ if(h&&[['left','right'],['gas','cruise34','brake']].some(group=>group.includes(active)&&group.includes(h.id)))touches.set(e.pointerId,h.id)
  }
 };
 hud.onpointerup=e=>{
@@ -105,7 +88,7 @@ function readInput(dt=1/60){
  for(let key in keyMap)if(keyState[key])input[keyMap[key]]=true;
  readPad(dt);
  if(state==='play'){
- if(cfg.tiltControl&&window.SV?.tilt&&!input.turn&&!input.left&&!input.right&&!stick)input.turn=deadAxis(clamp(SV.tilt()-cfg.zero90,-1,1),.055);
+ if(input.cruise34&&!input.gas)input.gas=.52;
  backLook=!!(input.rear||keyState.KeyV||(pad.buttons&2048))
  }
  updateLook(dt)
@@ -220,55 +203,80 @@ function gauge(x,y){
  bar20(-68,51,187,clamp(p.nos,0,1),p.charge81>time&&p.gold81?'#ffce53':'#57eaff');
  ui.restore()
 }
-function ctrl(id,x,y,r,accent=false){if(cfg.positions[id]){x=cfg.positions[id][0]*W;y=cfg.positions[id][1]}r*=[.85,1,1.1][cfg.buttonSize??1];
- ui.save();ui.globalAlpha*= [1,.8,.6,.4][cfg.fade20||0];let active=input[id];let col=id==='nitro'?'#5ae8ff':orange;
- ui.save();ui.shadowColor=active?col:'#03071488';ui.shadowBlur=active?16:5;
- circ(x,y,r,active?col:gradient(x,y-r,x,y+r,accent?'#ff5627c9':'#17223955',accent?'#de320da6':'#070e1c99'),active?white:accent?'#ff8158':'#ffffff65',active?4:2);
- ui.beginPath();ui.arc(x,y,r-5,-2.26,-.88);ui.strokeStyle=accent?white:id==='nitro'?col:'#ffffffad';ui.lineWidth=3;ui.stroke();ui.restore();
- 
- icon(id,x,y,r*.446,active?white:id==='nitro'?col:white);
- ui.restore();holds.push({id,x:x-r-10,y:y-r-12,w:2*r+20,h:2*r+24})
-}
-const lock91=PI*.66;
-function turnWheel91(s,x,y){
- let dx=x-s.cx,dy=y-s.cy;
- if(s.horizontal)s.raw=clamp(s.initial+(x-s.start)/s.r,-1,1);
- else{
-  if(hypot(dx,dy)<s.r*.29){s.angle=null;return}
-  let a=atan2(dy,dx);
-  if(s.angle!==null)s.raw=clamp(s.raw+delta(a-s.angle)/lock91,-1,1);
-  s.angle=a
+// One 720-unit layout for landscape and rotated portrait. Padding never overlaps.
+function pedals34(x){
+ const r=W-x,size=[.85,1,1.1][cfg.buttonSize]||1;
+ const zones=[
+  ['left',x+82,581,164,182],['right',x+260,581,164,182],
+  ['brake',r-258,611,148,122],['hand',r-258,464,132,120],
+  ['nitro',r-396,464,116,120],['gas',r-87,473,154,160],['cruise34',r-87,612,154,118]
+ ];
+ ui.save();ui.globalAlpha*=[1,.8,.6,.4][cfg.fade20||0];
+ for(const [id,cx,cy,w,h] of zones){
+  let steer=id==='left'||id==='right',gas=id==='gas'||id==='cruise34',brake=id==='brake';
+  let active=id==='gas'?input.gas>.6:input[id],accent=id==='nitro'?'#58e7ff':brake||id==='hand'?'#ff704a':'#83ffdd';
+  let tw=w*(size/1.1),th=h*(size/1.1);
+  if(gas)th=h;
+  holds.push({id,x:cx-w/2,y:cy-h/2,w,h});
+  ui.save();ui.translate(cx,cy);ui.lineCap='round';ui.lineJoin='round';
+  ui.shadowColor='#03091999';ui.shadowBlur=6;
+  if(steer){
+   let d=id==='left'?-1:1;
+   if(active)circ(0,0,65*size,'#69ffdc24','#91ffe74a');
+   chevron(0,0,55*size,86*size,d,active?accent:'#ffffffce',12*size)
+  }else{
+   let fill=active?accent+'62':gradient(0,-th/2,0,th/2,'#24334777','#0a1426a8');
+   if(gas||brake){
+    box(-tw/2,-th/2+2,tw,th-4,fill,19,active?accent:'#ffffff88');
+    ui.scale(size,size);ui.rotate(brake?PI/2:-PI/2);
+    for(let a of id==='gas'?[-12,12]:[0])chevron(a,0,28,46,1,active?accent:white,6)
+   }else{
+    circ(0,0,49*size,fill,active?accent:'#ffffff70');
+    if(id==='hand'){
+     ui.scale(size,size);line(-24,20,23,20,white,5);line(-19,17,12,-17,white,5);line(5,-10,21,-26,active?accent:white,10);circ(-19,16,5,white)
+    }else icon(id,0,0,26*size,accent)
+   }
+  }
+  ui.restore()
  }
- s.value=deadAxis(s.raw,.024)
-}
-function wheel91(x,p){
- const r=107*[.85,1,1.10][cfg.buttonSize??1],pos=cfg.positions.wheel91;
- let cx=pos?clamp(pos[0]*W,r+12,W-r-12):x+145,cy=pos?clamp(pos[1],r+15,704-r):570;
- holds.push({id:'wheel91',x:cx-r-7,y:cy-r-7,w:2*r+14,h:2*r+14,cx,cy,r});
- let active=stick?.wheel,axis=active?stick.value:(p?.steer||0);
- ui.save();ui.translate(cx,cy);ui.scale(r/107,r/107);
- circ(0,0,108,'#050c1e69','#b4d6ea67',2);
- ui.lineCap='round';
- function arc(r,a,b,c,w){ui.beginPath();ui.arc(0,0,r,a,b);ui.strokeStyle=c;ui.lineWidth=w;ui.stroke()}
- arc(106,-PI/2+min(0,axis)*lock91,-PI/2+max(0,axis)*lock91,'#74e6ff',4);
- ui.rotate(axis*lock91);
- for(let a of [0,PI,PI/2]){
-  ui.save();ui.rotate(a);line(18,0,90,0,'#111c30e8',23);line(23,0,85,0,'#8293a6',13);
-  line(31,0,84,0,'#293749',8);ui.restore()
- }
- circ(0,0,88,null,'#090e18ec',25);
- circ(0,0,88,null,'#374351ee',18);
- circ(0,0,94,null,'#c8d4dc83',2);
- for(let a of [0,PI]){
-  arc(88,a-.54,a+.54,active?'#162439':'#101a29',21);
-  for(let i=-4;i<=4;i++)arc(88,a+i*.102-.008,a+i*.102+.008,'#a4b2c285',12)
- }
- arc(88,-PI/2-.053,-PI/2+.053,orange,19);
- circ(0,0,35,'#131e2df2','#91a4b9',2);
- circ(0,0,29,'#090f1e','#344759',2);
- for(let j=-1;j<2;j++)line(j*10-4,8,j*10+4,-8,j===1?orange:white,5);
  ui.restore()
 }
+function switch34(p,v){p.signal62=p.signal62===v?0:v}
+function indicators34(x,p){
+ const y=338,cx=W-x-135;
+ ui.save();ui.lineCap='round';ui.lineJoin='round';
+ box(cx-135,y-38,270,76,'#081324ad',22,'#ffffff38');
+ for(let v of [-1,2,1]){
+  let d=v===2?0:v,a=cx+d*90,on=p.signal62===v,lit=on&&sin(clock*10)>0,c=d?'#64ffbd':'#ff674d';
+  if(on)box(a-41,y-33,82,66,lit?c+'58':c+'22',16,c);
+  if(d){
+   line(a-17*d,y,a+14*d,y,on?c:white,4);chevron(a+7*d,y,24,29,d,on?c:white,4)
+  }else{
+   ui.beginPath();ui.moveTo(a,y-20);ui.lineTo(a+21,y+16);ui.lineTo(a-21,y+16);ui.closePath();ui.strokeStyle=c;ui.lineWidth=4;ui.stroke();
+   line(a,y-5,a,y+3,c,3);circ(a,y+9,1.8,c)
+  }
+  tap(a-45,y-40,90,80,()=>switch34(p,v))
+ }
+ ui.restore()
+}
+function quick34(x,p){
+ let y=368;
+ beamUI60(x+7,y-30);
+ let rearX=x+126;
+ circ(rearX,y,32,backLook?orange:'#0913259e','#ffffff66',1.8);
+ box(rearX-19,y-10,38,19,'#ffffff13',6,white);
+ for(let d of [-1,1])line(rearX+5*d,y+3,rearX+11*d,y+8,white,2);
+ holds.push({id:'rear',x:rearX-40,y:y-40,w:80,h:80});
+ let horn=x+212;
+ circ(horn,y,32,'#0913259e','#ffffff66',1.8);
+ box(horn-17,y-5,9,11,white,2);
+ for(let d of [-1,1])line(horn-8,y+4*d,horn+4,y+13*d,white,3);
+ line(horn+4,y-13,horn+4,y+13,white,3);
+ for(let d of [-1,0,1])line(horn+11,y+5*d,horn+18,y+9*d,white,2.6);
+ tap(horn-40,y-40,80,80,horn34);
+ indicators34(x,p)
+}
+function horn34(){tone(390,.48,.27,'sawtooth',390);tone(490,.45,.2,'square',490)}
 function playing(){
  let p=player,x=max(35,W*.035),mid=W*.5,clean=cfg.cam===3&&cfg.cleanDriver&&!backLook;
  box(0,0,W,172,gradient(0,0,0,172,'#070c18a3','#0a0e1800'));
@@ -291,7 +299,7 @@ function playing(){
  if(W<1110)xb=x+208;
  box(xb,33,130,80,panelBg,13);text('ПОЗИЦИЯ',xb+16,54,14,muted);text(place+' / 4',xb+16,87,35,white,'left',true)
  }
- speedDisplay(x);if(cfg.fps)text(Math.round(fps)+' FPS',x,cfg.timer?370:290,15,white);
+ speedDisplay(x);if(cfg.fps)text(Math.round(fps)+' FPS',cfg.timer?x+186:x,cfg.timer?151:290,15,white);
  if(!clean||![0,4].includes(mode)){
  let t=mode===0?time-lapStart:time;
  ui.save();ui.shadowBlur=7;ui.shadowColor='#000';
@@ -326,27 +334,9 @@ function playing(){
  }}
  if(cfg.cam!==3||backLook||abs(lookYaw)>.5||abs(lookLift)>.7)gauge(W-x-135,cfg.dial60?184:206);
  if(cfg.manual&&spec().motor!=='Электро')for(let d of [-1,1]){
- let a=x+126+58*d;box(a-46,373,92,68,panelBg,14,'#ffffff55');text(d>0?'+':'−',a,406,33,white,'center');tap(a-46,373,92,68,()=>manualShift=d)
+ let a=x+126+58*d;box(a-46,414,92,68,panelBg,14,'#ffffff55');text(d>0?'+':'−',a,448,33,white,'center');tap(a-46,414,92,68,()=>manualShift=d)
  }
- let rearX=W-x-208;
- beamUI60(rearX-162);hud60();
- circ(rearX,322,32,backLook?orange:'#0913258c','#ffffff66',1.8);
- box(rearX-19,312,38,19,'#ffffff13',6,white);
- line(rearX-7,311,rearX-3,306,white,2.6);line(rearX-3,306,rearX+4,306,white,2.6);
- for(let d of [-1,1])line(rearX+5*d,325,rearX+11*d,330,white,2);
- holds.push({id:'rear',x:rearX-40,y:282,w:80,h:80});
- if(cfg.analog===2)wheel91(x,p);else if(cfg.analog){
- let cx=x+167;
- box(x,538,334,105,panelBg,51,'#ffffff60');
- line(x+37,590,x+297,590,'#ffffff55',4);
- for(let i=-3;i<=3;i++)line(cx+i*37,578,cx+i*37,602,'#ffffff61',3);
- let sx=cx+126*(stick?stick.value:p.steer);
- circ(sx,590,44,orange,white,3);
- for(let d of [-1,1])chevron(sx+d*15,590,8,13,d,white,3);
- holds.push({id:'stick',x,y:500,w:334,h:177})
- }else{ctrl('left',x+77,590,76);ctrl('right',x+249,590,76)}
- ctrl('gas',W-x-88,577,85,true);ctrl('brake',W-x-265,608,65);
- ctrl('hand',W-x-239,449,62);ctrl('nitro',W-x-76,384,64);
+ hud60();quick34(x,p);pedals34(x);
  worldHud80(p);dashboard62(x,p);if(p.skid&&abs(p.slip)>.13){
  let deg=Math.round(abs(p.slip)*180/PI);
  box(mid-80,202,160,38,panelBg,11);text('ЗАНОС   '+deg+'°',mid,221,17,orange,'center')

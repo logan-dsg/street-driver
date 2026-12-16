@@ -102,22 +102,22 @@ function drive(dt){
  let n=Math.ceil(count);count=max(0,count-dt);
  if(Math.ceil(count)!==n)tone(count?450:930,.17,.22);
  p.rpm=damp(p.rpm,input.gas?900+3900*input.gas:900,6,dt);
- if(!count){p.load=input.gas?1:0;say(p.load?'БЫСТРЫЙ СТАРТ':'СТАРТ',.8)}return
+ if(!count){p.load=Number(input.gas)||0;say(p.load?'БЫСТРЫЙ СТАРТ':'СТАРТ',.8)}return
  }
  time+=dt;ttl-=dt;shake*=exp(-5*dt);flash*=exp(-7*dt);p.hit-=dt;p.shift-=dt;
- const c=spec(),u=abs(p.v),dir=stick?stick.value:input.turn||((input.right?1:0)-(input.left?1:0));
+ const c=spec(),u=abs(p.v),dir=input.turn||((input.right?1:0)-(input.left?1:0));
  const hand=!!input.hand&&p.v>6,stop=!!input.brake;
  // Progressive steering rack. Faster on reversal and around centre.
  let tune70=chassis70(c);let reverse=dir*p.steer<0;
  const response=[.77,1,1.21][cfg.profile];
  // Rack response follows axle load and speed. Keep countersteering immediate.
  let slow=1-ease((u-6)/23);
- const roadTune=cfg.high90,quick=landscape()?ease((u-12)/21):0;
- const centre=[.72,1,1.45][cfg.return90];
+ const quick=landscape()?ease((u-12)/21):0;
+
  let rack=dir*(1-.14*(1-slow)*(1-abs(dir)));
  let fighting=dir*p.slip<0&&abs(p.slip)>.105;
  const rate=reverse||fighting?21:dir?7.3+10.5*slow:15.8;
- let rapid=(reverse?1.46:dir?1:centre*1.27)*[11,18,25,32][roadTune];
+ let rapid=reverse?31:dir?17:29;
  p.steer=damp(p.steer,mix(rack,dir,quick),mix(rate*response/sqrt(tune70.inertia),rapid,quick),dt);
  p.hand69=damp(p.hand69||0,hand?1:0,hand?12:8,dt);
  p.pedal=damp(p.pedal,stop?Number(input.brake):0,stop?19:27,dt);
@@ -205,10 +205,10 @@ function drive(dt){
  p.slipRate69=clamp(velocity,-cap,cap);
  p.slip+=p.slipRate69*dt;
  const bend=curve(p.s),a=angle(p.s),assist=cfg.assist?.75:.08;
- let steer=p.steer*(.66+.34*turning)*cfg.sens;
+ let steer=p.steer*(.66+.34*turning);
  // Blend the low-speed steering geometry into a lateral acceleration limit.
  let wheelbase=(c.axles[1]-c.axles[0])*c.size;
- let lock=(.34+.21*slow)*[.84,1,1.12][cfg.lock69];
+ let lock=(.34+.21*slow);
  let geometric=speed*Math.tan(lock)/wheelbase;
  let capacity=35*c.grip/(speed+9)*(1+.28*slow);
  let yawRate=steer*min(geometric,capacity)*Math.sign(p.v);
@@ -236,11 +236,11 @@ function drive(dt){
  // side travel quickly. Preserve drift, impacts and unassisted cornering.
  let weight=quick*(1-ease((amount-.02)/.32))*(1-ease((sliding-.12)/.19));
  if(weight>0){
-  let steer90=p.steer*(.74+.26*turning)*cfg.sens;
-  let vmax=[9.4,12.7,15.6,19.8][roadTune]*clamp(.68+.32*c.grip-.08*(tune70.inertia-1),.84,1.12);
+  let steer90=p.steer*(.64+.36*turning);
+  let vmax=(14.6-2.2*ease((speed-42)/45))*clamp(.68+.32*c.grip-.08*(tune70.inertia-1),.84,1.12);
   let traction90=(.35+.65*gripRoad)*(1-.16*p.pedal-.06*hydro)*(1+.024*cfg.tyres);
   let target=Math.asin(clamp(steer90*vmax*traction90/max(1,speed),-.53,.53));
-  let response90=dir===0?[10,15,21,27][roadTune]*centre:dir*p.yaw<0?[10,14,18,23][roadTune]:[6,8,10,13][roadTune];
+  let response90=dir===0?23:dir*p.yaw<0?19:9.4;
   let side90=damp(p.yaw,dir?target:0,response90/(1+.22*hydro),dt);
   let external=yawRate-p.cornerRate;
   let pass=weight82(p.s+distanceBase);

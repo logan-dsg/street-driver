@@ -79,13 +79,17 @@ function photoUI(){
 function rumble(ms){if(cfg.vibrate&&window.SV)SV.pulse(ms)}
 let moving=null;
 function editor(){
- box(0,0,W,H,'#070d19db');text('Перетащите кнопки в удобное место',W/2,86,23,white,'center');
- btn(48,46,232,62,'Сброс',()=>{cfg.positions={}});
- btn(W-280,46,232,62,'Сохранить',backGame,true);
+ box(0,0,W,H,'#070d19e5');
+ btn(48,46,232,62,'Назад',backGame);
  let x=max(35,W*.035);
- if(cfg.analog===2)wheel91(x,null);else{ctrl('left',x+77,590,76);ctrl('right',x+249,590,76)}
- ctrl('gas',W-x-88,577,85,true);ctrl('brake',W-x-265,608,65);
- ctrl('hand',W-x-239,449,62);ctrl('nitro',W-x-76,384,64)
+ text('СХЕМА УПРАВЛЕНИЯ',W/2,150,33,white,'center');
+ text('Зеркало, фары и гудок — слева. Поворотники и аварийка — под спидометром.',W/2,212,21,white,'center',false,W-100);
+ text('Проведите пальцем вверх по педали газа для полного разгона.',W/2,259,20,muted,'center',false,W-100);
+ const n=buttons.length;
+ quick34(x,player);pedals34(x);buttons.length=n;holds.length=0;
+ text('Поворот',x+171,453,21,white,'center');
+ text('Тормоз',W-x-258,538,17,white,'center');
+ text('Газ',W-x-87,694,17,white,'center')
 }
 
 function seatSettings(x){

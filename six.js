@@ -44,8 +44,8 @@ function courtesy60(a,p){
  }
  if(ttl<=0)say('РЯД ЗАНЯТ',.78)
 }
-function beamUI60(x){
- let y=292,on=high60(player),c=on?'#ffffff':'#8be7ff';
+function beamUI60(x,y=292){
+ let on=high60(player),c=on?'#ffffff':'#8be7ff';
  circ(x+33,y+30,32,on?'#167be3':'#0913258c','#ffffff66',1.8);
  for(let i=-1;i<=1;i++)line(x+14,y+30+i*7,x+31,y+30+i*7,c,2.6);
  ui.beginPath();ui.ellipse(x+36,y+30,16,13,0,-PI/2,PI/2);ui.closePath();ui.strokeStyle=c;ui.lineWidth=2.6;ui.stroke();
@@ -68,7 +68,7 @@ function hud60(){
  let wet=p.waterUntil63>time;
  if(p.flat||p.temp>.9||p.tread>.8||wet||p.launch||p.draft63>.28){
  let s=p.flat?'ПРОКОЛ':p.launch?'LAUNCH CONTROL':wet?'ВОДА':p.tread>.8?'ИЗНОС ШИН':p.temp>.9?'ПЕРЕГРЕВ ШИН':'СЛИПСТРИМ';
- let right=W-max(35,W*.035);box(right-119,290,119,31,panelBg,9);text(s,right-59,306,16,wet?'#77eaff':'#ffb55a','center',false,110)
+ let right=W-max(35,W*.035);box(right-401,225,119,31,panelBg,9);text(s,right-341,241,16,wet?'#77eaff':'#ffb55a','center',false,110)
  }
 }
 const engines60=['Заводской','V6','V8','V10','V12'];
