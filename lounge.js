@@ -12,10 +12,12 @@ function filtered20(){
    return (!f.filter||c.grade===f.filter-1)&&(!f.make||c.make===makes20[f.make])&&
     (!f.drive||c.drive===drives20[f.drive])&&[true,c.cost<=cfg.cash,progress.favs.includes(c.id),!garage.owned.includes(c.id)][f.available];
  });
- return f.sort?items.reverse():items;
+ if(f.sort===2)return items.sort((a,b)=>rating20(b)-rating20(a));
+ if(f.sort===3)return items.sort((a,b)=>b.limit-a.limit);
+ return f.sort===1?items.reverse():items;
 }
 function openPage20(page){
- garagePreset(0);zoomLevel=1;browser20.reveal=0;careerPage=page;careerMessage='';browser20.id=garage.car;
+ garagePreset(0);zoomLevel=1;browser20.reveal=0;browser20.sheet=null;browser20.changed=0;careerPage=page;careerMessage='';browser20.id=garage.car;
  open64('career');section66(1);
 }
 function tile20(x,y,w,h,label,action,hot=false,iconName=''){
@@ -32,7 +34,7 @@ function bar20(x,y,w,t,col=gold20){
  box(x,y,w,6,'#ffffff26',3);
  if(t>0)box(x,y,w*min(1,t),6,col,3);
 }
-function rating20(c,parts=levels20(c.id)){return Math.round(c.limit*4.3+c.power*15+c.grip*120+parts.reduce((a,b)=>a+b,0)*4)}
+function rating20(c,parts=garage.parts[c.id]||[]){return Math.round(c.limit*4.3+c.power*15+c.grip*120+parts.reduce((a,b)=>a+b,0)*4)}
 function goal20(x,y,w){
  const car=price20(garage.target);
  if(!car||garage.owned.includes(car.id))return;
@@ -54,6 +56,10 @@ function showroom20(x){
    const t=(performance.now()-f.reveal)/1000;
    box(0,0,W,H,'rgba(3,6,12,'+max(0,1-t*1.45)+')');
    if(t<2.7)tile20(r-202,39,202,65,'Пропустить',()=>{f.reveal=performance.now()-3000});
+   if(t<1.65){
+     const u=t/1.65;
+     box(0,0,W,H,gradient(W*(u*1.8-.6),0,W*(u*1.8-.1),H*.25,'#ffffff00','#fff1cc36','#ffffff00'));
+   }
    if(t>=1.4){
     ui.save();ui.globalAlpha*=min(1,(t-1.4)*2);
     text('В КОЛЛЕКЦИИ',W/2,66,20,mint20,'center');
@@ -67,53 +73,118 @@ function showroom20(x){
    return;
  }
  heading20(x,store?'Автосалон':'Мой гараж');
- const list=filtered20(),w=min(355,W*.27);
+ const width=(W-2*x-40)/5;
  if(store){
-   const width=(W-2*x-40)/5;
-   [['filter',filters20],['make',makes20],['drive',drives20],['available',access20],['sort',['Цена ↑','Цена ↓']]].forEach(([key,values],i)=>{
-     const a=x+i*(width+10);
-     tile20(a,110,width,61,values[f[key]],()=>{f[key]=wrap(f[key]+1,values.length);careerMessage=''});
-   });
- }else text(garage.owned.length+' / '+fleet.length+'    ·    '+Math.round(garage.owned.length*100/fleet.length)+'% коллекции',x,135,20,mint20);
- if(!list.length){tile20(x,246,335,70,'Сбросить фильтры',()=>Object.assign(f,{make:0,filter:0,drive:0,available:0}));return}
+  const fields=[['filter',filters20],['make',makes20],['drive',drives20],['available',access20],['sort',['Цена ↑','Цена ↓','Рейтинг ↓','Скорость ↓']]];
+  fields.forEach(([key,values],i)=>tile20(x+i*(width+10),108,width,62,values[f[key]],()=>{f.sheet={key,values,page:0};buttonDown={}},!!f[key]));
+ }else{
+  text(garage.owned.length+' из '+fleet.length+' машин',x,136,20,ice25);
+  bar20(x+204,133,210,garage.owned.length/fleet.length,ice25);
+  tile20(r-225,108,225,62,'Автосалон',()=>openPage20(3),false,'shop');
+ }
+ const list=filtered20();
+ if(!list.length){
+  text('Нет совпадений',W/2,305,36,white,'center',true);
+  tile20(W/2-164,365,328,78,'Сбросить фильтры',reset25,true);
+  if(f.sheet)sheet25(f);
+  return;
+ }
  let index=list.findIndex(c=>c.id===f.id);
  if(index<0){index=0;f.id=list[0].id}
- const car=list[index],owned=garage.owned.includes(car.id),stats=carStats(car.id);
- box(x,192,w,369,panel20,16);
- text(classes20[car.grade]+'   /   '+rating20(car),x+20,225,26,gold20,'left',true);
- text(car.name,x+20,268,32,white,'left',true,w-40);
- const info=store?[['Привод',car.drive],['Скорость',Math.round(car.limit*3.6)+' км/ч'],['0–100 · оценка',(36/car.power).toFixed(1)+' с'],['Тяга',car.power.toFixed(1)+' м/с²'],['Сцепление',Math.round(car.grip*100)],['Торможение',(11.25*Math.sqrt(car.grip)*clamp(1+(1620-car.mass)*.000069,.93,1.035)).toFixed(1)+' м/с²'],['Рейтинг',rating20(car)+' / '+rating20(car,Array(9).fill(5))]]:
- [['Пробег',(stats.m/1000).toFixed(1)+' км'],['Заезды',stats.runs],['Рекорд',Math.round(stats.top)+' км/ч'],['Заработок',stats.cr+' CR'],['Детали',levels20(car.id).reduce((a,b)=>a+b,0)+' / 45'],['Сравнение',rating20(car)-rating20(price20(garage.car))+' PI']];
- info.forEach(([k,v],i)=>{text(k,x+20,309+i*37,17,metal20);text(String(v),x+w-18,309+i*37,18,white,'right')});
- const width=245;
- tile20(r-width,192,width,64,progress.favs.includes(car.id)?'В избранном':'В избранное',()=>{
-   const a=progress.favs,at=a.indexOf(car.id);if(at<0)a.push(car.id);else a.splice(at,1);save();
+ const car=list[index],owned=garage.owned.includes(car.id),active=car.id===garage.car,other=price20(garage.car);
+ const stats=carStats(car.id),w=Math.min(338,W*.255),a=x+18;
+ box(x,192,w,364,slate25,14,'#ffffff24');
+ badge25(a,211,car);
+ text(car.drive+'  /  '+car.motor,x+w-16,229,17,dim25,'right',false,w-155);
+ text(car.name,a,283,32,white,'left',true,w-36);
+ const rows=store?[
+ ['Скорость',Math.round(car.limit*3.6)+' км/ч',car.limit/110],
+ ['0–100 ≈',(36/car.power).toFixed(1)+' с',car.power/16],
+ ['Сцепление',Math.round(car.grip*100),car.grip/1.4],
+ ['Масса',car.mass+' кг',car.mass/3000]]:
+ [['Пробег',(stats.m/1000).toFixed(1)+' км'],['Заезды',stats.runs],['Рекорд',Math.round(stats.top)+' км/ч'],['Доход',money25(stats.cr)],['Детали',levels20(car.id).reduce((v,n)=>v+n,0)+' / 45']];
+ rows.forEach(([label,v,t],i)=>{
+  const y=332+i*(store?56:44);
+  text(label,a,y,17,dim25);text(String(v),x+w-18,y,18,white,'right',false,w-150);
+  if(store)bar20(a,y+18,w-36,t,ice25);
  });
- if(!owned)tile20(r-width,270,width,64,garage.target===car.id?'Отменить цель':'Моя цель',()=>{garage.target=garage.target===car.id?null:car.id;save()});
- if(owned)tile20(r-width,270,width,64,'В мастерскую',()=>{select20(car.id);openPage20(2)});
- text(careerMessage||(!owned?car.cost.toLocaleString('ru')+' CR':car.id===garage.car?'Активная машина':'В коллекции'),r,540,29,white,'right',true,360);
- if(car.id!==garage.car){
-   const other=price20(garage.car);
-   const delta=rating20(car)-rating20(other);
-   text('Сравнение с '+other.name,r,390,18,white,'right',false,260);
-   text('Рейтинг  '+(delta>=0?'+':'')+delta,r,424,23,delta>=0?mint20:gold20,'right');
-   const dv=Math.round((car.limit-other.limit)*3.6);
-   text((dv>=0?'+':'')+dv+' км/ч',r,457,20,white,'right');
+ const right=r-221;
+ tile20(right,192,221,62,progress.favs.includes(car.id)?'★  В избранном':'☆  Избранное',()=>{
+  const i=progress.favs.indexOf(car.id);if(i<0)progress.favs.push(car.id);else progress.favs.splice(i,1);save();
+ });
+ const target=()=>{garage.target=garage.target===car.id?null:car.id;save()};
+ tile20(right,266,221,62,owned?'Тюнинг':garage.target===car.id?'Убрать цель':'Моя цель',owned?()=>{select20(car.id);openPage20(2)}:target);
+ if(!active)tile20(right,340,221,62,'Сравнить',()=>{f.sheet={compare:true};buttonDown={}});
+ text((index+1)+'  /  '+list.length,W/2,542,19,white,'center');
+ text(owned?(active?'За рулём':'В коллекции'):money25(car.cost),r,497,32,white,'right',true,246);
+ const lack=car.cost-cfg.cash;
+ if(!owned)text(lack>0?'Не хватает '+money25(lack):'Доступно',r,536,17,lack>0?'#ff986c':ice25,'right',false,269);
+ const choose=id=>{f.id=id;f.changed=performance.now();careerMessage='';section66(1)};
+ const end=r-262,slots=Math.min(5,list.length),step=(end-x-126)/slots;
+ for(const dir of [-1,1]){
+  const l=dir<0?x:end-58;
+  box(l,579,54,111,'#182334',9);chevron(l+27,634,12,21,dir,slots>1?white:'#ffffff40');
+  if(slots>1)tap(l,579,54,111,()=>choose(list[wrap(index+dir,list.length)].id));
  }
- const thumb=(W-2*x-310)/5;
- for(let j=0;j<min(5,list.length);j++){
-   const i=wrap(index-2+j,list.length),c=list[i],a=x+j*thumb;
-   box(a,586,thumb-7,100,c.id===car.id?'#513225fa':panel20,12,c.id===car.id?orange:'#ffffff20');
-   if(atlas65.naturalWidth)ui.drawImage(atlas65,c.id%6*432,floor(c.id/6)*216,432,216,a+thumb/2-66,591,124,62);
-   text(c.name,a+thumb/2-4,665,15,white,'center',false,thumb-20);
-   tap(a,586,thumb-7,100,()=>{f.id=c.id;careerMessage='';section66(1)});
+ for(let j=0;j<slots;j++){
+  const c=list[list.length<=5?j:wrap(index-2+j,list.length)],l=x+62+j*step,b=step-7,sel=c.id===car.id;
+  box(l,579,b,111,sel?'#293e48':slate25,10,sel?ice25:'#ffffff22');
+  if(sel)box(l+12,580,b-24,3,ice25,1);
+  const tw=min(142,b-10);
+  if(atlas65.naturalWidth)ui.drawImage(atlas65,c.id%6*432,floor(c.id/6)*216,432,216,l+(b-tw)/2,621-tw/4,tw,tw/2);
+  if(garage.owned.includes(c.id))circ(l+12,592,4,ice25);
+  text(c.name,l+b/2,669,16,white,'center',false,b-12);
+  tap(l,579,b,111,()=>choose(c.id));
  }
- tile20(r-297,586,297,100,owned?'Выбрать':'Купить',()=>{
-   if(owned){select20(car.id);home();return}
-   if(!buy20(car.id)){careerMessage='Нужно ещё '+(car.cost-cfg.cash)+' CR';return}
-   careerMessage='В коллекции';f.reveal=performance.now();garagePreset(0);tone(72,.85,.13,'sawtooth',165);tone(145,.7,.06,'triangle',315);
+ tile20(r-251,579,251,111,owned?active?'В заезд':'Выбрать':lack>0?garage.target===car.id?'Копить в заезде':'Сделать целью':'Купить',()=>{
+  if(owned){select20(car.id);home();if(active)change('modes');return}
+  if(lack>0){if(garage.target===car.id){home();change('modes')}else target();return}
+  f.sheet={purchase:car.id};buttonDown={};
  },true);
- if(performance.now()-f.flash<800&&f.flash)box(0,0,W,H,'rgba(255,222,190,'+(.6*(1-(performance.now()-f.flash)/800))+')');
+ if(f.sheet)sheet25(f,car,other);
+}
+function reset25(){Object.assign(browser20,{filter:0,make:0,available:0,drive:0,sort:0,sheet:null})}
+function sheet25(f,c,other){
+ const s=f.sheet,close=()=>{f.sheet=null;buttonDown={}};
+ buttons.length=0;
+ const a=W/2-440;
+ box(0,0,W,H,'#030811ce');
+ box(a,88,880,544,'#101a28',19,'#ffffff30');
+ tile20(a+716,111,140,62,'Закрыть',close);
+ if(s.values){
+  text(['Класс','Марка','Привод','Наличие','Сортировка'][['filter','make','drive','available','sort'].indexOf(s.key)],a+29,143,34,white,'left',true);
+  s.values.slice(s.page*12,s.page*12+12).forEach((v,i)=>{
+   const k=s.page*12+i;
+   tile20(a+26+i%3*280,203+floor(i/3)*80,268,69,k||s.key==='sort'?v:'Все',()=>{f[s.key]=k;close()},f[s.key]===k);
+  });
+  tile20(a+26,535,257,68,'Сбросить фильтры',reset25);
+  if(s.page)tile20(a+438,535,190,68,'Назад',()=>s.page--);
+  if((s.page+1)*12<s.values.length)tile20(a+642,535,210,68,'Далее',()=>s.page++);
+ }else if(s.compare){
+  text('Сравнение',a+30,143,36,white,'left',true);
+  const metrics=v=>[rating20(v),Math.round(v.limit*3.6),+(36/v.power).toFixed(1),Math.round(v.grip*100),v.mass];
+  const left=metrics(other),right=metrics(c);
+  [other,c].forEach((v,i)=>text(v.name,a+429+i*288,224,26,i?ice25:white,'center',true,260));
+  ['Рейтинг','Скорость, км/ч','0–100, с ≈','Сцепление','Масса, кг'].forEach((v,i)=>{
+   let y=288+i*65,d=(right[i]-left[i])*([2,4].includes(i)?-1:1);
+   line(a+30,y-32,a+850,y-32,'#ffffff18',1);
+   text(v,a+34,y,19,dim25);
+   text(left[i],a+429,y,24,white,'center',true);
+   text(right[i],a+717,y,24,d>0?ice25:d<0?'#ff926d':white,'center',true);
+  });
+ }else{
+  text('Покупка автомобиля',a+30,143,36,white,'left',true);
+  text(c.name,W/2,246,46,white,'center',true,760);
+  [ ['Баланс',cfg.cash],['Стоимость',c.cost],['Останется',cfg.cash-c.cost] ].forEach(([k,v],i)=>{
+   text(k,a+102,327+i*59,21,dim25);text(money25(v),a+778,327+i*59,26,i===2?ice25:white,'right',true);
+  });
+  tile20(a+100,514,300,82,'Отмена',close);
+  tile20(a+416,514,362,82,'Купить за '+money25(c.cost),()=>{
+   if(f.sheet!==s||s.purchase!==c.id||window.saveBlocked22||state!=='career'||careerPage!==3||f.id!==c.id)return;
+   close();if(!buy20(c.id))return;
+   f.reveal=performance.now();garagePreset(0);tone(72,.85,.13,'sawtooth',165);tone(145,.7,.06,'triangle',315);
+  },true);
+ }
 }
 function workshop20(x){
  const f=browser20, r=W-x,levels=levels20(),slot=f.part,n=levels[slot],cost=upgradePrice(slot);

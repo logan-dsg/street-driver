@@ -4,7 +4,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 2.2';
+document.title='Street Driver 2.5';
 if(matchMedia("(any-pointer: coarse)").matches)document.addEventListener("pointerup",()=>{if(!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{})},{once:true});
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 const gl=context22({alpha:false,antialias:true,depth:true,powerPreference:'high-performance'})||context22({alpha:false,antialias:false,depth:true})||context22({});

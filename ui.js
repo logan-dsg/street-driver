@@ -4,6 +4,7 @@ let buttons=[],holds=[],drag=null,prev='home',transition=0,buttonDown={};
 const keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',Space:'hand',ShiftLeft:'nitro',KeyN:'nitro'};
 let backGame=window.backGame=function(){
  if(skip66())return true;
+ if(state==='career'&&browser20.sheet){browser20.sheet=null;buttonDown={};return true}
  if(state==='home')return false;
  if(desk64.modal){close64();return true}
  if(state==='options'){if(desk64.fromPause)change('pause');else home();return true}
@@ -67,7 +68,7 @@ hud.onpointerdown=e=>{
  stick={id:e.pointerId,cx,value:axis(x-cx)}
  }else if(h)touches.set(e.pointerId,h.id);
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
- else if(!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
+ else if(!(state==='career'&&browser20.sheet)&&!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
 };
 function axis(d){return Math.sign(d)*clamp((abs(d)-(landscape()?5:10))/(landscape()?121:116),0,1)}
 hud.onpointermove=e=>{
@@ -113,6 +114,7 @@ const fmt=n=>String(n).padStart(2,'0');
 function formatTime(t){return fmt(floor(t/60))+':'+fmt(floor(t%60))+'.'+fmt(floor(t*100)%100)}
 function text(s,x,y,size=22,col=white,align='left',race=false,maxW=1800){
  if(cfg.lang&&typeof s==='string'&&words[s])s=words[s][cfg.lang];
+ if(race&&/[А-Яа-яЁё]/u.test(String(s))){race=false;size*=.84}
  ui.font=size+'px '+(race?'Race':'Inter')+',sans-serif';ui.textAlign=align;ui.textBaseline='middle';ui.fillStyle=col;ui.fillText(s,x,y,maxW)
 }
 function line(x,y,u,v,c,w=2){ui.strokeStyle=c;ui.lineWidth=w;ui.beginPath();ui.moveTo(x,y);ui.lineTo(u,v);ui.stroke()}
@@ -204,32 +206,18 @@ function mapHud(x,y){
 }
 function gauge(x,y){
  if(cfg.dial60)return altGauge60(x+48,y,player);
- let p=player,rpm=clamp(p.rpm/spec().redline,0,1),hot='#ff512b';
+ const p=player,rpm=clamp(p.rpm/spec().redline,0,1),red=rpm>.86;
  ui.save();ui.translate(x,y);
- let haze=ui.createRadialGradient(0,0,12,0,0,155);
- haze.addColorStop(0,'#050914ed');haze.addColorStop(.62,'#070c19aa');haze.addColorStop(1,'#070c1900');
- ui.scale(1,.65);circ(0,0,155,haze);ui.scale(1,1/.65);
- const angle=f=>3.48+1.57*f;
- function sweep(a,b,w,c){
- ui.beginPath();ui.ellipse(35,64,174,126,0,angle(a),angle(b));ui.strokeStyle=c;ui.lineWidth=w;ui.stroke()
+ box(-137,-89,270,168,gradient(0,-89,0,79,'#08111ce8','#07101b9c'),16,'#ffffff2b');
+ for(let i=0;i<24;i++){
+  box(-120+10*i,-73,8,18,i<rpm*24?(i>=20?'#ff6338':ice25):'#ffffff2a',2);
  }
- sweep(0,1,7,'#ffffff40');sweep(.82,1,7,'#ff482868');
- ui.shadowColor='#ffffff88';ui.shadowBlur=7;sweep(0,rpm,6,white);
- if(rpm>.82)sweep(.82,rpm,6,hot);
- ui.shadowBlur=0;
- let ticks=4*clamp(Math.round(spec().redline/1000),1,12);for(let i=0;i<=ticks;i++){
- let a=angle(i/ticks),c=cos(a),s=sin(a),n=i%4?5:10;
- line(35+181*c,64+133*s,35+(181+n)*c,64+(133+n)*s,i>=ticks*.82?hot:'#ffffffab',i%4?1:2);
- if(!(i%4))text(i/4,35+203*c,64+154*s,15,i>=ticks*.82?hot:white,'center',true)
- }
- ui.shadowColor='#000';ui.shadowBlur=6;
- text(Math.round(abs(p.v)*3.6),3,0,83,white,'center',true);
- text('КМ/Ч',93,15,14,white,'center');
- ui.save();ui.translate(-83,8);ui.transform(1,0,-.14,1,0,0);box(-19,-20,38,40,hot,4);ui.shadowBlur=0;
- text(p.gear?(spec().id===3?'D':p.gear):'R',0,0,28,white,'center',true);ui.restore();
- let charge=p.charge81>time,col=charge&&p.gold81?'#ffc03b':p.boost||charge?'#62edff':delay>0?'#8a98ae':white;
- text('N₂O',-91,56,15,col,'center');
- for(let i=0;i<14;i++){let u=-66+i*12;box(u,51,9,10,'#ffffff38',1);box(u,51,9*clamp(14*p.nos-i,0,1),10,col,1)}
+ box(-120,-36,53,61,red?orange:'#273748',9);
+ text(p.gear?(spec().id===3?'D':p.gear):'R',-94,-6,38,white,'center',true);
+ text(Math.round(abs(p.v)*3.6),49,-8,80,white,'right',true,108);
+ text('КМ/Ч',116,12,16,dim25,'right');
+ text('N₂O',-120,54,16,ice25);
+ bar20(-68,51,187,clamp(p.nos,0,1),p.charge81>time&&p.gold81?'#ffce53':'#57eaff');
  ui.restore()
 }
 function ctrl(id,x,y,r,accent=false){if(cfg.positions[id]){x=cfg.positions[id][0]*W;y=cfg.positions[id][1]}r*=[.85,1,1.1][cfg.buttonSize??1];

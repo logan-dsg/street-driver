@@ -10,7 +10,7 @@ const factoryPaint={...snapshotPaint(),stage:0,tyres:0,pads:0,n2:0,swap60:0,air6
 const stock20=fleet.map(c=>{
  const grade=c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
  const cost=[0,20000,60000,180000,400000,1000000][grade]+(grade?c.id%8*[0,3000,10000,18000,43000,155000][grade]:0);
- return {...c,grade,cost,make:c.name.split(' ')[0]};
+ return {...c,grade,cost,make:/^(Mercedes|AMG |G63 )/.test(c.name)?'Mercedes-Benz':c.name.startsWith('Li Auto')?'Li Auto':c.name.split(' ')[0]};
 }).sort((a,b)=>a.cost-b.cost);
 const price20=id=>stock20.find(c=>c.id===id);
 function migrate20(){

@@ -29,12 +29,17 @@ void main(){
  ground+=vec3(.16,.18,.24)*exp(-abs(rad-3.08)*7.);
  ground+=vec3(.33,.56,.72)*(1.-smoothstep(.005,.01+fwidth(rad),abs(rad-3.08)));
  ground+=.13*(1.-smoothstep(.0,.015+fwidth(rad),abs(rad-3.22)));
+ float arc=abs(rad-3.21);
+ float bands=smoothstep(.46,.49,abs(fract(atan(f.z,f.x)*9.5493)-.5));
+ ground+=vec3(.2,.56,.47)*exp(-arc*18.)*(.32+bands);
+ ground+=vec3(.84,.32,.09)*exp(-abs(f.x-3.9)*7.)*exp(-abs(f.z)*.15);
+ col+=vec3(.09,.22,.22)*exp(-abs(y-.055)*15.)*smoothstep(.84,.94,cos(6.*phi));
  ground+=.005*(fract(sin(dot(f.xz,vec2(97.3,45.7)))*424.73)-.5);
  if(gloss>.5&&rad<4.){
  vec2 u=st*.5+.5;
  vec3 refl=texture(floorImage,u).rgb*.50;
  refl+=.25*texture(floorImage,u+vec2(.0015,.003)).rgb+.25*texture(floorImage,u-vec2(.0015,.003)).rgb;
- ground=mix(ground,refl,.38*(1.-smoothstep(2.2,3.9,rad)));
+ ground=mix(ground,refl,.46*(1.-smoothstep(2.2,3.9,rad)));
  }
  col=mix(col,ground,1.-smoothstep(15.,22.,rad));frag=vec4(col,1.);
 }`);
