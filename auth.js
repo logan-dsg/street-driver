@@ -43,8 +43,9 @@ const status = dialog.querySelector('#account-status');
 entry.onclick = () => dialog.showModal();
 for (const type of ['keydown', 'keyup']) dialog.addEventListener(type, event => event.stopPropagation());
 function syncAccountButton() {
-  entry.hidden = !document.querySelector('#hud') || typeof cine66==="undefined" || cine66.active || typeof state !== 'undefined' && !['home', 'pause'].includes(state);
-  requestAnimationFrame(syncAccountButton);
+  const hide22 = !document.querySelector('#hud') || typeof cine66==="undefined" || cine66.active || typeof state !== 'undefined' && !['home', 'pause'].includes(state);
+  if(entry.hidden!==hide22)entry.hidden=hide22;
+  setTimeout(syncAccountButton,document.hidden?1000:100);
 }
 syncAccountButton();
 

@@ -29,7 +29,7 @@ function renderScene20(dt){
  let theta=state==='career'?orbit+.83+.08*sin(clock*.4):state==='home'?orbit+.87+.17*sin(clock*.36):['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
  let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=['home','career'].includes(state)?0:inStudio?.162:.118;
  if(state==='career')dist*=1.35;
- let y=inStudio?1.93+garageLift:1.78+.19*sin(clock*.389),ar=innerWidth/innerHeight;
+ let y=inStudio?1.93+garageLift:1.78+.19*sin(clock*.389),ar=width22()/height22();
  let lift68=state==="garage"?ease(hinges68[3]):0;dist+=2.1*lift68;y+=.82*lift68;let focus=pose;
  if(cine66.active){
  let k=1-smooth66((cine66.t-.18)/2.58);
@@ -105,7 +105,8 @@ function dueFrame93(ms,rate){
 function loop(ms){
  if(!cine66.started)start66();
  let rate=[0,30,60,90,120][cfg.fpsCap];
- if(state==='pause'||state==='finish'||state==='home'&&!cine66.active)rate=30;
+ if(state==='pause'||state==='finish')rate=20;
+ else if(state==='home'&&!cine66.active)rate=30;
  else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
  if(!dueFrame93(ms,rate)){requestAnimationFrame(loop);return}
  let elapsed=(ms-last)*.001;last=ms;let dt=min(.12,max(0,elapsed));

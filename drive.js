@@ -4,7 +4,27 @@ const palette=[0xff5520,0xbcd2e1,0x149add,0x79deac,0xed184b,0x3a3554,0xffb919,0x
 const names=['Лава','Титан','Лазурь','Мята','Кармин','Графит','Янтарь','Жемчуг'];
 let trip80=null;
 let cfg={high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,bend63:0,hill63:0,pave63:0,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:true,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
-try{Object.assign(cfg,JSON.parse(localStorage.getItem('sv1')||'{}'))}catch(e){}
+let disk22=null;
+function warning22(message){
+ window.saveBlocked22=true;
+ let banner=document.getElementById('storage22');
+ if(!banner){
+  banner=document.createElement('button');banner.id='storage22';
+  banner.style.cssText='position:fixed;bottom:2%;left:5%;width:90%;padding:12px;background:#852d1a;color:white;font:15px system-ui;z-index:9999';
+  banner.onclick=()=>location.reload();document.body.append(banner);
+ }
+ banner.textContent=message+' · Нажмите, чтобы перечитать сохранение';
+}
+try{
+ disk22=localStorage.getItem('sv1');
+ const data=JSON.parse(disk22??'{}');
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error();
+ Object.assign(cfg,data);
+}catch{warning22('Не удалось прочитать прогресс. Запись остановлена')}
+window.addEventListener('storage',e=>{
+ if((e.key==='sv1'||e.key===null)&&localStorage.getItem('sv1')!==disk22)
+  warning22('Прогресс изменён в другой вкладке. Запись остановлена');
+});
 if(!cfg.profile93){
  if(!cfg.fpsCap)cfg.fpsCap=4;
  cfg.profile93=1
@@ -17,7 +37,16 @@ if(cfg.cabinLookVersion!==1){
  cfg.cabinLookVersion=1;
  save()
 }
-function save(){try{localStorage.setItem('sv1',JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...duo.saved}:trip80?{...cfg,...trip80}:cfg));window.dispatchEvent(new Event("driver-save"))}catch(e){}}
+function save(){
+ if(window.saveBlocked22)return;
+ try{
+  if(localStorage.getItem('sv1')!==disk22)return warning22('Прогресс изменён в другой вкладке');
+  const raw=JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...duo.saved}:trip80?{...cfg,...trip80}:cfg);
+  if(raw===disk22)return;
+  localStorage.setItem('sv1',raw);disk22=raw;
+  window.dispatchEvent(new Event('driver-save'));
+ }catch{warning22('Прогресс не сохранён. Проверьте свободное место и доступ к хранилищу')}
+}
 const damp=(a,b,k,t)=>mix(a,b,1-exp(-k*t));
 let state='home',mode=0,player,bots=[],time=0,clock=0,lapStart=0,gate=1,notice='',ttl=0,count=0,score=0,combo=0,chain=0,shake=0,flash=0,newBest=false,place=1,lap=1,lapCount=1,orbit=0,delay=0;
 let stick=null;

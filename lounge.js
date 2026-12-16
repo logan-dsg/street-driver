@@ -25,7 +25,7 @@ function tile20(x,y,w,h,label,action,hot=false,iconName=''){
  if(iconName)dashboardIcon(iconName,x+14,y+h/2-13,26);
  if(label)text(label,x+w/2+(iconName?15:0),y+h/2,hot?25:18,white,'center',hot,w-(iconName?54:20));
  ui.restore();
- const padY=min(5,max(0,(44*H/innerHeight-h)/2));
+ const padY=min(5,max(0,(44*H/height22()-h)/2));
  tap(x,y-padY,w,h+padY*2,action);
 }
 function bar20(x,y,w,t,col=gold20){

@@ -1,8 +1,15 @@
 'use strict';
+const rotate22=()=>matchMedia('(orientation: portrait) and (any-pointer: coarse)').matches;
+const width22=()=>rotate22()?innerHeight:innerWidth;
+const height22=()=>rotate22()?innerWidth:innerHeight;
+
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-const gl=view.getContext('webgl2',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
+document.title='Street Driver 2.2';
+if(matchMedia("(any-pointer: coarse)").matches)document.addEventListener("pointerup",()=>{if(!document.fullscreenElement&&document.fullscreenEnabled)document.documentElement.requestFullscreen().catch(()=>{})},{once:true});
+function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
+const gl=context22({alpha:false,antialias:true,depth:true,powerPreference:'high-performance'})||context22({alpha:false,antialias:false,depth:true})||context22({});
 if(!gl){document.body.innerHTML='<main style="max-width:540px;margin:15vh auto;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff693e">Street Driver</h1><p style="margin:24px 0">Браузер не смог запустить WebGL 2. Включите аппаратное ускорение или откройте игру в обновлённом Chrome, Safari или Firefox.</p><a href="./" style="color:#7fe9d4">Повторить запуск</a></main>';throw Error('WebGL2 required')}
-view.onwebglcontextlost=e=>e.preventDefault();view.onwebglcontextrestored=()=>location.reload();
+view.onwebglcontextlost=e=>{e.preventDefault();window.suspendGame?.();const message=document.createElement('p');message.textContent='Восстанавливаем графику…';message.style.cssText='position:fixed;inset:40% 0 auto;text-align:center;color:white;background:#101827;padding:16px;z-index:9999';document.body.append(message)};view.onwebglcontextrestored=()=>location.reload();
 const {sin,cos,min,max,hypot,abs,sqrt,floor,PI,atan2,exp,pow}=Math,TAU=2*PI;
 const clamp=(x,a,b)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 let seed=24891;function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -30,10 +37,10 @@ function setup(p,d){
 }
 let bank90=0;
 function begin(a,b,fov,d=0,scale=1){
- let h=Math.round(min(1080,innerHeight*devicePixelRatio)*scale),w=Math.round(h*innerWidth/innerHeight);
+ let h=Math.round(min(1080,height22()*devicePixelRatio)*scale),w=Math.round(h*width22()/height22());
  if(view.width!==w||view.height!==h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
- H=720;W=max(1200,H*innerWidth/innerHeight);
- let hh=Math.round(min(innerHeight*devicePixelRatio,sprint93()?720:960)),ww=Math.round(hh*innerWidth/innerHeight);
+ H=720;W=max(1200,H*width22()/height22());
+ let hh=Math.round(min(height22()*devicePixelRatio,sprint93()?720:960)),ww=Math.round(hh*width22()/height22());
  if(hud.width!==ww||hud.height!==hh){hud.width=ww;hud.height=hh}
  ui.setTransform(ww/W,0,0,hh/H,0,0);ui.clearRect(0,0,W,H);
  eye=a;let z=unit(sub(b,a)),x=unit(cross(up,z));cam=compose([...x,...cross(z,x),...z],rot(0,0,bank90));let fy=1/Math.tan(fov*PI/360);lens=[fy*h/w,fy];

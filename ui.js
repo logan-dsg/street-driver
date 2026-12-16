@@ -43,7 +43,10 @@ window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
  if(state==='play'){if(e.code==='KeyF')signal60();if(e.code==='KeyE')manualShift=1;if(e.code==='KeyQ')manualShift=-1;if(e.code==='KeyC')press('cam');if(e.code==='KeyR')press('reset')}
 };
 window.onkeyup=e=>delete keyState[e.code];
-const xy=e=>[e.clientX/innerWidth*W,e.clientY/innerHeight*H];
+const xy=e=>rotate22()?[e.clientY/width22()*W,(innerWidth-e.clientX)/height22()*H]:[e.clientX/width22()*W,e.clientY/height22()*H];
+matchMedia('(orientation: portrait) and (any-pointer: coarse)').addEventListener('change',()=>{
+ clearInput();buttonDown={};drag=null;moving=null;stick=null;
+});
 function hitTest(arr,x,y){return arr.find(b=>!(b.car65&&x>=b.x+b.w-64&&y<b.y+60)&&x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h)}
 hud.onpointerdown=e=>{
  e.preventDefault();if(skip66())return;cine66.down=performance.now();pad.active=false;initAudio();hud.setPointerCapture(e.pointerId);

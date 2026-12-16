@@ -22,6 +22,9 @@ export function connect(auth,database,entry,dialog){
  }
  async function sync(mode='auto'){
   if(!ready||!auth.currentUser)return;
+  if(window.saveBlocked22)return show('!','Запись остановлена. Проверьте локальное сохранение.');
+  if(window.navigator?.onLine===false)return show('…','Нет сети. Прогресс на устройстве. Повторим после подключения.');
+  
   if(active){again=true;return}
   const uid=auth.currentUser.uid,token=epoch,live=()=>epoch===token&&auth.currentUser?.uid===uid;
   const key='sdSync:'+uid;
@@ -35,7 +38,7 @@ export function connect(auth,database,entry,dialog){
    const ref=sdk.ref(db,'saves/'+uid);
    unsubscribe=sdk.onValue(ref,()=>{},()=>{});
    const remote=(await sdk.get(ref)).val();
-   if(!live())return;
+   if(!live()||window.saveBlocked22)return;
    const raw=store.getItem('sv1'),d=check(raw),sig=signature(d);
    if(d.progress20.id!==progress.id)throw Error('tab');
    const meta=JSON.parse(store.getItem(key)||'null');
@@ -56,6 +59,7 @@ export function connect(auth,database,entry,dialog){
    const conflict=other&&(!linked||meta.rev!==rev);
    const info=other?'На устройстве: '+describe(d)+'\nВ облаке: '+describe(other):describe(d);
    if(mode==='pull'||(mode==='auto'&&conflict)){
+    if(document.hidden)return;
     if(state!=='home'){show('↓','Загрузка отложена до главного меню.');queue(3000);return}
     const safe=fresh||(linked&&meta.sig===sig&&rev>meta.rev);
     if((mode==='pull'||!safe)&&!confirm(info+'\nЗагрузить облачную копию? Отмена оставит обе версии без изменений.'))
@@ -63,13 +67,17 @@ export function connect(auth,database,entry,dialog){
     if(!live()||store.getItem('sv1')!==raw)return queue();
     store.setItem('sdBackup20',raw);
     for(const k of prefs)if(k in d)other[k]=d[k];
-    store.setItem('sv1',JSON.stringify(other));
-    store.setItem('sdOwner',uid);
-    store.setItem(key,JSON.stringify({rev,id:other.progress20.id,sig:signature(other)}));
+    window.saveBlocked22=true;
+    try{store.setItem('sv1',JSON.stringify(other))}catch(e){window.saveBlocked22=false;throw e}
     ready=false;
+    try{
+     store.setItem('sdOwner',uid);
+     store.setItem(key,JSON.stringify({rev,id:other.progress20.id,sig:signature(other)}));
+    }catch{/* The restored save is already on disk. Reconcile after reload. */}
     location.reload();return;
    }
    if(mode==='push'||!linked||!other){
+    if(document.hidden)return;
     if(state!=='home'){queue(3000);return}
     if(!confirm(info+'\nСохранить местный гараж в аккаунт '+auth.currentUser.email+'?'+(other?' Облачная версия будет заменена.':'')))
      return stop('Автосохранение приостановлено. Выберите копию в аккаунте.');
@@ -77,15 +85,17 @@ export function connect(auth,database,entry,dialog){
    }
    if(!live()||store.getItem('sv1')!==raw)return queue();
    const result=await sdk.runTransaction(ref,current=>{
-    if(!live()||(current?.rev||0)!==rev||(current?.payload!==remote?.payload))return;
+    if(!live()||window.saveBlocked22||(current?.rev||0)!==rev||(current?.payload!==remote?.payload))return;
     return {rev:rev+1,payload:raw};
    },{applyLocally:false});
    if(!live())return;
+   if(window.saveBlocked22)return stop('Вкладка устарела. Обновите страницу.');
    if(!result.committed)return stop('Версия изменилась. Загрузите облако или сравните копии перед записью.');
    mark(rev+1);
    if(store.getItem('sv1')!==raw)again=true;
   }catch(e){
    if(!live())return;
+   if(e.name==='QuotaExceededError')return stop('Мало места для резервной копии. Освободите место без удаления данных игры.');
    if(e.message==='invalid'||e.message==='tab'||e instanceof SyntaxError)return stop('Копии различаются или повреждены. Обновите страницу. Запись остановлена.');
    if(/permission/i.test(e.code+' '+e.message))return stop('Firebase запретил доступ. Проверьте правила базы данных.');
    show('!','Синхронизация не завершена. Повтор через 15 секунд.');queue(15000);
@@ -95,7 +105,8 @@ export function connect(auth,database,entry,dialog){
   }
  }
  window.addEventListener('driver-save',()=>{if(ready&&!blocked&&store.getItem('sv1')!==last){show('…','Изменения ожидают отправки');queue()}});
- window.addEventListener('online',()=>queue(0));
+ window.addEventListener('offline',()=>{if(ready&&!blocked)show('…','Нет сети. Сохранение на устройстве.')});
+ window.addEventListener('online',()=>{if(ready&&!blocked)queue(0)});
  window.addEventListener('focus',()=>queue());
  document.addEventListener('visibilitychange',()=>queue(0));
  for(const [id,mode] of [['push20','push'],['pull20','pull']])

@@ -113,7 +113,7 @@ function tune93(hz,late){
  else good93=0
 }
 function resolution93(){
- const native=min(1080,innerHeight*devicePixelRatio);
+ const native=min(1080,height22()*devicePixelRatio);
  return min([1,.6,.75,.9,1][cfg.resolution],[486,576,648,720][tier93]/native)
 }
 function scaleFrame60(dt){
