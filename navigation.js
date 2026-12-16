@@ -22,7 +22,7 @@ function home64(x){
  const w=clamp(W*.30,371,488),r=W-x;
  homePart66(0);logo(x-13,-1,1.19);text('ДУШАНБЕ     /     9.3',x+127,63,17,muted);
  text('STREET',x,143,95,white,'left',true,w);
- text('VELOCITY',x-2,226,116,orange,'left',true,w+30);
+ text('DRIVER',x-2,226,116,orange,'left',true,w+30);
  ui.restore();homePart66(1); btn(x,312,w,81,'ИГРАТЬ',()=>change('modes'),true);
  ui.restore();homePart66(2); btn(x,405,w,74,'Гараж и тюнинг',()=>open64('garage'),false,'garage');
  ui.restore();homePart66(3); btn(x,491,w,74,'Настройки',()=>open64('options'),false,'options');

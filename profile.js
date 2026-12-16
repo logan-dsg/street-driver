@@ -48,7 +48,7 @@ function plate62(g,x,y,w,num){
 function profileUI62(x){
  let e=card62,v=e.parts,r=W-x,ww=W-x*2,w=ww*.445,xx=x+w+34;
  box(0,0,W,720,'#070e1bf4');backTitle('Профиль водителя',x);
- text('STREET VELOCITY     /     TJ',r,78,19,'#82dff5','right');
+ text('STREET DRIVER     /     TJ',r,78,19,'#82dff5','right');
  plate62(ui,x,145,w,[1,2,3].map(i=>v[i].padEnd(limits62[i],'–')).join(''));
  text('ТАДЖИКИСТАН     /     НОМЕР АВТО',x,166+w*112/520,15,muted);
  let width=r-xx;

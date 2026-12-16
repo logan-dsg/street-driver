@@ -382,7 +382,7 @@ texture(2,'windows',512,(g,s)=>{
  g.fillStyle='rgba(0,10,30,.5)';g.fillRect(x*s/24,y*32+2,21,4);
  g.fillRect(x*s/24+10,y*32+2,1,26)
  }});
-const labels=['STREET   /   VELOCITY','ДУШАНБЕ     ↑     МАРКАЗ','V  /  01        RUSH','SOMON     //     CITY','› › › › › › › ›','‹ ‹ ‹ ‹ ‹ ‹ ‹ ‹','P A M I R    07','T J     •     01','ШОҲРОҲИ ДӮСТӢ','FINISH    //    ФИНИШ','N O V A','T J    0 0 1'];
+const labels=['STREET   /   DRIVER','ДУШАНБЕ     ↑     МАРКАЗ','V  /  01        RUSH','SOMON     //     CITY','› › › › › › › ›','‹ ‹ ‹ ‹ ‹ ‹ ‹ ‹','P A M I R    07','T J     •     01','ШОҲРОҲИ ДӮСТӢ','FINISH    //    ФИНИШ','N O V A','T J    0 0 1'];
 labels.push('ИСТИҚЛОЛ','КОХИ НАВРӮЗ','ПАРЧАМ','АЗС','МОЙКА','DRIFT ARENA','82 МКР','91 МКР','92 МКР');
 texture(3,'signs',2048,(g,s)=>{
  for(let i=0;i<labels.length;i++){
