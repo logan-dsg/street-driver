@@ -1,6 +1,6 @@
 'use strict';
 // All orientation offsets are relative to a live chase frame or a chosen studio preset.
-const isInspecting=()=>['home','garage','shop','paint'].includes(state);
+const isInspecting=()=>['career','home','garage','shop','paint'].includes(state);
 let lookLift=0,garageHome=0;
 const roadReturn={active:false},studioReturn={active:false};
 function resetDriveLook(){

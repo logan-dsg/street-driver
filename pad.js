@@ -76,7 +76,7 @@ function readPad(dt){
  padFocus();
  if(['garage','photo','shop'].includes(state)){
 
- if(!desk64.modal&&state==='garage'&&e&48){cfg.model=wrap(cfg.model+(e&32?1:-1),fleet.length);save()}
+ if(!desk64.modal&&state==='garage'&&e&48){select20(garage.owned[wrap(garage.owned.indexOf(garage.car)+(e&32?1:-1),garage.owned.length)])}
  }
  if(e&4096)moveFocus(0,-1);
  if(e&8192)moveFocus(0,1);

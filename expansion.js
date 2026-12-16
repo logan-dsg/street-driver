@@ -136,7 +136,7 @@ function driveExtra(dt){
  if(variable80())merge80(a,dt,d< -170||d>510);
  if(prev+p.v*dt>0&&d<=0&&abs(a.x-p.x)>2.12&&abs(a.x-p.x)<4.5&&a.wait<=0&&p.v>5){
  passes++;cfg.stats60.passes++;if(landscape())near90(p,a);if(ac&&cfg.sound)burst(520,.14,.38,177);if(abs(a.x-p.x)<3.35){p.nos=min(1,p.nos+.09);if(!landscape())say('БЛИЗКО   +9% N₂O',.68)}
- if(passes%5===0&&mode===4){cfg.cash+=200;save()}
+ if(passes%5===0&&mode===4)save()
  }
  }}
  a.spin+=abs(a.v)*dt/.357;a.wait=max(0,(a.wait||0)-dt);
@@ -332,16 +332,16 @@ function near90(p,a){
  if(a.passed90&&time-a.passed90<2)return;
  a.passed90=time;
  let pair=time-(p.near90??-20)<.26&&dx*(p.lastSide90||0)<0;
- let n=time-(p.near90??-20)<3.2?min(8,(p.series90||0)+1):1;
+ let n=time-(p.near90??-20)<3.2?min(5,(p.series90||0)+1):1;
  p.series90=n;p.near90=time;p.lastSide90=dx;
- let prize=15*n+(pair?125:0);cfg.cash+=prize;
+ let prize=6*n+(pair?65:0);cfg.cash+=prize;
  say((pair?'МЕЖДУ ДВУМЯ':'БЛИЗКО  ×'+n)+'   +'+prize+' CR',.96);
  if(pair){p.pair90=time;tone(730,.15,.09,'sine',1190)}
 }
 function cleanRun90(p,m){
  if(p.startClean90==null)p.startClean90=m;
  if(m-p.startClean90>=1000&&m>=(p.lastPaid90||0)+999){
-  p.lastPaid90=m;p.startClean90=m;cfg.cash+=200;
-  say('ЧИСТЫЙ КМ   +200 CR',1.35);save()
+  p.lastPaid90=m;p.startClean90=m;cfg.cash+=60;
+  say('ЧИСТЫЙ КМ   +60 CR',1.35);save()
  }
 }

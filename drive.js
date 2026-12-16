@@ -25,8 +25,8 @@ const input={},keyState={},touches=new Map();
 const gates=10,gap=lengthM/gates;
 function entity(s,x,paint){return {s,x,paint,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
 function clearInput(){stick=null;touches.clear();for(let k in keyState)delete keyState[k];for(let k in input)input[k]=false}
-function home(){restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
-function start(m=mode,contractIndex=null){restore80();prepareContract(contractIndex);
+function home(){settle20();ride=null;restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
+function start(m=mode,contractIndex=null){settle20();restore80();prepareContract(contractIndex);beginRide();
  refresh62();open62=false;shots=[];lastShot=-1;mode=m;state='play';time=lapStart=score=combo=shake=flash=chain=ttl=delay=0;count=m?3:0;place=lap=gate=1;lapCount=m===2?2:1;newBest=false;
  player=entity(0,m===2?-2.2:0,cfg.paint);bots=m===2?[entity(0,2.2,2),entity(8,-2.2,7),entity(8,2.2,4)]:[];if(bots.length)place=4;
  task60=m===4&&!duo?(cfg.run60||0):0;slow60=0;beginExtra();clearInput();clearFX();resetCam()
@@ -37,8 +37,9 @@ function resetCar(){
  let p=player;Object.assign(p,entity(layout===2?clamp(Math.round(p.s/120),-4,4)*120:p.s,layout===2?clamp(Math.round(p.x/120),-4,4)*120:0,cfg.paint),{nos:p.nos});if(mode)time+=2;combo=0;shake=0;clearFX();resetCam();say(mode?'На трассе   +2 с':'На трассе')
 }
 function finish(){
+ if(state!=="play")return;
  if(mode===3){score+=floor(combo);combo=0}
- reward();state='finish';clearInput();let r=cfg.best[mode],val=mode===3?score:mode===7?Math.round(player.v*3.6):time;
+ if(ride?.metres>=100)reward();else prize=0;settle20();state='finish';clearInput();let r=cfg.best[mode],val=mode===3?score:mode===7?Math.round(player.v*3.6):time;
  newBest=mode===4?false:mode===3||mode===7?val>(r||0):!r||val<r;
  if(mode===8&&!winner)newBest=false; if(newBest)cfg.best[mode]=val;
  if(mode===2&&place===1)cfg.wins++;save();tone(800,.5,.18)
@@ -66,6 +67,7 @@ function drive(dt){
  let water=wx.rain+wx.snow*.43;
  if(water>.025)p.wipe+=dt*(1.75+5.26*water);
  else p.wipe=0;
+ const tuning=levels20(),build=progress.styles[garage.car]||0;
  const before=p.v,from81=distanceBase+p.s,x81=p.x;
  if(count>0){
  let n=Math.ceil(count);count=max(0,count-dt);
@@ -95,7 +97,7 @@ function drive(dt){
  p.boost=!!(input.nitro&&p.nos>(p.boost?.003:.14)&&p.v>=0&&!stop&&!hand&&!delay);
  p.jet=damp(p.jet,p.boost?1:0,p.boost?9:13,dt);
  if(p.boost){
-   p.nos=max(0,p.nos-dt*.224/(1+cfg.n2*.14));p.cool=.78;
+   p.nos=max(0,p.nos-dt*.224/(1+cfg.n2*.14+.05*tuning[6]));p.cool=.78;
    if(p.nos<=.003){delay=2.4;p.jet=0}
  }else if((p.cool-=dt)<=0)p.nos=min(1,p.nos+dt*(p.skid&&abs(p.slip)>.16?.145:.041));
  let gas=(input.gas||p.boost)&&!stop;
@@ -115,20 +117,20 @@ function drive(dt){
  }
  if(landscape())gripRoad*=[1,.96,.79][cfg.pave63];p.heat=clamp(p.heat+dt*(p.pedal*u*.0082-(.087+.00094*u+.16*wet)*p.heat),0,1);
  let cold=1-ease(p.temp/.37),snow=wx.snow;
- gripRoad*=1+.04*(contractRun?.levels[0]||0);
+ gripRoad*=1+.04*tuning[0]+.02*tuning[5]+.02*tuning[8]*ease(u/55)+(build===4?.07:build===1?-.05:0);
  gripRoad*=[1,1.073-.115*cold-.21*wet-.22*snow,.968+.122*wet+.175*snow][cfg.compound80];
  let transfer=p.transfer||0;
  let driveLoad=c.drive==='AWD'?.012:c.drive==='RWD'?transfer*.21:-transfer*.46;
  traction*=clamp(1+driveLoad-.17*hydro-.066*wet*turning,.71,1.055);
  if(!p.boost)traction*=[.91,1,1.04][cfg.profile];
  let spinLoss=!cfg.tcs&&p.load>.9&&u<13?1-gripRoad*(c.drive==='AWD'?.94:.79):0;
- let acc=(1-spinLoss)*p.load*(p.v<0?18:c.power*(1+.074*cfg.stage+.04*(contractRun?.levels[2]||0))*(1-.29*u/c.limit)*traction*(p.shift>0?.35:1));
- if(!p.brake)acc+=p.jet*(11.15+quick*2.8)*traction*(1-.14*turning*wet-.09*sliding);
+ let acc=(1-spinLoss)*p.load*(p.v<0?18:c.power*(1+.074*cfg.stage+.04*tuning[2]+.03*tuning[3]*ease(p.rpm/c.redline)+.02*tuning[7]+(build===3?.1:0))*(1-.29*u/c.limit)*traction*(p.shift>0?.35:1));
+ if(!p.brake)acc+=p.jet*(11.15+quick*2.8)*(1+.06*tuning[6])*traction*(1-.14*turning*wet-.09*sliding);
  if(acc>0)acc*=(1+(cfg.air60===1?.135*p.load*min(1,u/25):cfg.air60===2?.087:0))*(time<p.start60?1.22:1)*(1-(cfg.failure60?.24*(p.engine67||0):0));
  if(acc>0&&p.v>=0)acc*=1+(tune70.torque-1)*(1-ease(u/36));
- let drag=aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+.42+(1-p.load)*1.13+.665*c.power*(u/c.limit)**2+turning*u*.025+sliding*u*.14;
+ let drag=(build===2?.8:1)*aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+.42+(1-p.load)*1.13+.665*c.power*(u/c.limit)**2+turning*u*.025+sliding*u*.14;
  if(landscape())drag+=[0,.17,1.41][cfg.pave63];drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
- if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*(contractRun?.levels[1]||0)+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
+ if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*tuning[1]+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
  if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s))*dt;
  if(stop&&p.v>=0&&p.reverse<=.46)v=p.v===0?0:max(0,v);
  if(gas&&p.v<0&&v>0)v=0;
@@ -142,7 +144,7 @@ function drive(dt){
  else if(cfg.manual&&gear){gear=clamp(gear+manualShift,1,6);manualShift=0;if(gear<6)p.v=min(p.v,transmission[gear]*ratio*1.06)}
  else if(gear&&gear<6&&speed>transmission[gear]*ratio)gear++;
  else if(gear>1&&speed<transmission[gear-1]*ratio*.84)gear--;
- if(gear!==p.gear){if(speed>7)rumble(12);p.shift=(gear>p.gear?.135:.09)/response;p.gear=gear}
+ if(gear!==p.gear){if(speed>7)rumble(12);p.shift=(gear>p.gear?.135:.09)/(response*(1+.08*tuning[4]));p.gear=gear}
  let rpm=speed/(gear?(ev?c.limit:transmission[gear]*ratio):12);
  p.rpm=damp(p.rpm,p.launch?4200:mix(ev?0:880,c.redline,clamp(rpm+(ev?0:p.load*.066+sliding*.22),0,1)),p.shift>0?24:14,dt);
  if(p.off62)p.rpm=0;
@@ -152,7 +154,7 @@ function drive(dt){
  // Rear slip builds progressively. Steer against it to settle the rear axle.
  const counter=dir*p.slip<-.012;
  let entry=hand&&turning>.11&&!counter&&!stop;
- if(entry){p.driftTime=.64+.08*wet+(c.drive==='RWD'?.14:0);p.side=Math.sign(p.steer)}
+ if(entry){p.driftTime=(build===1?.85:.64)+.08*wet+(c.drive==='RWD'?.14:0);p.side=Math.sign(p.steer)}
  else p.driftTime=max(0,p.driftTime-dt*(gas?1:2.6));
  if(stop||speed<5||counter)p.driftTime=0;
  const sustained=ease(p.driftTime/.53)*p.load;
@@ -252,7 +254,7 @@ function drive(dt){
  place=1+bots.filter(b=>b.s>p.s).length;
  if(p.skid&&u>8&&abs(p.slip)>.13&&p.hit<=0){combo+=dt*u*abs(p.slip)*9;chain=1.1}
  else if(combo>0&&(chain-=dt)<0){score+=floor(combo);if(mode===0&&score>cfg.best[0]){cfg.best[0]=score;save()}combo=0}
- collect81(p,from81,x81);peak=max(peak,p.v*3.6);if(layout)driveExtra(dt);
+ driveEconomy(dt);collect81(p,from81,x81);peak=max(peak,p.v*3.6);if(layout)driveExtra(dt);
  else if(p.s>=gate*gap){
  if(gate%gates===0){
  if(mode&&lap>=lapCount){gate++;finish();return}

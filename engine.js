@@ -1,7 +1,7 @@
 'use strict';
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
 const gl=view.getContext('webgl2',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
-if(!gl){document.body.innerHTML='<p style="color:white">Для запуска нужен WebGL 2. Обновите Android System WebView.</p>';throw Error('WebGL2 required')}
+if(!gl){document.body.innerHTML='<main style="max-width:540px;margin:15vh auto;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff693e">Street Driver</h1><p style="margin:24px 0">Браузер не смог запустить WebGL 2. Включите аппаратное ускорение или откройте игру в обновлённом Chrome, Safari или Firefox.</p><a href="./" style="color:#7fe9d4">Повторить запуск</a></main>';throw Error('WebGL2 required')}
 view.onwebglcontextlost=e=>e.preventDefault();view.onwebglcontextrestored=()=>location.reload();
 const {sin,cos,min,max,hypot,abs,sqrt,floor,PI,atan2,exp,pow}=Math,TAU=2*PI;
 const clamp=(x,a,b)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t;

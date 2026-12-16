@@ -1,0 +1,152 @@
+'use strict';
+const classes20=['D','C','B','A','S','S+'];
+const rankNames=['Новичок','Водитель','Уличный гонщик','Профессионал','Мастер','Элита','Чемпион','Легенда'];
+const parts20=['Шины','Тормоза','Двигатель','Турбина','Коробка','Подвеска','Нитро','Облегчение','Аэродинамика'];
+const styles20=['Универсал','Дрифт','Скорость','Разгон','Управляемость'];
+const paintKeys='paint custom rgb rims lower camber wing tint neon vinyl kit60 body80 bulb60 coat roof68 side68 accent68 mirror68 rim68 track68 plate series62 region62 spring60 compound80 swap60 air60 ratio stage tyres pads n2'.split(' ');
+const snapshotPaint=()=>Object.fromEntries(paintKeys.map(k=>[k,Array.isArray(cfg[k])?[...cfg[k]]:cfg[k]]));
+const factoryPaint={...snapshotPaint(),stage:0,tyres:0,pads:0,n2:0,swap60:0,air60:0,custom:false,rgb:[255,102,0],paint:6,coat:0,neon:0,rims:0,vinyl:0,body80:0,kit60:0,rim68:0};
+
+const stock20=fleet.map(c=>{
+ const grade=c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
+ const cost=[0,20000,60000,180000,400000,1000000][grade]+(grade?c.id%8*[0,3000,10000,18000,43000,155000][grade]:0);
+ return {...c,grade,cost,make:c.name.split(' ')[0]};
+}).sort((a,b)=>a.cost-b.cost);
+const price20=id=>stock20.find(c=>c.id===id);
+function migrate20(){
+ if(cfg.progress20)return;
+ const old=cfg.career94;
+ const existing=!!window.hadDriverSave;
+ const starter=existing?(old?.car??cfg.model):7;
+ const owned=existing?[...new Set([starter,cfg.model,...(old?.owned||[]),...(cfg.owned60||[])])]:[starter];
+ cfg.progress20={id:crypto.getRandomValues(new Uint32Array(2)).join('').slice(0,12),xp:0,earned:old?.earned||0,
+ runs:old?.paidRuns||0,stats:{},history:[],favs:[],looks:{},styles:{},daily:{},week:{},wins:0,best:[],claimed:-1,streak:0};
+ cfg.progress20.looks[cfg.model]=snapshotPaint();
+ cfg.career94={...old,rank:old?.rank||0,owned,car:starter,parts:old?.parts||{}};
+ cfg.cash=existing?max(0,cfg.cash||0)+max(0,old?.credits||0):300;
+ cfg.model=starter;
+ delete cfg.career94.credits;
+}
+cfg.fade20??=0;
+migrate20();
+const progress=cfg.progress20;
+const garage=cfg.career94;
+Object.defineProperty(garage,'credits',{get:()=>cfg.cash,set:v=>{cfg.cash=max(0,v)},configurable:true});
+function levels20(id=garage.car){
+ const levels=garage.parts[id] ||= [];
+ while(levels.length<9)levels.push(0);
+ return levels;
+}
+function select20(id){
+ if(!garage.owned.includes(id))return;
+ progress.looks[garage.car]=snapshotPaint();
+ garage.car=cfg.model=id;
+ Object.assign(cfg,progress.looks[id]||factoryPaint);
+ cfg.rgb=[...cfg.rgb];save();
+}
+function day20(){return floor((Date.now()+18000000)/86400000)}
+function refreshTasks(){
+ const date=day20(),week=floor((date+3)/7);
+ if(!progress.daily||progress.daily.key!==date)progress.daily={key:date,km:0,passes:0,drift:0,done:{}};
+ if(!progress.week||progress.week.key!==week)progress.week={key:week,km:0,passes:0,drift:0,done:{}};
+}
+refreshTasks();
+function level20(){return min(100,1+floor(sqrt(progress.xp/300)))}
+function rank20(){return rankNames[[5,10,20,35,50,70,90,100].findIndex(n=>level20()<=n)]}
+let ride=null;
+function carStats(id){return progress.stats[id]||={m:0,runs:0,top:0,cr:0}}
+function beginRide(){
+ if(!garage.owned.includes(cfg.model)&&!duo)cfg.model=garage.car;
+ refreshTasks();
+ ride={initialXP:progress.xp,id:cfg.model,metres:0,multi:1,prevPass:0,prevHits:0,prevCash:cfg.cash,cr:0,xp:0,seconds:0,done:false,chain:0,level:level20(),top:0};
+}
+function earn20(amount,xp){
+ const before=level20();
+ progress.xp+=xp;
+ if(level20()>before){
+   amount+=level20()*100;
+   progress.history.unshift('Уровень '+level20()+'  ·  +'+level20()*100+' CR');
+   progress.history.length=min(progress.history.length,20);
+   say(progress.history[0],2);
+ }
+ cfg.cash+=amount;
+}
+function driveEconomy(dt){
+ if(!ride||ride.done||count>0||state!=='play')return;
+ if(hits>ride.prevHits){ride.chain=0;ride.multi=1;player.series90=0;player.startClean90=distanceBase+player.s;ride.prevHits=hits}
+ const overtakes=max(0,passes-ride.prevPass);
+ ride.prevPass=passes;
+ if(player.v>6 && Number.isFinite(player.v)){
+   const metres=player.v*dt;
+   ride.seconds+=dt;ride.metres+=metres;
+   if(ride.seconds>=1){
+     ride.seconds-=1;
+     const speed=player.v*3.6;
+     const oncoming=layout===1&&cfg.flow&&player.x<0;
+     earn20(Math.round(11+min(speed,300)/70+(player.skid?3:0)+(oncoming?2:0)),2);
+   }
+   if(overtakes){
+     ride.chain+=overtakes;ride.multi=min(5,1+floor(ride.chain/4));
+     earn20(6*overtakes*ride.multi,4*overtakes);
+   }
+   for(const period of [progress.daily,progress.week]){
+     period.km+=metres/1000;period.passes+=overtakes;if(player.skid)period.drift+=dt;
+   }
+   const stats=carStats(ride.id);
+   stats.m+=metres;stats.top=max(stats.top,player.v*3.6);
+   ride.top=max(ride.top,player.v*3.6);
+ }
+ recordIncome();
+}
+function recordIncome(){
+ const income=max(0,cfg.cash-ride.prevCash);
+ ride.cr+=income;progress.earned+=income;carStats(ride.id).cr+=income;ride.prevCash=cfg.cash;
+}
+function settle20(){
+ if(!ride||ride.done)return;
+ ride.done=true;
+ if(ride.metres>=100){
+   const bonus=hits===0?floor(ride.metres/1000)*75:0;
+   ride.bonus=bonus;
+   earn20(bonus,30);
+   progress.runs++;carStats(ride.id).runs++;
+   if(mode===2?place===1:winner&&(contractRun||mode===4&&task60||mode===8||mode===10))progress.wins++;
+   if(ride.top>0&&progress.best.length&&ride.top>Math.max(...progress.best.map(s=>s.top))+1){earn20(150,20);ride.record=true}
+   progress.best.push({name:cfg.nick62,km:ride.metres/1000,top:Math.round(ride.top)});
+   progress.best.sort((a,b)=>b.km-a.km);progress.best.length=min(10,progress.best.length);
+ }
+ recordIncome();save();
+}
+function claimDay(){
+ const today=day20();
+ if(progress.claimed>=today)return;
+ progress.streak=progress.claimed===today-1?progress.streak%7+1:1;
+ progress.claimed=today;
+ const amount=[1000,2000,0,3500,0,5000,0][progress.streak-1];
+ cfg.cash+=amount;
+ let label='';
+ if(progress.streak===3){progress.ice=true;label='Ледник · Внешний вид → Улучшения'}
+
+ if(progress.streak===5){progress.gold=true;label='Диски · Внешний вид → Улучшения'}
+ if(progress.streak===7){
+   const gift=stock20.find(c=>!garage.owned.includes(c.id)&&c.grade===1);
+   if(gift){garage.owned.push(gift.id);label=gift.name;if(garage.target===gift.id)delete garage.target}else{cfg.cash+=10000;label='10 000 CR'}
+ }
+ progress.history.unshift('Бонус дня '+progress.streak+(amount?'   +'+amount+' CR':'   ·   '+label));
+ save();
+}
+function buy20(id){
+ const car=price20(id);
+ if(!car||garage.owned.includes(id)||cfg.cash<car.cost)return false;
+ cfg.cash-=car.cost;garage.owned.push(id);
+ if(garage.target===id)delete garage.target;
+ progress.history.unshift('Куплено · '+car.name);
+ select20(id);return true;
+}
+function upgrade20(i){
+ const levels=levels20(),cost=upgradePrice(i);
+ if(!parts20[i]||levels[i]>=5||cfg.cash<cost)return false;
+ cfg.cash-=cost;levels[i]++;save();return true;
+}
+function upgradePrice(i){return [500,600,750,850,650,550,800,650,900][i]*[1,3,7,15,28][levels20()[i]]}
+save();

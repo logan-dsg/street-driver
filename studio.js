@@ -14,6 +14,11 @@ void main(){
  vec3 col=mix(vec3(.063,.084,.142),vec3(.338,.423,.57),exp(-abs(y)*4.8));
  col+=.045*sin(phi*3.6+1.);
  float panel=fract(phi*12.);
+ float seam=abs(fract(phi*8.)-.5);
+ col*=vec3(.78,.78,.8);
+ col+=vec3(.9,.93,1.)*(1.-smoothstep(.005,.012,abs(y-.19)))*smoothstep(.05,.1,seam);
+ col+=vec3(.8,.21,.05)*exp(-seam*82.)*smoothstep(.01,.06,y);
+ col+=vec3(.24,.32,.41)*exp(-abs(y-.19)*20.);
  col*=.87+.13*smoothstep(.0,.035,panel);
  col+=vec3(.2,.32,.46)*exp(-abs(y-.018)*50.);
  col+=vec3(.36,.58,.78)*(1.-smoothstep(.001,.005,abs(y-.015)));

@@ -17,7 +17,8 @@ let backGame=window.backGame=function(){
  if(state==='photo'){panAt62=0;photoKeys62=[];cfg.clean=false;change(prev==='finish'?'finish':'pause');return true}
  if(state==='driver'||state==='effects'||state==='climate'){change('options');prev=prevOptions;return true}
  if(state==='shop'||state==='catalog'){change('garage');return true}
- if(['route','career','lan'].includes(state)){stopNet();change('modes');return true}
+ if(state==='career'){home();return true}
+ if(['route','lan'].includes(state)){stopNet();change('modes');return true}
  if(state==='play')pause();else if(state==='pause')resume();else if(state==='options'&&prev==='pause')change('pause');else home();
  return true
 };
@@ -63,7 +64,7 @@ hud.onpointerdown=e=>{
  stick={id:e.pointerId,cx,value:axis(x-cx)}
  }else if(h)touches.set(e.pointerId,h.id);
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
- else if(!desk64.modal&&!drag&&['home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
+ else if(!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
 };
 function axis(d){return Math.sign(d)*clamp((abs(d)-(landscape()?5:10))/(landscape()?121:116),0,1)}
 hud.onpointermove=e=>{
@@ -164,7 +165,12 @@ function menuUI(){
  if(state==='home')home64(x);
  else if(state==='modes')modes64(x);
  else if(['garage','route','options'].includes(state))dashboard64(x);
- else if(state==='career')careerMenu(x);
+ else if(state==='career'){
+   if(careerPage===0)careerMenu(x);
+   else if(careerPage===2)workshop20(x);
+   else if(careerPage===4)reports20(x);
+   else showroom20(x)
+ }
  else if(state==='lan')lanUI(x);
  else if(state==='driver'){prevOptions=desk64.fromPause?'pause':'home';seatSettings(x)
  }else if(state==='catalog'){
@@ -224,13 +230,13 @@ function gauge(x,y){
  ui.restore()
 }
 function ctrl(id,x,y,r,accent=false){if(cfg.positions[id]){x=cfg.positions[id][0]*W;y=cfg.positions[id][1]}r*=[.85,1,1.1][cfg.buttonSize??1];
- let active=input[id];let col=id==='nitro'?'#5ae8ff':orange;
+ ui.save();ui.globalAlpha*= [1,.8,.6,.4][cfg.fade20||0];let active=input[id];let col=id==='nitro'?'#5ae8ff':orange;
  ui.save();ui.shadowColor=active?col:'#03071488';ui.shadowBlur=active?16:5;
  circ(x,y,r,active?col:gradient(x,y-r,x,y+r,accent?'#ff5627c9':'#17223955',accent?'#de320da6':'#070e1c99'),active?white:accent?'#ff8158':'#ffffff65',active?4:2);
  ui.beginPath();ui.arc(x,y,r-5,-2.26,-.88);ui.strokeStyle=accent?white:id==='nitro'?col:'#ffffffad';ui.lineWidth=3;ui.stroke();ui.restore();
  
  icon(id,x,y,r*.446,active?white:id==='nitro'?col:white);
- holds.push({id,x:x-r-10,y:y-r-12,w:2*r+20,h:2*r+24})
+ ui.restore();holds.push({id,x:x-r-10,y:y-r-12,w:2*r+20,h:2*r+24})
 }
 const lock91=PI*.66;
 function turnWheel91(s,x,y){
@@ -312,6 +318,9 @@ function playing(){
  box(mid-120,110,240,3,'#ffffff38');box(mid-120,110,f*240,3,orange)
  }
  lanesHud80(mid);careerStatus(x);
+ if(ride&&!clean){
+   text('+'+ride.cr+' CR   ×'+ride.multi,x+160,62,22,mint20,'left',true,150);
+ }
  if(count>0){
  circ(mid,260,72,'#111522b5');ui.beginPath();ui.arc(mid,260,70,-PI/2,-PI/2+TAU*(count%1));ui.strokeStyle=orange;ui.lineWidth=6;ui.stroke();
  text(Math.ceil(count),mid,254,113,white,'center',true)
@@ -365,9 +374,10 @@ function overlay(){
  if(state==='pause'){
  collisionSummary58(x);
  text('Пауза',W/2,131,51,white,'center');
- btn(x,215,440,84,'Продолжить',resume,true);if(duo?.live)btn(x,315,440,73,'К другу',()=>together61(duo));else btn(x,315,440,73,'Заново',restartCareerRace);btn(x,403,440,73,'Настройки',()=>open64('options'),false,'options');btn(x,491,440,73,'В главное меню',home);
+ btn(x,215,440,84,'Продолжить',resume,true);if(duo?.live)btn(x,315,440,73,'К другу',()=>together61(duo));else btn(x,315,440,73,'Заново',restartCareerRace);btn(x,403,440,73,'Настройки',()=>open64('options'),false,'options');btn(x,491,440,73,mode===4&&!duo?'Завершить заезд':'В главное меню',()=>{if(mode===4&&!duo){state='play';winner=false;finish()}else home()});
  btn(x+466,215,236,65,'Фоторежим',()=>{cfg.clean=false;orbit=.8;change('photo')});if(!duo&&shots.length>4)btn(x+466,300,236,64,'Повтор',showReplay)
  }else{
+ if(ride&&!duo){results20(x);return}
  text(mode===10?(net.result&&net.other?(winner?'Победа':'Второе место'):net.text==='Связь потеряна'?net.text:'Ожидание соперника'):career>=0?(winner?'Этап пройден':'Попробуйте ещё'):mode>=4?(winner?'Финиш':'Заезд проигран'):mode===2?place===1?'Победа':place+' место':'Финиш',W/2,142,52,white,'center');
  text(mode===7?Math.round(player.v*3.6)+' км/ч':mode===3?score+' ОЧКОВ':formatTime(time),W/2,246,76,orange,'center',mode!==3);
  text((contractRun?contractRun.mission.name:task60?runs60[task60]:newBest?'Новый рекорд':modes[mode])+'   +'+prize+' CR',W/2,318,24,white,'center');
