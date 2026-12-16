@@ -1,7 +1,7 @@
 'use strict';
 let indoor=0,driverPos=zero,blur=0;
 const air=`
-uniform float detail30;uniform vec3 solar60;
+uniform float detail30;uniform vec3 solar60;uniform float tokyo31;
 #define sun normalize(vec3(.153+solar60.x,.174-.31*dusk,.973))
 uniform sampler2D grain;uniform vec4 climate,storm;
 vec3 horizon(vec3 rd){
@@ -50,6 +50,15 @@ void main(){
    hill=mix(hill,vec3(.874,.485,.238),climate.y);
    col=mix(col,mix(horizon(r),hill*(1.-.47*dusk),.41+.19*j),1.-smoothstep(high-.003,high+.001,h));
   }
+ }
+ if(tokyo31>.0 && r.z>.68){
+  float x=a*6.283185-.026;
+  float ridge=.172-.51*max(abs(x)-.012,0.)/(1.+abs(x)*1.33)+.0014*sin(411.*x);
+  float flutes=texture(grain,vec2(x/(.218-min(h,.19))*.56,h*1.6)).r;
+  float snow=smoothstep(.116,.126,h+.043*(flutes-.5)+.007*sin(183.*x));
+  vec3 fuji=mix(vec3(.14,.24,.40),vec3(.95,.82,.84),snow)*(.74+.48*flutes);
+  fuji=mix(vec3(.39,.41,.55),fuji,smoothstep(.015,.13,h));
+  col=mix(col,fuji*(1.-.68*dusk),(1.-smoothstep(ridge-.001,ridge+.001,h))*(1.-smoothstep(.35,.54,abs(x))));
  }
  vec3 clouds=mix(vec3(.55,.614,.688),vec3(.152,.185,.27),dusk);
  clouds*=.66+.55*cloud;
@@ -275,6 +284,11 @@ void main(){
   }
   float trees=smoothstep(.48,.82,texture(grain,uv*.16).r);
   col*=1.-.25*trees*smoothstep(.28,.87,side)-.15*smoothstep(.2,.96,side)*(.5+.5*sin(uv.y*1.83));
+  if(tokyo31>.0){
+   float band=sin(P.z*.47+sign(uv.x)*1.8);
+   vec3 neon=mix(vec3(.055,.19,.34),vec3(.44,.058,.023),.5+.5*band);
+   col+=neon*smoothstep(.17,.94,side)*(.14+.86*dusk)*(.19+.65*dampRoad)*(.28+.72*noise)*abs(band);
+  }
   float shadowFactor=smoothstep(.17,.84,sin(uv.y*.72+uv.x*.63)*.46+.5);
   col*=.84+.16*shadowFactor;
   col+=vec3(.21,.12,.05)*pow(max(0.,1.-abs(abs(uv.x)-1.96)*2.4),2.)*pow(.5+.5*cos(uv.y*2.10),6.)*(.42+dusk);
@@ -293,7 +307,7 @@ void main(){
  vec2 start=vec2(mod(slot62,4.)*256.+4.,floor(slot62/4.)*100.+23.);
  col=texture(tags62,(start+vec2(248.,53.)*vec2(uv.x,1.-uv.y))/1024.).rgb*(.95+.16*dusk);
  }else if(k==9){
-  col=texture(signs,uv).rgb*C.rgb;
+  col=texture(signs,uv).rgb*C.rgb*(1.+step(.5,uv.x)*.27*dusk);
  }else if(k==10){
   float m=length((uv-.5)*2.);alpha*=1.-smoothstep(.52,1.,m);col=C.rgb;
  }else if(k==11){
@@ -429,6 +443,7 @@ texture(2,'windows',512,(g,s)=>{
 const labels=['STREET   /   DRIVER','ДУШАНБЕ     ↑     МАРКАЗ','V  /  01        RUSH','SOMON     //     CITY','› › › › › › › ›','‹ ‹ ‹ ‹ ‹ ‹ ‹ ‹','P A M I R    07','T J     •     01','ШОҲРОҲИ ДӮСТӢ','FINISH    //    ФИНИШ','N O V A','T J    0 0 1'];
 labels.push('ИСТИҚЛОЛ','КОХИ НАВРӮЗ','ПАРЧАМ','АЗС','МОЙКА','DRIFT ARENA','82 МКР','91 МКР','92 МКР');
 texture(3,'signs',2048,(g,s)=>{
+ paintTokyo31(g);
  for(let i=0;i<labels.length;i++){
  let x=i%2*512,y=floor(i/2)*160;
  g.fillStyle=['#191d29','#126450','#ed5024','#1d283d','#191e2b','#191e2b','#a32b56','#101625','#105d77','#ef5120','#4046a8','#e8e5da'][i]||'#126450';

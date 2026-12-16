@@ -128,11 +128,6 @@ function travel60(m,k){
  let id=city60(k*120+60);
  for(let d of [-1,1]){
  let x=d*12.7;
- if(id===0)for(let i=0;i<5;i++){
- let z=12+i*24,h=9+4*cos(z+k),c=i%2?0x27ecff:0xff2876;
- m.box(x,h,z,1.6,7,.46,0x101731);m.box(x,h,z-.26,1.46,6.77,.05,c,6);
- for(let j=0;j<6;j++)m.box(x,h-2.6+j,z-.31,1.17,.54,.074,0x19112b)
- }
  if(id===1||id===6)for(let j=0;j<5;j++){
  let z=8+j*24;
  if(id===1)fir56(m,d*13,z,6+j%3);
