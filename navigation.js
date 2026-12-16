@@ -18,25 +18,7 @@ function action64(x,y,w,h,label,fn,hot=false,id=''){
  text(label,x+w/2+(id?15:0),y+h/2+1,hot?24:21,white,'center',false,w-(id?75:28));
  ui.restore(); tap(x,y,w,h,fn)
 }
-function home64(x){
- const w=clamp(W*.30,371,488),r=W-x;
- homePart66(0);logo(x-13,-1,1.19);text('ДУШАНБЕ     /     9.3',x+127,63,17,muted);
- text('STREET',x,143,95,white,'left',true,w);
- text('DRIVER',x-2,226,116,orange,'left',true,w+30);
- ui.restore();homePart66(1); btn(x,312,w,81,'ИГРАТЬ',()=>change('modes'),true);
- ui.restore();homePart66(2); btn(x,405,w,74,'Гараж и тюнинг',()=>open64('garage'),false,'garage');
- ui.restore();homePart66(3); btn(x,491,w,74,'Настройки',()=>open64('options'),false,'options');
- ui.restore();homePart66(4); btn(x,577,w,74,'Рекорды',()=>change('records'),false,'records');
- ui.restore();homePart66(5); badge62(r-353,25);
- ui.restore();homePart66(6); let s=x+w+34;
- text('БЫСТРЫЙ ДОСТУП',s,555,15,muted);
- action64(s,580,177,71,'Шоссе',()=>open64('route'));
- action64(s+186,580,172,71,'Вдвоём',()=>lobby61());
- let width=max(130,r-s-383);
- text(spec().name.toUpperCase(),r,598,36,white,'right',true,width);
- text(spec().motor+'   /   '+spec().drive+'   /   '+Math.round(spec().limit*3.6)+' км/ч',r,636,18,muted,'right',false,width)
- ui.restore()
-}
+function home64(x){streetHome(x)}
 function modes64(x){
  box(0,0,W,H,'#060d1d94');backTitle('Выбор режима',x);
  const cols=(W-2*x-32)/3;

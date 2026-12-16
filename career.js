@@ -69,6 +69,8 @@ function payContract() {
   const amount = first ? run.mission.reward : Math.floor(run.mission.reward*.55);
   progress.credits += amount;
   if (first) progress.rank++;
+  progress.earned=(progress.earned||0)+amount;
+  progress.paidRuns=(progress.paidRuns||0)+1;
   return amount;
 }
 
@@ -100,6 +102,8 @@ function drawCareer(x) {
   text(`РЕПУТАЦИЯ ${p.rank}/${contracts.length}     ${p.credits} CR`,W-x,80,25,orange,'right',true);
   btn(x,126,210,48,'Контракты',()=>{careerPage=0;careerMessage=''},careerPage===0);
   btn(x+222,126,210,48,'Гараж',()=>{careerPage=1;careerMessage=''},careerPage===1);
+  btn(x+444,126,210,48,'Тюнинг',()=>{careerPage=2;careerMessage=''},careerPage===2);
+  btn(x+666,126,210,48,'Автосалон',()=>{careerPage=3;careerMessage=''},careerPage===3);
   if (careerPage===0) {
     contracts.forEach((m,i)=>{
       const y=192+i*102;
@@ -117,14 +121,43 @@ function drawCareer(x) {
     btn(rightX+16,353,right-32,57,'Открыть гараж',()=>{careerPage=1},true);
     return;
   }
-  text('МАШИНЫ',x,202,20,muted);
+  if(careerPage===3){
+    text('АВТОСАЛОН',x,205,20,muted);
+    careerCars.forEach(({id,cost,rank},i)=>{
+      const y=233+i*108, owned=p.owned.includes(id), selected=p.target===id;
+      box(x,y,left,95,panelBg,11,'#ffffff25');
+      text(fleet[id].name,x+16,y+23,28,white,'left',true,left-32);
+      text(owned?'В ГАРАЖЕ':cost+' CR · Репутация '+rank,x+16,y+52,16,muted);
+      if(!owned)btn(x+left-177,y+50,163,38,selected?'Цель выбрана':'Сделать целью',()=>{p.target=id;save()},selected);
+    });
+    const target=careerCars.find(car=>car.id===p.target&&!p.owned.includes(car.id));
+    box(rightX,233,right,302,panelBg,11,'#ffffff25');
+    if(!target){text('Выбери цель в списке',rightX+16,280,22,white,'left',true,right-32);return}
+    const leftToEarn=Math.max(0,target.cost-p.credits), fraction=Math.min(p.credits/target.cost,1);
+    text(fleet[target.id].name,rightX+16,271,27,white,'left',true,right-32);
+    text(Math.min(p.credits,target.cost)+' / '+target.cost+' CR',rightX+16,320,20,orange);
+    box(rightX+16,347,right-32,7,'#ffffff20',3);
+    if(fraction)box(rightX+16,347,(right-32)*fraction,7,orange,3);
+    let runs=p.paidRuns&&leftToEarn?Math.ceil(leftToEarn/(p.earned/p.paidRuns)):0;
+    text(leftToEarn?'Осталось '+leftToEarn+' CR'+(runs?' · около '+runs+' заездов':''):'Нужная сумма накоплена',rightX+16,389,17,muted,'left',false,right-32);
+    btn(rightX+16,433,right-32,65,'Купить',()=>{
+      if(p.owned.includes(target.id))return;
+      if(p.rank<target.rank){careerMessage='Нужна репутация '+target.rank;return}
+      if(p.credits<target.cost){careerMessage='Не хватает кредитов';return}
+      p.credits-=target.cost;p.owned.push(target.id);p.car=target.id;delete p.target;careerMessage='Машина куплена';save();
+    },true);
+    text(careerMessage,x,600,19,orange);
+    return;
+  }
+  text(careerPage===2?'ТЕКУЩАЯ МАШИНА':'КОЛЛЕКЦИЯ',x,202,20,muted);
   careerCars.forEach(({id,cost,rank},i)=>{
     const y=229+i*104;
     const owned=p.owned.includes(id);
+    if(careerPage===2&&p.car!==id)return;
     box(x,y,left,88,panelBg,12,'#ffffff30');
     text(fleet[id].name,x+16,y+24,26,white,'left',true,left-30);
     text(p.car===id?'ВЫБРАНА':owned?'ВЫБРАТЬ':p.rank<rank?`РЕПУТАЦИЯ ${rank}`:`КУПИТЬ · ${cost} CR`,x+16,y+60,18,p.car===id?white:orange);
-    if(p.car!==id)tap(x,y,left,88,()=>{
+    if(p.car!==id&&owned)tap(x,y,left,88,()=>{
       if(!owned && p.rank<rank){careerMessage='Сначала пройди контракты';return}
       if(!owned && p.credits<cost){careerMessage='Не хватает кредитов';return}
       if(!owned){p.credits-=cost;p.owned.push(id)}

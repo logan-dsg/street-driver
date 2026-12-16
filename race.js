@@ -4,7 +4,7 @@ function resetCam(){resetDriveLook();camYaw=angle(player.s);camDistance=0;camFov
 function rendering(dt){
  animate68(dt);arrive66(dt);if(!visual67())clean67(player);
  const p=player,pose=road(p.s,p.x),speed=abs(p.v),menu=['road63','profile62','tune60','home','garage','catalog','modes','records','options','route','shop','paint','driver','effects','climate','career','lan'].includes(state);
- inStudio=['garage','shop','paint','catalog'].includes(state);
+ inStudio=['career','home','garage','shop','paint','catalog'].includes(state);
  const dusk=inStudio?.06:sun63(duo?.live?duo.clock:time);
  sampleWeather(p);
  let target,from,fov,a=angle(p.s);
@@ -15,8 +15,8 @@ function rendering(dt){
  from=add(pose,[-photoZoom*sin(theta),photoHeight,-photoZoom*cos(theta)]);
  target=add(pose,[0,.79,0]);fov=43
  }else if(menu&&!(state==='options'&&prev==='pause')){
- let theta=['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
- let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=inStudio?.162:.118;
+ let theta=state==='home'?orbit+.87+.17*sin(clock*.36):['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
+ let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=state==='home'?0:inStudio?.162:.118;
  let y=inStudio?1.93+garageLift:1.78+.19*sin(clock*.389),ar=innerWidth/innerHeight;
  let lift68=state==="garage"?ease(hinges68[3]):0;dist+=2.1*lift68;y+=.82*lift68;let focus=pose;
  if(cine66.active){

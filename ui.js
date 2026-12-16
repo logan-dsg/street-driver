@@ -63,7 +63,7 @@ hud.onpointerdown=e=>{
  stick={id:e.pointerId,cx,value:axis(x-cx)}
  }else if(h)touches.set(e.pointerId,h.id);
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
- else if(!desk64.modal&&!drag&&['garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
+ else if(!desk64.modal&&!drag&&['home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
 };
 function axis(d){return Math.sign(d)*clamp((abs(d)-(landscape()?5:10))/(landscape()?121:116),0,1)}
 hud.onpointermove=e=>{
@@ -159,7 +159,7 @@ function backTitle(title,x=60){
 function menuUI(){
  let x=max(51,W*.052),w=clamp(W*.284,337,438);
  let tint=gradient(0,0,W*.64,0,'#080d19fc','#0c1324d9','#12182a45','#09112000');
- box(0,0,W,H,tint);box(0,H-148,W,148,gradient(0,H-148,0,H,'#05091800','#070d1cee'));
+ if(state!=='home')box(0,0,W,H,tint);box(0,H-148,W,148,gradient(0,H-148,0,H,'#05091800','#070d1cee'));
  if(state==='profile62'){profileUI62(x);return}
  if(state==='home')home64(x);
  else if(state==='modes')modes64(x);
