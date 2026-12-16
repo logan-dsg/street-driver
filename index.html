@@ -1,4 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="./game.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#090e18">
 <meta http-equiv="Content-Security-Policy" content="connect-src https://*.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app wss://0.peerjs.com https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://street-driver-84f40.firebaseapp.com"><title>Street Driver 2.0</title><style>
 *{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}body{background:#10141e;overflow:hidden}canvas{position:absolute;width:100%;height:100%;top:0;left:0}
 @font-face{font-family:Race;src:url(fonts/BarlowCondensed_700Bold_Italic.ttf)}
@@ -25,3 +26,40 @@ window.addEventListener("error",function(e){
 </script><script>try{window.hadDriverSave=!!localStorage.getItem("sv1")}catch{}</script><script src="engine.js"></script><script src="track.js"></script><script src="probes.js"></script><script src="surface.js"></script><script src="fleet.js"></script><script src="dynamics.js"></script><script src="contact.js"></script><script src="drive.js"></script><script src="world.js"></script><script src="car.js"></script><script src="fx.js"></script><script src="audio.js"></script><script src="locale.js"></script><script src="ui.js"></script><script src="pad.js"></script><script src="post.js"></script><script src="expansion.js"></script><script src="scenery.js"></script><script src="roads.js"></script><script src="optics.js"></script><script src="extrasUI.js"></script><script src="duo.js"></script><script src="network.js"></script><script src="studio.js"></script><script src="camera.js"></script><script src="light.js"></script><script src="interior.js"></script><script src="weather.js"></script><script src="six.js"></script><script src="profile.js"></script><script src="highway.js"></script><script src="navigation.js"></script><script src="motion.js"></script><script src="alive.js"></script><script src="career.js"></script><script src="home2.js"></script><script src="progress.js"></script><script src="lounge.js"></script><script src="race.js"></script>
 
 <script type="module" src="./auth.js"></script>
+<style>
+#mobileStart{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 90%,#243452,#090e18 70%);z-index:80;color:white;text-align:center;font:16px Inter,sans-serif}
+#mobileStart:not([hidden]){display:grid;place-content:center;justify-items:center;gap:24px}
+#mobileStart strong{font:italic 36px Race,sans-serif}
+#mobileStart button{font:18px Inter,sans-serif;color:white;border:0;border-radius:12px;background:linear-gradient(125deg,#ff783d,#eb401c);padding:18px 36px}
+#mobileStart p{max-width:80vw;color:#c0cde1;line-height:1.5}
+</style>
+<div id="mobileStart" hidden><strong>STREET DRIVER</strong>
+<svg width="80" height="64" viewBox="0 0 80 64" fill="none" stroke="#ff713f" stroke-width="4" stroke-linecap="round"><rect x="6" y="23" width="68" height="36" rx="7"/><path d="M65 36v10M19 14Q36 -3 55 12l-1 -9m1 9-10 1"/></svg>
+<p>Для игры нужен горизонтальный экран</p><button>Начать игру</button></div>
+<script>
+(()=>{
+ const root=document.documentElement, panel=document.getElementById('mobileStart');
+ if(!document.querySelector('#hud')||!navigator.maxTouchPoints||!matchMedia('(any-pointer: coarse)').matches)return;
+ const full=()=>document.fullscreenElement||document.webkitFullscreenElement||matchMedia('(display-mode: fullscreen)').matches;
+ const update=()=>{panel.hidden=innerWidth>=innerHeight||!document.querySelector('#hud')};
+ addEventListener('resize',update);update();
+ let pending=false;
+ async function launch(){
+  if(pending)return;
+  pending=true;
+  try{
+   if(!full())await (root.requestFullscreen||root.webkitRequestFullscreen)?.call(root);
+  }catch{}
+  try{await screen.orientation?.lock?.('landscape')}catch{}
+  pending=false;
+  panel.querySelector('p').textContent='Поверни телефон горизонтально. Если экран не поворачивается, включи автоповорот.';
+  panel.querySelector('button').textContent='Повторить';
+  update();
+ }
+ panel.querySelector('button').onclick=launch;
+ document.addEventListener('click',e=>{
+  if(e.target.id==='hud'&&!full())launch();
+ },true);
+ if(full())launch();
+})();
+</script>
