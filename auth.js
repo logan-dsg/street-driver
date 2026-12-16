@@ -24,7 +24,10 @@ dialog.innerHTML = `
     <p><button type="button" id="reset">Сбросить пароль</button></p>
   </form>
   <button id="google" type="button">Войти через Google</button>
-  <section id="sync20" hidden><p>Прогресс в этом браузере · перенос вручную</p><button id="push20" type="button">Сохранить в облако</button><button id="pull20" type="button">Загрузить из облака</button></section>
+  <section id="sync20" hidden><p>Прогресс в этом браузере · перенос вручную</p><button id="push20" type="button">Сохранить в облако</button><button id="pull20" type="button">Загрузить из облака</button><hr style="margin:12px 0"><button type="button" id="top20">Топ-10 · дистанция</button>
+  <button type="button" id="share20">Опубликовать рекорд</button>
+  <button type="button" id="unshare20">Убрать из рейтинга</button>
+  <div id="board20" style="line-height:1.6;white-space:pre-line;touch-action:pan-y"></div></section>
   <button id="logout" type="button" hidden>Выйти</button>
   <p id="account-status" role="status" aria-live="polite"></p>
 `;
@@ -69,6 +72,8 @@ async function run(action) {
 onAuthStateChanged(auth, user => {
   form.hidden = google.hidden = Boolean(user);
   logout.hidden = !user;
+  dialog.querySelector('#board20').textContent='';
+  dialog.querySelector('#share20').hidden=!user?.emailVerified;
   dialog.querySelector('#sync20').hidden = !user;
   entry.textContent = user ? 'Мой аккаунт' : 'Аккаунт';
   status.textContent = user ? user.email + (user.emailVerified ? '' : ' · Почта не подтверждена') : '';
@@ -146,3 +151,35 @@ async function sync20(pull){
 }
 dialog.querySelector('#push20').onclick=()=>run(()=>sync20(false));
 dialog.querySelector('#pull20').onclick=()=>run(()=>sync20(true));
+
+async function leaderboard20(action){
+ const user=auth.currentUser;
+ if(!user)return 'Войдите, чтобы открыть рейтинг.';
+ const board=dialog.querySelector('#board20');
+ const {sdk,db}=await database20();
+ if(auth.currentUser?.uid!==user.uid||!dialog.open)return '';
+ const row=sdk.ref(db,'scores/'+user.uid);
+ if(action==='share'){
+   const meters=Math.floor((progress.best[0]?.km||0)*1000);
+   if(!user.emailVerified)return 'Сначала подтвердите адрес почты.';
+   if(meters<100)return 'Завершите заезд от 100 м.';
+   if(!confirm('Добавить '+cfg.nick62+' · '+(meters/1000).toFixed(2)+' км в рейтинг? Вошедшие игроки смогут увидеть ник, результат и ID аккаунта в топ-10.'))return 'Публикация отменена.';
+   await sdk.set(row,{name:cfg.nick62,meters});
+ }else if(action==='remove'){
+   if(!confirm('Убрать запись из общего рейтинга? Личный рекорд сохранится.'))return 'Отменено.';
+   await sdk.remove(row);
+ }
+ const query=sdk.query(sdk.ref(db,'scores'),sdk.orderByChild('meters'),sdk.limitToLast(10));
+ const snap=await sdk.get(query),rows=[];
+ if(auth.currentUser?.uid!==user.uid)return '';
+ snap.forEach(item=>{
+   const v=item.val();
+   rows.unshift((item.key===user.uid?'★ ':'')+(legal62(v.name)?v.name:'Driver')+'   ·   '+(v.meters/1000).toFixed(2)+' км');
+ });
+ board.textContent=rows.length?'ТОП-10   /   ДИСТАНЦИЯ\n'+rows.map((line,i)=>(i+1)+'.  '+line).join('\n'):'В рейтинге пока нет результатов.';
+ board.scrollIntoView({block:'nearest'});
+ return action==='share'?'Результат отправлен.':action==='remove'?'Запись удалена.':'Результаты игроков без проверки заездов.';
+}
+for(const [id,action] of [['top20','view'],['share20','share'],['unshare20','remove']]){
+ dialog.querySelector('#'+id).onclick=()=>run(()=>leaderboard20(action));
+}
