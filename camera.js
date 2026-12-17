@@ -98,3 +98,34 @@ function localLook(from,target){
  const pitch=clamp(atan2(dir[1],hypot(dir[0],dir[2]))+lift*.25,-1.23,1.23);
  return add(from,[sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch)])
 }
+
+// Keep the horizon independent of the body's crash rotation.
+let lastView=null;
+function viewMount(p){
+ if(!p.tumbling)return {origin:road(p.s,p.x,p.bounce),frame:frameFor(p)};
+ return {origin:road(p.s,p.x,.65*p.lift),
+  frame:rot(angle(p.s)+p.yaw+p.slip+clamp(p.twist,-.2,.2),slope(p.s)*cos(p.yaw))};
+}
+function steadyView(p,from,target,fov,dt){
+ const prev=lastView;
+ const active=p.tumbling||p.impactTime>0||p.hit>0;
+ const same=prev&&prev.p===p&&prev.mode===cfg.cam&&prev.rear===backLook;
+ const hold=active?.48:same?max(0,prev.hold-dt):0;
+ let dir=unit(sub(target,from));
+ if(same&&hold>0&&dt>0){
+  const blend=ease(hold/.48);
+  const k=1-blend*exp(-dt*13);
+  const a=angle(p.s)+p.yaw;
+  const advance=clamp((p.s-prev.s)*cos(p.yaw)+(p.x-prev.x)*sin(p.yaw),-abs(p.v*dt),abs(p.v*dt));
+  from=add(mul(from,k),mul(add(prev.from,[advance*sin(a),0,advance*cos(a)]),1-k));
+  const rate=1-blend*exp(-dt*10);
+  const yaw=atan2(prev.dir[0],prev.dir[2]);
+  const diff=delta(atan2(dir[0],dir[2])-yaw);
+  const next=yaw+clamp(diff*rate,-dt*3.2,dt*3.2);
+  const pitch=Math.asin(clamp(mix(prev.dir[1],dir[1],rate),-.99,.99));
+  dir=[sin(next)*cos(pitch),sin(pitch),cos(next)*cos(pitch)];
+  target=add(from,dir);fov=mix(prev.fov,fov,rate)
+ }
+ lastView={p,mode:cfg.cam,rear:backLook,from,dir,fov,hold,s:p.s,x:p.x};
+ return [from,target,fov]
+}

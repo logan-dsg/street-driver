@@ -63,8 +63,8 @@ function rearMirror(dusk){
  if(state!=='play'||cfg.cam!==3||!cfg.rearMirror||backLook)return;
  if(perfManager.level>=5&&mirrorW&&perfManager.frame%2)return;
  let oldEye=eye,oldCam=cam,oldLens=lens;
- let p=player,forward=frameFor(p,true).slice(6,9);
- eye=local(p,0,spec().height*.84,-2.39*spec().size);
+ let p=player,mount=viewMount(p),forward=mount.frame.slice(6,9);
+ eye=add(mount.origin,trans(mount.frame,[0,spec().height*.84,-2.39*spec().size]));
  let z=unit(add(mul(forward,-1),[0,-.056,0])),x=unit(cross(up,z));
  cam=[...mul(x,-1),...cross(z,x),...z];
  let w=min(perfManager.level>=5?288:480,view.width),h=min(view.height,Math.round(w*.28));

@@ -374,7 +374,7 @@ function driverInterior(dusk){
  }
  refreshDials(p,c);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.p);
- let frame=frameFor(p),head=[];
+ let frame=viewMount(p).frame,head=[];
  for(let i=0;i<9;i+=3)for(let j=0;j<9;j+=3)head.push(dot(cam.slice(i,i+3),frame.slice(j,j+3)));
  gl.uniformMatrix3fv(u.head,false,head);gl.uniform2fv(u.lens,lens);
  gl.uniform3fv(u.seat,[0,cfg.seatY*.018,cfg.seatZ*.025]);

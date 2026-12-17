@@ -192,18 +192,31 @@ function collisionSummary58(x){
 function followPlayer(car,speed,lead,along,across,dt){
  const gap=along-2.39*(vehicle(car).size+spec().size);
  if(along<=0||abs(across)>2.35||lead< -1.5||car.recover58>0||player.lift>1.5){
-  car.followBrake=0;return speed
+  car.followBrake=car.followTimer=0;car.followSpeed=null;return speed
  }
- const front=max(0,lead),closing=speed-front,room=max(0,gap-2.6);
- const safe=sqrt(front*front+2*5*room+16)-4;
- const desired=min(safe,max(0,front+(room-speed*1.12)*.48));
- if(car.followBrake>0&&car.followSpeed!=null)speed=min(speed,car.followSpeed+dt*max(0,desired-car.followSpeed));
- const demand=clamp((speed-desired)*1.7,0,9);
- let decel=damp(car.followBrake||0,demand,6,dt);
- if(closing>0)decel=max(decel,min(13,closing*closing/(2*max(.15,room))));
- car.followBrake=decel;
- const next=front<.01&&speed<.18&&room<.55?0:min(speed,max(0,speed-decel*dt),front+max(0,gap-1.4)/dt);
- if(decel>.4||next<speed-.01||gap<4&&speed<1)car.brake=true;
+ // Stable driver differences, without frame-by-frame random braking.
+ const style=car.followStyle??=(.5+.5*sin(17.7*(car.serial62??car.model??0)+1.2));
+ const front=max(0,lead),buffer=2.1+style*1.55,room=max(.1,gap-buffer);
+ const v=car.followSpeed==null?speed:min(speed,car.followSpeed);
+ const closing=max(0,v-front),reaction=.24+.34*style;
+ const needed=closing*closing/(2*room);
+ const headway=v*(1.12+.52*style);
+ const start=headway+closing*reaction+closing*closing/(6.8+style*1.6);
+ if(room>start+2&&needed<1.8){
+  car.followTimer=0;car.followSpeed=null;car.followBrake=0;return speed
+ }
+ car.followTimer=(car.followTimer||0)+dt;
+ const urgent=needed>5.4||closing>3&&room/closing<.68;
+ const demand=urgent?min(11,max(needed*1.12,6)):
+  car.followTimer<reaction&&needed<3.6?0:
+  clamp(needed*1.06+max(0,headway-room)*.09+(v-front)*.025,0,5.4);
+ const jerk=urgent?42:needed>3.6?11:4.2+style*2;
+ const previous=car.followBrake||0;
+ const brake=car.followBrake=previous+clamp(demand-previous,-6*dt,jerk*dt);
+ const allowed=front+max(0,room-.1)*.55;
+ const next=front<.01&&v<.029&&room<.55?0:
+  max(0,min(speed,v+dt*clamp(allowed-v,0,closing>.01?0:2.5))-brake*dt);
+ if(brake>.35||gap<4&&next<1)car.brake=true;
  car.followSpeed=next;return next
 }
 
@@ -237,7 +250,7 @@ function stepImpact(p,c,dt){
   if(abs(p.bank-rest)<.08&&abs(p.bankSpeed)<.4&&abs(p.nod)<.035&&abs(p.nodSpeed)<.25&&p.riseSpeed===0){
    p.bank=cos(rest)<0?PI:0;p.nod=p.lift=p.nodSpeed=p.bankSpeed=0;
    if(cos(rest)<0){p.v=p.sway=0;p.roofTime+=dt;if(p.roofTime<1.4)return}
-   p.tumbling=false;p.bank=p.roofTime=0;p.slip=p.twist=p.spinRate=0;resetCam()
+   p.tumbling=false;p.bank=p.roofTime=0;p.slip=p.twist=p.spinRate=0
   }
  }
 }

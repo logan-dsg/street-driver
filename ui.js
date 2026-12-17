@@ -81,7 +81,7 @@ hud.onpointermove=e=>{
   browser20.pan.offset=x-browser20.pan.sx;return
  }
  if(drag&&drag.id===e.pointerId){
- const driver=state==='play'&&cfg.cam===3;
+ const driver=state==='play'&&cfg.cam>=2;
  const dx=x-drag.x,dy=y-drag.y;
  if(driver){
   const sign=cfg.dragCabin?-1:1;
