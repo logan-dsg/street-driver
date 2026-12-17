@@ -19,20 +19,36 @@ function drivingMap(x){
  let p=player;
  if(layout===1)box(x,33,218,175,gradient(x,33,x,208,'#060f1d24','#060f1d99'),8);else box(x,33,218,175,panelBg,15);
  if(layout===1){
- if(variable80()){
- for(let y=45;y<195;y+=5){
- let g=section80(distanceBase+p.s+(151-y)/.8),b=section80(distanceBase+p.s+(146-y)/.8);
- for(let d of [-1,1])line(x+109+d*g.w*5,y,x+109+d*b.w*5,y+5,'#ffbe69',2);
- for(let j=-3;j<=3;j++)if(abs(g.mid+j*4)<g.w-.6)line(x+109+(g.mid+j*4)*5,y,x+109+(b.mid+j*4)*5,y+5,'#ffffff40',1)
+ const scale=.84/(1+min(1.3,abs(p.v)/55)),origin=p.s+distanceBase;
+ const yaw=landscape()?yaw63(origin):0,bx=landscape()?bend63(origin):0;
+ function center(d){
+  if(!landscape())return x+109;
+  const curve=(bend63(origin+d)-bx)*cos(yaw)-(z70(origin+d)-z70(origin))*sin(yaw);
+  return x+109+60*Math.tanh(curve/45)
  }
- }else for(let i=0;i<=laneCount63();i++)line(x+25+168*i/laneCount63(),45,x+25+168*i/laneCount63(),195,i===0||i===laneCount63()?'#b5c2d0':'#ffffff38',2);
- for(const group of [traffic,netCars()])for(let a of group){
- let y=151-(a.s-p.s)*.8;
- if(y>49&&y<189)box(x+104+a.x*(variable80()?5:84/half63()),y-7,10,14,a.cop?'#467bff':a.sign===-1?'#ff683f':'#7adcea',2)
+ ui.save();ui.beginPath();ui.rect(x,34,218,173);ui.clip();
+ let last,prevWidth;
+ const step=perfManager.level>=3?8:4;
+ for(let y=207;y>=35;y-=step){
+  const d=(151-y)/scale,c=center(d),w=half63(p.s+d)*2.65;
+  if(last!=null){
+   line(last,y+step,c,y,'#273440',w+prevWidth);
+   for(let side of [-1,1])line(last+side*prevWidth,y+step,c+side*w,y,'#f8bb69',1.8);
+   line(last,y+step,c,y,'#5ce0fa',2)
+  }
+  last=c;prevWidth=w
  }
- if(landscape()){let b=near81(distanceBase+p.s);if(b&&b.s-p.s<122){let u=x+109+b.x*(variable80()?5:84/half63()),v=151-(b.s-p.s)*.8;circ(u,v,8,b.gold?"#ffb62b":"#0cecff",white,2);line(u-4,v,u+4,v,ink,2);line(u,v-4,u,v+4,ink,2)}}
- circ(x+109+p.x*(variable80()?5:84/half63()),151,7,orange,white);
- 
+ for(const group of [traffic,netCars()])for(const a of group){
+  const d=a.s-p.s,y=151-d*scale;
+  if(y>35&&y<207)circ(center(d)+2.65*a.x,y,group===traffic?4:7,group===traffic?(a.sign===-1?'#ff8055':'#c4d5df'):'#43e6ad')
+ }
+ if(landscape()){
+  const b=near81(origin);
+  if(b)circ(center(b.s-p.s)+2.65*b.x,151-(b.s-p.s)*scale,5,b.gold?'#ffba45':ice25,white)
+ }
+ ui.translate(x+109+2.65*p.x,151);ui.rotate(p.yaw);
+ line(-6,6,0,-8,orange,4);line(0,-8,6,6,orange,4);ui.restore();
+
  }else{
  let cx=x+109,cy=117;
  for(let i=-5;i<=5;i++){

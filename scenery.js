@@ -9,6 +9,7 @@ function routeIndex82(m){
  return n-(m<h.first?0:1+floor((m-h.first)/h.period))
 }
 function zoneAt(m){
+ if(isJourney())return [0,1,1,1,0][stageAt(m)];
  if(varzob82(m))return 1;
  return cfg.tour60?types60[city60(m)]:wrap(cfg.land+routeIndex82(m),5)
 }
@@ -26,7 +27,7 @@ function climateMix(){
  if(!landscape())return [0,0,0,0];
  return zoneMix(player.s+distanceBase).slice(1)
 }
-function zoneLabel(i){if(varzob82(player.s+distanceBase))return 'Варзоб';if(trip80&&i===0)return 'Душанбе';if(cfg.tour60)return places60[city60(player.s+distanceBase)];let a=zones[i];return words[a]?.[cfg.lang]||a}
+function zoneLabel(i){if(isJourney())return journeyPlaces[stageAt(player.s+distanceBase)];if(varzob82(player.s+distanceBase))return 'Варзоб';if(trip80&&i===0)return 'Душанбе';if(cfg.tour60)return places60[city60(player.s+distanceBase)];let a=zones[i];return words[a]?.[cfg.lang]||a}
 function routeControls(x){
  let pos=x+636,w=min(550,W-pos-38);
  box(pos,124,w,450,'#091221ed',16,'#ffffff32');
@@ -44,7 +45,7 @@ function routeControls(x){
  }
 }
 function scenicPiece(k){
- let key=[!!trip80,variable80()?routeSeed80:0,cfg.tour60,cfg.city60,cfg.land,cfg.span,k,cfg.lanes63,cfg.bend63,cfg.hill63,cfg.events63,cfg.flow].join('/');
+ let key=[isJourney(),!!trip80,variable80()?routeSeed80:0,cfg.tour60,cfg.city60,cfg.land,cfg.span,k,cfg.lanes63,cfg.bend63,cfg.hill63,cfg.events63,cfg.flow].join('/');
  if(landCache.has(key))return landCache.get(key);
  const prior=seed;
  seed=(Math.imul(k+123,14731)^593017)>>>0;
@@ -88,7 +89,7 @@ function palm56(m,x,z,h){
   let shade=[0x6caa39,0x418442,0x23623a][l];
   for(let b=0;b<4;b++){
    let t=b*.25,u=t+.25;
-   m.q(pt(t,-.119*sin(t*PI)),pt(t,.119*sin(t*PI)),pt(u,.119*sin(u*PI)),pt(u,-.119*sin(u*PI)),shade,22)
+   m.q(pt(t,-.119*sin(t*PI)),pt(t,.119*sin(t*PI)),pt(u,.119*sin(u*PI)),pt(u,-.119*sin(u*PI)),shade,29)
   }
  }
 }

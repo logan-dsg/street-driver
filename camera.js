@@ -7,7 +7,7 @@ const roadReturn={active:false},studioReturn={active:false};
 let rearPhase=0,rearYaw=0,rearLift=0,rearSide=1;
 function animateRear(dt){
  if(backLook&&rearPhase===0)rearSide=lookYaw<0?-1:1;
- rearPhase=clamp(rearPhase+(backLook?1:-1)*min(.05,max(0,dt))/.36,0,1);
+ rearPhase=clamp(rearPhase+(backLook?1:-1)*min(.05,max(0,dt))/(backLook?.235:.28),0,1);
  const blend=rearPhase*rearPhase*(3-2*rearPhase);
  rearYaw=mix(lookYaw,rearSide*PI,blend);
  rearLift=lookLift*(1-blend)

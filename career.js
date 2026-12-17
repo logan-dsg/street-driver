@@ -45,6 +45,7 @@ function startContract(index) {
 
 function restartCareerRace() {
   if (contractRun) startContract(contractRun.index);
+  else if(isJourney()&&!duo)start(4,null,true);
   else if (mode===10) joinNet();
   else start();
 }

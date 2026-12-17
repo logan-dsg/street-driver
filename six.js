@@ -22,7 +22,10 @@ function requestYield(){
   if(!lead||b.s<lead.s)lead=b
  }
  if(!lead||lead.recover58>0||lead.goal!==lead.lane||lead.yieldUntil>time)return;
- if(!lead.request||lead.request<time)lead.check=time+.25+.08*((lead.serial62||0)%4);
+ if(!lead.request||lead.request<time){
+  const delay=lead.drivingStyle==='novice'?1.32:lead.drivingStyle==='aggressive'?.86:lead.drivingStyle==='racer'?.18:.25;
+  lead.check=time+delay+.08*((lead.serial62||0)%4)
+ }
  lead.request=time+4
 }
 function clear60(a,l,p){
@@ -198,16 +201,29 @@ function milestone60(p,u,dt){
  if(ok&&!st[id]){st[id]=true;cfg.cash+=500;say(label+'   +500 CR',1.7);save()}
  }
 }
+function classicDial(x,y,p){
+ circ(x,y,86,'#101721ed','#95a6b7',2);
+ const top=max(180,Math.ceil(spec().limit*3.6/40)*40);
+ for(let i=0;i<=40;i++){
+  const a=2.36+i*4.7/40,u=cos(a),v=sin(a);
+  line(x+u*(i%5?73:67),y+v*(i%5?73:67),x+u*79,y+v*79,i>34?'#ff5746':white,i%5?1:3);
+  if(!(i%5))text(Math.round(i*top/40),x+54*u,y+54*v,12,white,'center')
+ }
+ const a=2.36+4.7*min(1,abs(p.v)*3.6/top);
+ line(x,y,x+cos(a)*66,y+sin(a)*66,orange,3);circ(x,y,6,white);
+ text((p.gear||'R')+'   '+Math.round(abs(p.v)*3.6),x,y+33,18,white,'center');
+ bar20(x-36,y+58,72,p.dialNos,ice25)
+}
 function altGauge60(x,y,p){
  let r=74;
  circ(x,y+8,r+9,panelBg,'#b4e5ff55',2);
  for(let i=0;i<38;i++){
- let a=2.34+i*.127,c=cos(a),s=sin(a);
+ let a=PI+i*PI/37,c=cos(a),s=sin(a);
  line(x+c*(r-9),y+8+s*(r-9),x+c*r,y+8+s*r,i>p.rpm/spec().redline*37?'#ffffff42':i>31?orange:'#76eaff',4)
  }
  text(String(Math.round(abs(p.v)*3.6)),x,y+1,50,white,'center',true);
  text('км/ч    '+(p.gear||'R'),x,y+34,14,white,'center');
- box(x-43,y+57,86,6,'#ffffff30',3);box(x-43,y+57,86*p.nos,6,'#5de4ff',3)
+ box(x-43,y+57,86,6,'#ffffff30',3);box(x-43,y+57,86*p.dialNos,6,'#5de4ff',3)
 }
 let jet60,rail60;
 function transport60(){
@@ -246,6 +262,9 @@ function brake60(a,p,dt){
    if(b.impactTime>0&&gap<48)a.slowdown=max(a.slowdown,7);
    if(b!==p&&gap<40&&a.v>b.v+2&&a.goal===a.lane&&!a.request&&a.s>p.s+32)a.moveAt=min(time,a.moveAt);
    let closing=a.v-b.v;
+   if(closing>5&&gap>4&&gap<16&&a.drivingStyle==='aggressive'&&abs(a.s-p.s)<34&&time>(p.trafficHorn||0)){
+    p.trafficHorn=time+7;tone(355,.24,.13,'triangle',350);tone(447,.23,.09,'triangle',449)
+   }
    const safe=3+a.v*(a.utility63?1.25:.72+.59*(a.followStyle??.5));
    if(gap<safe&&closing>-.4)a.slowdown=max(a.slowdown,min(5,(safe-gap)*.32));
    if(closing>.3&&gap<safe+closing*1.42)

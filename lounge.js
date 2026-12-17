@@ -235,16 +235,16 @@ function reports20(x){
  progress.history.slice(0,3).forEach((s,i)=>text(s,x,552+i*35,18,mint20,'left',false,w-10));
  tile20(a,123,w,76,progress.claimed===day20()?'Бонус получен · '+progress.streak+'/7':'Забрать бонус дня',claimDay,true);
  for(let i=0;i<7;i++)bar20(a+i*w/7,212,w/7-7,i<progress.streak?1:0);
- [[progress.daily,'km',10,700,'Сегодня · 10 км'],[progress.daily,'passes',30,900,'Сегодня · 30 обгонов'],[progress.week,'drift',60,3000,'Неделя · 60 с дрифта'],[progress.week,'km',150,5000,'Неделя · 150 км']].forEach(([period,key,target,reward,title],i)=>{
-   const y=251+i*105;
-   text(title,a,y+16,20,white);
-   text(period.done[key]?'Получено':'+'+reward+' CR',a+w,y+16,18,mint20,'right');
-   bar20(a,y+45,w,period[key]/target);
-   text(floor(period[key])+' / '+target,a,y+71,16,metal20);
-   if(period[key]>=target&&!period.done[key]){
-     text('Забрать',a+w,y+71,18,orange,'right');
-     tap(a,y,w,95,()=>{if(period.done[key])return;period.done[key]=true;cfg.cash+=reward;save()});
-   }
+ [[progress.daily,'km',10,700,'Сегодня · 10 км'],[progress.daily,'passes',30,1500,'Сегодня · 30 обгонов'],[progress.daily,'clean',20,2000,'Без аварий · 20 км'],[progress.daily,'night',10,1000,'Ночью · 10 км'],[progress.daily,'slide',500,2500,'Дрифт · 500 м'],[progress.daily,'cruise',60,1800,'120 км/ч · 60 с'],[progress.week,'drift',60,3000,'Неделя · 60 с дрифта'],[progress.week,'km',150,5000,'Неделя · 150 км']].forEach(([period,key,target,reward,title],i)=>{
+   const y=231+i*55,n=period[key]||0;
+   text(title,a,y+14,17,white,'left',false,w*.61);
+   text(period.done[key]?'Получено':n>=target?'Забрать +'+reward:'+'+reward+' CR',a+w,y+14,16,mint20,'right',false,w*.37);
+   bar20(a,y+37,w-106,min(1,n/target));text(floor(n)+' / '+target,a+w,y+39,14,metal20,'right');
+   if(n>=target&&!period.done[key])tap(a,y,w,54,()=>{
+    if(period.done[key])return;
+    period.done[key]=true;cfg.cash+=reward;
+    if(!save()){delete period.done[key];cfg.cash-=reward}
+   })
  });
 }
 function fit30(value,x,y,maxWidth,size,color=white,align='center',race=false){
@@ -279,7 +279,7 @@ function results20(){
  const info=[ride.bonus?'Чистый заезд  +'+ride.bonus+' CR':'',up?'Уровень '+level20()+'  +'+level20()*100+' CR':rank20(),ride.record?'Рекорд скорости  +150 CR':''].filter(Boolean);
  info.forEach((s,i)=>fit30(s,a+b*(i+.5)/info.length,344,b/info.length-12,20,mint20));
  if(up)bar20(a,370,b,min(1,(performance.now()-(ride.showAt??=performance.now()))/800),mint20);
- const tasks=Number(progress.daily.km>=10)+Number(progress.daily.passes>=30)+Number(progress.week.km>=150)+Number(progress.week.drift>=60);
+ const tasks=Number(progress.daily.cruise>=60)+Number(progress.daily.clean>=20)+Number(progress.daily.night>=10)+Number(progress.daily.slide>=500)+Number(progress.daily.km>=10)+Number(progress.daily.passes>=30)+Number(progress.week.km>=150)+Number(progress.week.drift>=60);
  const car=price20(garage.target);
  if(car&&onSale(car.id)&&!garage.owned.includes(car.id))goal20(a+8,409,b-16);
  else{
@@ -289,8 +289,8 @@ function results20(){
   fit30('Коллекция   '+garage.owned.length+' из '+collectionSize(),a+8,458,b-16,17,metal20,'left');
  }
  fit30('Задания за день и неделю',a+8,511,b-230,19,metal20,'left');
- for(let j=0;j<4;j++)box(a+b-185+j*32,508,26,7,j<tasks?mint20:'#ffffff30',3);
- fit30(tasks+'/4',a+b-8,511,54,19,white,'right');
+ for(let j=0;j<8;j++)box(a+b-204+j*19,508,15,7,j<tasks?mint20:'#ffffff30',3);
+ fit30(tasks+'/8',a+b-8,511,54,19,white,'right');
  const actions=[['Повторить',restartCareerRace],['Гараж',openCareerGarage],['Тюнинг',()=>{home();openPage20(2)}],['Главная',home]];
  const step=(b+12)/4;
  actions.forEach(([s,fn],i)=>tile20(a+i*step,553,step-12,89,s,fn,i===0));

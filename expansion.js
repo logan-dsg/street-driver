@@ -22,6 +22,7 @@ function beginExtra(){
  layout=mode===9?2:mode>=4?1:0;
  distanceBase=passes=peak=hits=prize=escapeTime=journey=wear=manualShift=0;winner=true;traffic=[];lookYaw=0;backLook=false;
  if(mode===4||mode===9)count=0;
+ if(isJourney()&&!duo){routeSeed80=734;distanceBase=checkpoint()*stageLength}
  if(layout===1)player.x=mode===10?(net.id<net.peer?-2.5:2.5):mode===5||mode===6?-2.5:pitch63()/2;
  if([4,7,8].includes(mode)){
  if(mode===4&&laneCount63()===3)player.x=0;
@@ -212,7 +213,7 @@ function endReplay(){
 function laneChange(a,p,dt){
  if(a.goal!==a.lane){
 
-  let duration=a.fast?2.12:a.utility63?3.1:a.temper90===2?1.86:2.5;
+  let duration=a.fast?2.12:a.drivingStyle==='racer'?1.62:a.utility63?3.1:a.temper90===2?1.86:2.5;
   let t=clamp((time-a.moveAt-(a.fast?.31:.94))/duration,0,1);
   if(a.sign===1&&!t&&!clear60(a,a.goal,p)){a.goal=a.lane;a.fast=false;a.blink=0;a.request=time+1;a.check=time+.2;return}
   let travel=(a.goal-a.lane)*pitch63();
@@ -222,7 +223,12 @@ function laneChange(a,p,dt){
   return
  }
  if(time<a.moveAt||abs(a.s-p.s)>135)return;
- a.moveAt=time+2.8;
+ a.moveAt=time+(a.drivingStyle==='aggressive'?1.55:2.8);
+ if(a.drivingStyle==='slow'&&a.sign===1){
+  const next=a.lane+1;
+  if(next<laneCount63()&&clear60(a,next,p)){a.goal=next;a.blink=1;a.moveAt=time}
+  return
+ }
  let dir=a.slowdown>0?-1:sin(a.s*.29+time)>0?1:-1;
  for(let d of [dir,-dir]){
   let lane=a.lane+d,x=laneX63(lane);
@@ -233,7 +239,7 @@ function laneChange(a,p,dt){
  }
 }
 
-function restore80(){if(trip80)Object.assign(cfg,trip80);trip80=null}
+function restore80(){if(trip80)Object.assign(cfg,trip80);trip80=null;delete cfg.journeyMode}
 function exitCity80(p){
  trip80={land:cfg.land,tour60:cfg.tour60};
  Object.assign(cfg,{land:0,tour60:false});
@@ -319,6 +325,7 @@ function personality90(a,i){
  a.drivingStyle=['calm','novice','aggressive','cautious','taxi','racer'][role];
  a.followStyle=[.55,.71,.14,.93,.42,.09][role];
  a.pace=[.96,.88,1.12,.83,1.04,1.21][role];
+ if(role===0&&i%8===4){a.drivingStyle='slow';a.pace=.72;a.followStyle=.78}
  a.cruise58=a.v
 }
 function traffic90(a,p,dt){
@@ -329,6 +336,7 @@ function traffic90(a,p,dt){
  let density=1+.145*sin(m*.0045+1)+.055*sin(m*.011);
  let style=a.pace||1;
  if(a.drivingStyle==='novice')style+=.05*sin(time*.73+a.serial62);
+ style*=1-.16*wx.rain-.23*wx.snow;
  if(cfg.smartCars){
   const jam=clamp((cos(m*.0028-time*.018)-.84)/.16,0,1);
   density*=1-.49*jam;

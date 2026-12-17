@@ -100,7 +100,10 @@ function highwayTile(j,k=null,type=0){
    m.box(0,15.87,45+d*5.57,125,.08,.06,0xffb866,6)
   }
  }
- if(k!==null)highwayMesh63(m,k);return m.bake()
+ if(k!==null){
+  roadside(m,k,type,tokyo);
+  highwayMesh63(m,k)
+ }return m.bake()
 }
 function districtTile(j){
  let m=new Mesh();

@@ -6,7 +6,7 @@ void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,
 in vec2 uv;uniform sampler2D scene,halos;uniform vec2 tone62;uniform float shimmer60;uniform vec2 rainLens;uniform float intensity;uniform float velocity;uniform float flare;out vec4 frag;
 void main(){
  vec2 delta=uv-.5;vec2 d=delta*vec2(1.45,.89);
- float weight=smoothstep(.28,.76,length(d));
+ float weight=smoothstep(.32,.79,length(d));
  vec2 streak=delta*(max(0.,velocity)*.022+flare*.012)*weight;
  vec2 stepUV=3.8/vec2(textureSize(scene,0));
  vec2 warp=vec2(.0026*sin(345.*uv.y+rainLens.y*7.)*shimmer60*exp(-abs(uv.y-.56)*21.),0.);
@@ -71,6 +71,6 @@ function finishFrame(v,boost){
  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);if(cfg.halo)bloomPass();
  gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,9);gl.uniform1f(grade.u.intensity,cfg.halo*(inStudio?.17:inTokyo32()?.52:.34));
  gl.uniform2f(grade.u.tone62,cfg.grade62,.7+cfg.exp62*.15);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
- gl.uniform1i(grade.u.scene,5);gl.uniform1f(grade.u.velocity,state==='photo'&&focus80?-1:cfg.speed63&&v>0?clamp((v-40)/35+.21*(player.flow90||0),.18*(player.flow90||0),1):0);gl.uniform1f(grade.u.flare,boost?1:0);
+ gl.uniform1i(grade.u.scene,5);gl.uniform1f(grade.u.velocity,state==='photo'&&focus80?-1:cfg.speed63&&v>0?clamp((v-29)/45+.21*(player.flow90||0),.18*(player.flow90||0),1):0);gl.uniform1f(grade.u.flare,boost?1:0);
  gl.drawArrays(gl.TRIANGLES,0,3)
 }

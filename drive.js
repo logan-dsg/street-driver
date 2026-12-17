@@ -3,7 +3,7 @@ const modes=['Свободная езда','На время','Гонка','Др�
 const palette=[0xff5520,0xbcd2e1,0x149add,0x79deac,0xed184b,0x3a3554,0xffb919,0x0b0b0c];
 const names=['Лава','Титан','Лазурь','Мята','Кармин','Графит','Янтарь','Жемчуг'];
 let trip80=null;
-let cfg={touchMode:0,touchGain:1,touchPlacement:0,high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:true,eco:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:false,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
+let cfg={opacityMap:{},touchMode:0,touchGain:1,touchPlacement:0,high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:true,eco:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:false,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
 let trial=null,disk22=null;
 function warning22(message){
  window.saveBlocked22=true;
@@ -22,7 +22,7 @@ try{
  if((data.schema||0)>4 || (data.cash!=null&&(!Number.isSafeInteger(data.cash)||data.cash<0)))throw Error();
  if(data.progress20&&(!data.career94?.owned?.includes(data.career94.car)||!Array.isArray(data.progress20.history)||!data.progress20.stats||!data.career94.parts))throw Error();
  if(disk22&&data.schema!==4)localStorage.setItem('sv1.before4',disk22);
- Object.assign(cfg,data,{schema:4});
+ Object.assign(cfg,data,{schema:4});if(!cfg.opacityMap||typeof cfg.opacityMap!=="object")cfg.opacityMap={};
 }catch{warning22('Не удалось прочитать прогресс. Запись остановлена')}
 window.addEventListener('storage',e=>{
  if((e.key==='sv1'||e.key===null)&&localStorage.getItem('sv1')!==disk22)
@@ -58,7 +58,7 @@ function save(){
  if(window.saveBlocked22)return;
  try{
   if(localStorage.getItem('sv1')!==disk22)return warning22('Прогресс изменён в другой вкладке');
-  const raw=JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...duo.saved}:trip80?{...cfg,...trip80}:cfg);
+  const raw=JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...(trip80||{}),...duo.saved,journeyMode:undefined}:trip80?{...cfg,...trip80,journeyMode:undefined}:cfg);
   if(raw===disk22)return true;
   localStorage.setItem('sv1',raw);disk22=raw;
   window.dispatchEvent(new Event('driver-save'));return true;
@@ -72,7 +72,7 @@ const gates=10,gap=lengthM/gates;
 function entity(s,x,paint){return {s,x,paint,rapierFlight:false,flightAge:0,driveSpin:0,tumbling:false,lift:0,riseSpeed:0,bank:0,bankSpeed:0,nod:0,nodSpeed:0,roofTime:0,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
 function clearInput(){if(typeof stopHorn==="function")stopHorn();stick=null;touches.clear();for(let k in keyState)delete keyState[k];for(let k in input)input[k]=false}
 function home(){settle20();ride=null;restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
-function start(m=mode,contractIndex=null){if(pendingPhysics){vehiclePhysics=pendingPhysics;pendingPhysics=null}settle20();restore80();prepareContract(contractIndex);beginRide();
+function start(m=mode,contractIndex=null,tour=false){if(pendingPhysics){vehiclePhysics=pendingPhysics;pendingPhysics=null}settle20();restore80();if(tour)prepareJourney();prepareContract(contractIndex);beginRide();
  refresh62();if(cfg.real62&&cfg.energy62<=0)cfg.energy62=1;shots=[];lastShot=-1;mode=m;state='play';time=lapStart=score=combo=shake=flash=chain=ttl=delay=0;count=m?3:0;place=lap=gate=1;lapCount=m===2?2:1;newBest=false;
  player=entity(0,m===2?-2.2:0,cfg.paint);bots=m===2?[entity(0,2.2,2),entity(8,-2.2,7),entity(8,2.2,4)]:[];if(bots.length)place=4;
  task60=m===4&&!duo?(cfg.run60||0):0;slow60=0;beginExtra();clearInput();clearFX();resetCam()
@@ -112,7 +112,7 @@ function drive(dt){
  if(trial)trial.remaining--;
  if(!visual67())clean67(player);
  const p=player;
- sampleWeather(p);
+ sampleWeather(p,dt);
  let water=wx.rain+wx.snow*.43;
  if(water>.025)p.wipe+=dt*(1.75+5.26*water);
  else p.wipe=0;
@@ -163,7 +163,7 @@ function drive(dt){
   const [ice,sand]=climateMix(),verge=ease((abs(p.x)-6.75)/1.87);
   gripRoad*=1-(ice*(.055+.18*verge)+sand*.117*verge+wx.snow*.083+wx.dust*.03)*(1-.048*cfg.tyres)
  }
- if(landscape())gripRoad*=[1,.96,.79][cfg.pave63];p.heat=clamp(p.heat+dt*(p.pedal*u*.0082-(.087+.00094*u+.16*wet)*p.heat),0,1);
+ if(landscape())gripRoad*=[1,.96,.79][pavementAt(p)];p.heat=clamp(p.heat+dt*(p.pedal*u*.0082-(.087+.00094*u+.16*wet)*p.heat),0,1);
  let cold=1-ease(p.temp/.37),snow=wx.snow;
  gripRoad*=1+.04*tuning[0]+.02*tuning[5]+.02*tuning[8]*ease(u/55)+(build===4?.07:build===1?-.05:0);
  gripRoad*=[1,1.073-.115*cold-.21*wet-.22*snow,.968+.122*wet+.175*snow][cfg.compound80];
@@ -181,7 +181,7 @@ function drive(dt){
  if(acc>0)acc*=(1+(cfg.air60===1?.135*p.load*min(1,u/25):cfg.air60===2?.087:0))*(time<p.start60?1.22:1)*(1-(cfg.failure60?.24*(p.engine67||0):0));
  if(acc>0&&p.v>=0)acc*=1+(tune70.torque-1)*(1-ease(u/36));
  let drag=(build===2?.8:1)*(1-.018*tuning[8])*aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+(classic?.15+.00039*u*u*(1-.018*tuning[8]):.42+(.665-.008*tuning[8])*c.power*(u/c.limit)**2)+(1-p.load)*1.13+turning*u*.025+sliding*u*.14;
- if(landscape())drag+=[0,.17,1.41][cfg.pave63];drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
+ if(landscape())drag+=[0,.17,1.41][pavementAt(p)];drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
  if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*tuning[1]+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
  if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s)*cos(p.yaw))*dt;
  if(stop&&p.v>=0&&p.reverse<=.46)v=p.v===0?0:max(0,v);
@@ -303,7 +303,7 @@ function drive(dt){
  place=1;for(const bot of bots)if(bot.s>p.s)place++;
  if(p.skid&&u>8&&abs(p.slip)>.13&&p.hit<=0){combo+=dt*u*abs(p.slip)*9;chain=1.1}
  else if(combo>0&&(chain-=dt)<0){score+=floor(combo);if(mode===0&&score>cfg.best[0]){cfg.best[0]=score;save()}combo=0}
- driveEconomy(dt);collect81(p,from81,x81);peak=max(peak,p.v*3.6);if(layout)driveExtra(dt);
+ driveEconomy(dt);collect81(p,from81,x81);peak=max(peak,p.v*3.6);if(layout)driveExtra(dt);journeyTick();
  if(trial&&trial.remaining<=0){endTrial();return}
  if(!layout&&p.s>=gate*gap){
  if(gate%gates===0){

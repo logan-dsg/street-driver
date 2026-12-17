@@ -44,7 +44,20 @@ function emitHit(p,side,severity=12,cx=side*1.02,cz=1.35,scrape=0){
  if(factor>.45)for(let i=0;i<3+cfg.particles;i++)particle(at,[rnd()*3-1.5,.5+rnd()*2,rnd()*4-2],.3+factor*.48,0)
 }
 function effects(dt,p){
+ if(landscape()&&cfg.particles>1&&perfManager.level<3&&time>(p.ventAt||0)&&inTokyo32()){
+  p.ventAt=time+.14;const z=Math.ceil((p.s+distanceBase)/60)*60-distanceBase;
+  particle(road(z,half63(z)+1.7,.2),[.35,1.73,.28],1.15,3)
+ }
  smokeWait-=dt;
+ if(wx.snow>.13&&!p.off62&&!p.tumbling&&cfg.particles&&time>(p.coldAt||0)){
+  p.coldAt=time+.12;
+  particle(local(p,-.52,.24,-2.12),trans(frameFor(p),[.05,.46,-1.3]),.58,3)
+ }
+ if(cfg.particles>1&&perfManager.level<3&&wet>.3&&time>(p.sprayAt||0)){
+  p.sprayAt=time+.09;
+  for(const car of traffic)if(abs(car.s-p.s)<39&&abs(car.v)>9)
+   particle(local(car,0,.22,-vehicle(car).size*1.85),[0,.74,0],.42,3)
+ }
  let slide=(p.skid||input.brake&&p.v>32&&abs(p.steer)>.7),dust=abs(p.x)>8.45&&abs(p.v)>9;
  if(!p.tumbling&&(slide||dust)&&smokeWait<0){
  smokeWait=[.054,.027,.014,.01][cfg.particles]*(1.7-1.06*ease(abs(p.slip)/.48));

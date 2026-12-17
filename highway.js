@@ -234,12 +234,12 @@ function events63(m,k,w){
  }
 }
 function hour63(t){return wrap(cfg.mins63/60+t*[0,1,5,10,30][cfg.rate63]/3600,24)}
-function sun63(t){return cfg.day===4?.02+.96*ease((cos(hour63(t)*TAU/24)+.22)/1.04):[.52-.46*cos((t+17)/36),.02,.42,.98][cfg.day]}
+function sun63(t){if(isJourney())return .04+.91*ease((duo?.live?duo.clock/440:(player.s+distanceBase)/12000));return cfg.day===4?.02+.96*ease((cos(hour63(t)*TAU/24)+.22)/1.04):[.52-.46*cos((t+17)/36),.02,.42,.98][cfg.day]}
 function count63(task=task60,lanes=laneCount63()){
  let n=[1,7].includes(task)?max(28,cfg.density):cfg.density;
  let h=hour63(0);
  if(cfg.rush63&&cfg.day===4)n=Math.round(n*(h>=7&&h<10||h>=17&&h<20?1.55:h<6?.4:1));
- return min(n,10*lanes,40)
+ return min(cfg.day===3?Math.round(n*.68):n,10*lanes,40)
 }
 const options63=['lanes63','bend63','hill63','pave63','events63','mix63','rush63','mins63','rate63','front63'],radix63=[6,3,3,3,2,3,2,1440,5,2];
 function encode63(){return options63.reduce((v,k,i)=>v*radix63[i]+(i===1&&cfg.bend63===3?0:Number(cfg[k])),cfg.bend63===3?1:0)}

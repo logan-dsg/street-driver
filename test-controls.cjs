@@ -5,7 +5,7 @@ let bg=process.env.PREVIEW?await loadImage(process.env.PREVIEW):null;
 for(const width of [1200,1280,1560,1800]){
  const canvas=createCanvas(width,720),ui=canvas.getContext('2d');
  if(bg)ui.drawImage(bg,0,0,width,720);
- const hud={setPointerCapture:()=>{}};eval(section(u,'const orange','let backGame')+section(u,'function hitTest','function btn(')+section(u,'function gauge','function playing')+section(read('six'),'function beamUI60','function check60')+section(read('profile'),'function dashboard62','function photoSlide62')+`
+ const hud={setPointerCapture:()=>{}};eval(section(u,'const orange','let backGame')+section(u,'function hitTest','function btn(')+section(u,'function controlAlpha','function playing')+section(read('six'),'function beamUI60','function check60')+section(read('profile'),'function dashboard62','function photoSlide62')+`
  const W=width,H=720,x=W*.035,r=W-x,state='play',cfg={buttonSize:1,analog:2,tiltControl:true,positions:{left:[.85,580]}},player={rpm:4500,gear:4,v:43,nos:.7},spec=()=>({redline:8100,motor:'V8'}),ice25='#74eeff',dim25=white;
  const {max,min,abs,sin,PI}=Math,TAU=2*PI,clamp=(v,a,b)=>max(a,min(v,b)),clock=.12,time=3;
  let moving=null,stick=null,backLook=false,open62=false;

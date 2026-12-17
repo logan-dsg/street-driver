@@ -2,7 +2,7 @@
 const orange='#ff5722',white='#f5f7fa',muted='#9ca8b8',ink='#141923',panelBg='rgba(12,17,27,.79)';
 let buttons=[],holds=[],drag=null,prev='home',transition=0,buttonDown={};
 const keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',Space:'hand',ShiftLeft:'nitro',KeyN:'nitro'};
-let backGame=window.backGame=function(){
+let backGame=window.backGame=function(){if(state==='opacity'){change('options');prev=desk64.fromPause?'pause':'home';save();return}
  if(skip66())return true;
  if(state==='career'&&browser20.sheet){browser20.sheet=null;buttonDown={};return true}
  if(state==='home')return false;
@@ -241,7 +241,30 @@ function mapHud(x,y){
  ui.beginPath();ui.moveTo(0,-12);ui.lineTo(8,9);ui.lineTo(0,6);ui.lineTo(-8,9);ui.closePath();ui.fillStyle=orange;ui.fill();ui.lineWidth=2;ui.strokeStyle=white;ui.stroke();
  ui.restore()
 }
+function opacityMenu(){
+ box(0,0,W,H,'#090b10f5');btn(46,32,205,60,'Назад',backGame);
+ text('Прозрачность кнопок',W/2,65,30,white,'center');
+ const ids=['left','right','steerTouch','gas','cruise34','brake','hand','nitro','beam','horn','rear','signals'];
+ const names=['Влево','Вправо','Руль / ползунок','Газ','Полгаза','Тормоз','Ручник','Нитро','Фары','Сигнал','Задний вид','Поворотники'];
+ ids.forEach((id,i)=>{
+  const x=52+floor(i/6)*(W/2-32),y=126+i%6*89;
+  const o=cfg.opacityMap||={};
+  choice(x,y,W/2-80,names[i],o[id]==null?'Общая':o[id]*20+'%',d=>{
+   const v=wrap((o[id]??4)+d,5);if(v===4)delete o[id];else o[id]=v;save()
+  })
+ })
+}
+function controlAlpha(id){
+ return [1,.8,.6,.4][cfg.opacityMap?.[id]??cfg.fade20??0]||1
+}
 function gauge(x,y){
+ const car=player;
+ const t=clock,dt=Math.max(0,Math.min(.1,t-(car.dialTime??t)));car.dialTime=t;
+ car.dialNos=(car.dialNos??car.nos)+(car.nos-(car.dialNos??car.nos))*(1-Math.exp(-dt*9));
+ const gx=cfg.dial60?x+48:x,gy=cfg.dial60?y+96:y-108;
+ const tags=[cfg.absOn?'ABS':'',cfg.esp?'ESP':'',high60(car)?'ДАЛЬНИЙ':'',car.rpm>spec().redline*.88?'↑ SHIFT':''].filter(Boolean).join('  ');
+ if(tags)text(tags,gx,gy,15,car.rpm>spec().redline*.88?'#ff6545':ice25,'center',false,220);
+ if(cfg.dial60===2)return classicDial(gx,y,car);
  if(cfg.dial60)return altGauge60(x+48,y,player);
  const p=player,rpm=clamp(p.rpm/spec().redline,0,1),red=rpm>.86;
  ui.save();ui.translate(x,y);
@@ -251,11 +274,11 @@ function gauge(x,y){
   box(-120+10*i,-73,8,18,i<rpm*24?(i>=20?'#ff4655':i>=17?'#ffb547':'#43e6ad'):'#ffffff2a',2);
  }
  box(-120,-36,53,61,red?orange:'#273748',9);
- text(p.gear?(spec().id===3?'D':p.gear):'R',-94,-6,38,white,'center',true);
+ text(p.gear?(spec().id===3?'D':p.gear):'R',-94,-6,38+min(9,(p.shift||0)*70),white,'center',true);
  text(Math.round(abs(p.v)*3.6),49,-8,80,white,'right',true,108);
  text('КМ/Ч',116,12,16,dim25,'right');
  text('N₂O',-120,54,16,ice25);
- bar20(-68,51,187,clamp(p.nos,0,1),p.charge81>time&&p.gold81?'#ffce53':'#57eaff');
+ bar20(-68,51,187,clamp(p.dialNos,0,1),p.charge81>time&&p.gold81?'#ffce53':'#57eaff');
  ui.restore()
 }
 // One 720-unit layout for landscape and rotated portrait. Padding never overlaps.
@@ -309,7 +332,7 @@ function pedals34(x){
   ['brake',r-258,611,148,122],['hand',r-258,464,132,120],
   ['nitro',r-396,464,116,120],['gas',r-87,473,154,160],['cruise34',r-87,612,154,118]
  ];
- ui.save();ui.globalAlpha*=[1,.8,.6,.4][cfg.fade20||0];
+ ui.save();const initialAlpha=ui.globalAlpha;ui.globalAlpha*=controlAlpha("steerTouch");
  const analog=cfg.touchMode===1||cfg.touchMode===2;
  if(analog)touchSteering(x,size);
  for(const [id,baseX,cy,w,h] of zones){
@@ -321,8 +344,8 @@ function pedals34(x){
   let tw=w*(size/1.1),th=h*(size/1.1);
   if(gas)th=h;
   holds.push({id,x:cx-w/2,y:cy-h/2,w,h});
-  ui.save();ui.translate(cx,cy);ui.scale(.9,.9);ui.lineCap='round';ui.lineJoin='round';
-  ui.shadowColor='#03091999';ui.shadowBlur=6;
+  ui.save();ui.globalAlpha=initialAlpha*controlAlpha(id);ui.translate(cx,cy);ui.scale(.88,.88);ui.lineCap='round';ui.lineJoin='round';
+  ui.shadowColor=active?accent:'#03091999';ui.shadowBlur=active?13:3;
   if(steer){
    let d=id==='left'?-1:1;
    if(active)circ(0,0,65*size,'#69ffdc24','#91ffe74a');
@@ -364,20 +387,20 @@ function indicators34(x,p){
 }
 function quick34(x,p){
  let y=323;
- beamUI60(x+93,258);
+ ui.save();const alpha=ui.globalAlpha;ui.globalAlpha=alpha*controlAlpha("beam");beamUI60(x+93,258);ui.globalAlpha=alpha*controlAlpha("rear");
  let rearX=W-x-86;
  circ(rearX,y,32,backLook?orange:'#0913259e','#ffffff66',1.8);
  box(rearX-19,y-10,38,19,'#ffffff13',6,white);
  for(let d of [-1,1])line(rearX+5*d,y+3,rearX+11*d,y+8,white,2);
  holds.push({id:'rear',x:rearX-40,y:y-40,w:80,h:80});
- y=288;let horn=x+222;
+ ui.globalAlpha=alpha*controlAlpha("horn");y=288;let horn=x+222;
  circ(horn,y,32,(input.horn||keyState.KeyH)?orange:'#0913259e','#ffffff66',1.8);
  box(horn-17,y-5,9,11,white,2);
  for(let d of [-1,1])line(horn-8,y+4*d,horn+4,y+13*d,white,3);
  line(horn+4,y-13,horn+4,y+13,white,3);
  for(let d of [-1,0,1])line(horn+11,y+5*d,horn+18,y+9*d,white,2.6);
  holds.push({id:'horn',x:horn-40,y:y-40,w:80,h:80});
- indicators34(x,p)
+ ui.globalAlpha=alpha*controlAlpha("signals");indicators34(x,p);ui.restore();
 }
 function horn34(){
  requestYield();
@@ -439,14 +462,14 @@ function playing(){
  }
  lanesHud80(mid);careerStatus(x);
  if(ride&&!clean){
-   text('+'+ride.cr+' CR   ×'+ride.multi,x+160,62,22,mint20,'left',true,150);
+   text('+'+ride.cr+' CR   ×'+ride.multi,x+160,62,22+5*max(0,1-(time-(ride.pulse??-1))*3),mint20,'left',true,150);
  }
  if(count>0){
  circ(mid,260,72,'#111522b5');ui.beginPath();ui.arc(mid,260,70,-PI/2,-PI/2+TAU*(count%1));ui.strokeStyle=orange;ui.lineWidth=6;ui.stroke();
  text(Math.ceil(count),mid,254,113,white,'center',true)
  }else if(ttl>0){
- ui.globalAlpha=min(1,ttl*4);ui.save();ui.shadowColor='#000';ui.shadowBlur=7;text(notice,mid,duo?.live?235:178,26,white,'center',true,340);ui.restore();ui.globalAlpha=1
- }else if(p.v<-.5){box(mid-100,143,200,44,panelBg,12);text('Задний ход',mid,165,21,white,'center')}
+ ui.globalAlpha=min(1,ttl*4);ui.save();ui.shadowColor='#000';ui.shadowBlur=7;text(notice,mid,isJourney()?(duo?.live?306:208):duo?.live?235:178,26,white,'center',true,340);ui.restore();ui.globalAlpha=1
+ }else if(isJourney()){}else if(p.v<-.5){box(mid-100,143,200,44,panelBg,12);text('Задний ход',mid,165,21,white,'center')}
  else if(combo>1){text('+'+floor(combo),mid,165,44,orange,'center',true)}
  else{
  let b=curve(p.s+clamp(p.v*1.52,28,80));if(abs(b)>(landscape()?.004:.009)&&p.v>14){
@@ -461,9 +484,9 @@ function playing(){
  let a=x+126+58*d;box(a-46,414,92,68,panelBg,14,'#ffffff55');text(d>0?'+':'−',a,448,33,white,'center');tap(a-46,414,92,68,()=>manualShift=d)
  }
  if(trial)tile20(mid-140,115,280,62,'Завершить  ·  '+Math.ceil(trial.remaining/120)+' с',endTrial);
- hud60();
+ hud60();journeyHud();
  if(p.offer90&&p.offer90.until>time&&!p.duel80&&!trial&&abs(p.offer90.car.s-p.s)<95){
-  tile20(mid-120,122,240,60,'Спринт 800 м',()=>{
+  tile20(mid-120,isJourney()?179:122,240,60,'Спринт 800 м',()=>{
    const b=p.offer90?.car;
    if(!b||p.offer90.until<time||abs(b.s-p.s)>=95)return;
    p.offer90=null;p.duel80={rival:b,end:distanceBase+p.s+800,base:b.cruise58||b.v}
@@ -509,6 +532,7 @@ function drawUI(menu,dusk){
   if(clock<player.restoreHint)text('Коснись сверху по центру, чтобы вернуть интерфейс',W/2,64,21,white,'center');
   tap(W*.5-165,0,330,140,()=>player.noHud=false);return
  }
+ if(state==='opacity'){opacityMenu();padOverlay();ui.restore();return}
  if(state==='edit'){editor();padOverlay();ui.restore();return}
  if(state==='replay'){btn(38,40,255,54,'Выйти из повтора',endReplay);choice(W-384,40,345,'Скорость',...cycleVal('play62',['1×','0.5×','0.25×','0.1×']));ui.restore();return}
  if(state==='map'){bigMap();padOverlay();ui.restore();return}

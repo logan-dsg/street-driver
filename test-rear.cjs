@@ -13,7 +13,7 @@ for(const fps of [30,60,120])for(const yaw of [0,-.9,.9]){
   backLook=held;
   for(let i=0;i<fps*.4;i++){
    const old=rearPhase?rearYaw:lookYaw;
-   animateRear(1/fps);assert(abs(rearYaw-old)<14/fps);
+   animateRear(1/fps);assert(abs(rearYaw-old)<1.5*PI/(.235*fps)+1e-6);
    if(held&&i===3&&rearPhase<1){backLook=false;animateRear(1/fps);backLook=true}
   }
   if(held){while(rearPhase<1)animateRear(1/fps);assert(abs(abs(rearYaw)-PI)<.0001)}

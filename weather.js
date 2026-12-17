@@ -29,13 +29,27 @@ function atmosphere(p,t){
  let wave=.5+.5*sin(metres*.0023+t*.033),band=ease((wave-.63)/.37);
  rain*=.73+.27*wave;snow*=.85+.15*wave;dust*=.83+.17*wave;fog=min(1,fog+.27*band);water*=.84+.16*wave
  }
+ if(!level&&landscape()&&cfg.front63){
+  const storm=ease((sin(.026*t+.00072*metres)-.24)/.7);
+  rain=max(rain*.76,storm*(1-snow)*(1-dust)*.82);
+  water=max(rain,water*(.3+.58*storm));fog=min(1,fog+storm*.18)
+ }
+ if(isJourney()){
+  const front=ease((metres-1450)/1650),cold=ease((metres-4510)/1700),clear=ease((metres-8870)/1300);
+  rain=.85*front*(1-cold);snow=.87*cold*(1-clear);water=rain+.13*snow;
+  fog=.07+.31*front*(1-clear)+.19*snow
+ }
  cover=shelter67(p.s);
  let outside=1-cover;
  rain*=outside;snow*=outside;dust*=outside;fog*=1-.76*cover;water*=1-.64*cover
  return {rain,snow,dust,fog,wet:water,gust,cover}
 }
-function sampleWeather(p){
- wx=atmosphere(p,duo?.live?duo.clock:time);wet=wx.wet
+function sampleWeather(p,dt=0){
+ wx=atmosphere(p,duo?.live?duo.clock:time);if(landscape()&&!duo&&cfg.highWeather===0){
+  const target=wx.wet,prev=p.waterFilm??target;
+  wx.wet=p.waterFilm=damp(prev,target,wx.cover>.2?2.6:target>prev?.27:.065,dt)
+ }
+ wet=wx.wet
 }
 // Each layer is a periodic volume in world space. Width is clamped in pixels.
 // Recentring the road by 1200 m leaves every layer in phase.

@@ -632,6 +632,18 @@ function grouped93(c){
  }
  let draw=m.bake();axleCache93.set(c.axles,draw);return draw
 }
+let frontBrake;
+function brakeHardware(){
+ if(frontBrake)return frontBrake;
+ const m=new Mesh();
+ for(let i=0;i<32;i++){
+  const point=(n,r)=>[.021,r*cos(n*TAU/32),r*sin(n*TAU/32)];
+  m.q(point(i,.128),point(i+1,.128),point(i+1,.043),point(i,.043),0x696c76,24)
+ }
+ m.box(.022,.013,-.113,.046,.123,.046,0x953931);
+ m.box(.047,.013,-.112,.008,.08,.026,0xb74b36);
+ return frontBrake=m.bake()
+}
 function drawCar(p,isPlayer,flip=false){
  let c=vehicle(p),pos=bodyOrigin(p,(p.tumbling?0:p.bounce)-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
  let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
@@ -681,6 +693,9 @@ function drawCar(p,isPlayer,flip=false){
  for(let side of [-1,1])for(let z of c.axles){
  let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(-p.springs[(z>0?2:0)+(side>0?1:0)]*.46,-.019,.033):0),z*c.size]));
  let yaw=(side<0?PI:0)+(z>0?clamp(p.steer*(.34+.21*ease((29-abs(p.v))/23))-p.slip*.73,-.56,.56):0);
+ if(isPlayer&&c.importedVaz&&z>0&&!reflectPass&&cfg.quality>=2&&perfManager.level<3&&dist<11){
+  brakeHardware()(center,compose(rr,rot(yaw,0,cfg.camber*.035)))
+ }
  let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*(p.spin*.357/c.radius+(isPlayer&&(c.drive==="AWD"||(c.drive==="FWD")===(z>0))?p.driveSpin||0:0)))));
  if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
  if(c.track)for(let j=0;j<3;j++)tr[j]*=.61;

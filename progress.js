@@ -94,12 +94,27 @@ function earn20(amount,xp){
 }
 function driveEconomy(dt){
  if(!ride||ride.done||count>0||state!=='play')return;
- if(hits>ride.prevHits){ride.chain=0;ride.multi=1;player.series90=0;player.startClean90=distanceBase+player.s;ride.prevHits=hits}
+ if(hits>ride.prevHits){ride.clean=0;ride.chain=0;ride.multi=1;player.series90=0;player.startClean90=distanceBase+player.s;ride.prevHits=hits}
+ ride.cruise=player.v*3.6>=120?(ride.cruise||0)+dt:0;
+ progress.daily.cruise=max(progress.daily.cruise||0,ride.cruise);
  const overtakes=max(0,passes-ride.prevPass);
  ride.prevPass=passes;
  if(player.v>6 && Number.isFinite(player.v)){
    const metres=player.v*dt;
    ride.seconds+=dt;ride.metres+=metres;
+   ride.clean=(ride.clean||0)+metres;ride.bestClean=max(ride.bestClean||0,ride.clean);
+   const daily=progress.daily;
+   daily.clean=max(daily.clean||0,ride.clean/1000);
+   if(sun63(duo?.live?duo.clock:time)>.64)daily.night=(daily.night||0)+metres/1000;
+   if(player.skid&&abs(player.slip)>.13)daily.slide=(daily.slide||0)+metres;
+   if(overtakes||player.skid&&abs(player.slip)>.13){
+    if(overtakes||time>(ride.nextSlide||0)){
+     ride.chain+=overtakes||1;ride.nextSlide=time+1.6;ride.pulse=time
+    }
+    ride.expires=time+9
+   }
+   if(time>(ride.expires||0))ride.chain=0;
+   ride.multi=min(10,1+floor(ride.chain/3));
    if(ride.seconds>=1){
      ride.seconds-=1;
      const speed=player.v*3.6;
@@ -107,7 +122,7 @@ function driveEconomy(dt){
      earn20(Math.round(11+min(speed,300)/70+(player.skid?3:0)+(oncoming?2:0)),2);
    }
    if(overtakes){
-     ride.chain+=overtakes;ride.multi=min(5,1+floor(ride.chain/4));
+     
      earn20(6*overtakes*ride.multi,4*overtakes);
    }
    for(const period of [progress.daily,progress.week]){

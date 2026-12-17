@@ -118,9 +118,9 @@ function sound(){
  }
  volume(rainfall59,(cabin?.137:.24)*wx.rain*(.86+.19*wx.gust),.11);
  volume(gust59,(.082+.147*wx.gust)*(wx.dust+.33*wx.snow)*muted,.24);
- volume(roadWash,muted*min(.23,u*.0037)*(.13+.87*wet));
+ volume(roadWash,muted*min(.29,u*.0049)*(.39+.61*wet));
  roadWash.filter.frequency.setTargetAtTime(540+wet*1310+u*8,t,.09);
- volume(wind,muted*min(.42,u*.0031+.14*(p.jet||0)+max(0,u-46)*.002)*(1-.58*(p.draft63||0)));
+ volume(wind,muted*min(.42,u*.004+.075*abs(p.wake80||0)+.14*(p.jet||0)+max(0,u-46)*.002)*(1-.58*(p.draft63||0)));
  volume(skid,(p.skid?.09+.47*ease(abs(p.slip)/.55)+.07*(p.hand69||0):p.brake&&u>9?.089:0)*(1-.51*wet));
  skid.filter.frequency.setTargetAtTime(870+u*11+sin(t*24)*84,t,.025);
  if(p.boost&&!wasBoost){burst(3900,.51,.68,520);tone(137,.56,.52,'sine',39);tone(435,.46,.079,'sine',1370)}

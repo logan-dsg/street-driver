@@ -91,7 +91,7 @@ void main(){
 }`);
 const main=program(cameraGL+`
 layout(location=4) in vec4 treeData;layout(location=0) in vec3 pos;layout(location=1) in vec3 norm;layout(location=2) in vec4 col;layout(location=3) in vec3 st;
-uniform vec3 off,driver;uniform float casting;uniform vec2 lightSlope;uniform mat3 basis;uniform mat4 instance35[7];
+uniform float tm;uniform vec3 off,driver;uniform float casting;uniform vec2 lightSlope;uniform mat3 basis;uniform mat4 instance35[7];
 uniform vec4 gate68,dim68;uniform vec4 dents;out vec3 P,N,T,modelPos;out vec4 C;
 void main(){modelPos=pos;vec3 panel=pos;
  if(dot(dents,vec4(1.))>.0){
@@ -122,6 +122,9 @@ void main(){modelPos=pos;vec3 panel=pos;
   mat4 wheel=instance35[gl_InstanceID-1];
   P=mat3(wheel)*panel+wheel[3].xyz;N=mat3(wheel)*vn;
  }else{P=basis*panel+off;N=basis*vn;}
+ if(st.z==29.)P.x+=.22*sin(tm*1.7+P.z*.24)*smoothstep(3.,12.,P.y);
+ if(st.z==23.&&abs(P.x-driver.x)>25.)P.y+=.11*sin(tm*1.8+P.z*.3);
+ if(st.z==30.){P.x+=5.*sin(tm*.35+off.z);P.y+=.35*sin(tm*1.25+P.z);}
  T=st;C=vec4(col.rgb,min(1.,col.a));
 if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0.,1.);return;}vec3 v=(P-eye)*cam;gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);}`,cameraGL+air+`
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;
@@ -245,6 +248,10 @@ void main(){
  col+=vec3(.13,.17,.25)*pearl*(.6+.4*f);
  col+=.047*vec3(1.,.91,.72)*smoothstep(.94,1.,n.y)*f;
  }
+ if(k==1&&studio<.5&&detail30>1.5){
+  float stripPhase=abs(fract((P.z+P.x*.22)/24.)-.5);
+  col+=vec3(1.,.82,.62)*(.05+.17*dusk)*(1.-smoothstep(.0,.09,stripPhase))*max(0.,abs(r.y));
+ }
  if(k==1&&coat==3.)col=.22*reflected+vec3(.045+.025*sin(315.*modelPos.x)*sin(261.*modelPos.z));
  if(k==1&&coat==4.)col=mix(col,vec3(.42+.38*cos(6.*f),.18+.23*sin(8.*f),.68)*lit,.74);
  if(k==1&&coat==1.)col=mix(col,paint*lit,.68);if(k==1&&coat==2.)col=mix(col,reflected,.73);if(k==2)col*=1.12-.18*tint;
@@ -342,6 +349,10 @@ void main(){
   col=C.rgb*(1.08+.44*dusk+.12*sin(tm*1.6+P.y*.22));
  }else if(k==6||k==7||k==8){
   col=C.rgb*(k==7?.94+brake*1.4:k==8?.65+boost*1.5:1.16);
+  if(k==6&&abs(modelPos.x)<.69&&modelPos.z>1.84&&modelPos.z<2.03&&dist<24.){
+   float ribs=.5+.5*cos(modelPos.x*286.);
+   col*=.76+.24*ribs+.25*smoothstep(.67,.77,modelPos.y);
+  }
   if(k==7)col+=vec3(.23,.043,.013)*smoothstep(.25,.9,fract(abs(modelPos.x)*43.));
   if(k==7)col.gb+=vec2(.25,.09)*brake;
  }else if(k==26){
@@ -367,6 +378,10 @@ void main(){
  }else if(k==14){
   col=C.rgb*(.65+.29*max(n.y,0.))*(.95-.45*dusk); 
  }else if(k==15){col=mix(paint*.44,paint,.6)+.19;}
+ if(k==0&&detail30>1.5&&dist<9.&&length(modelPos.yz)>.349&&length(modelPos.yz)<.365&&abs(modelPos.x)<.145&&max(C.r,max(C.g,C.b))<.16){
+  float tread=fract(atan(modelPos.z,modelPos.y)*8.91+abs(modelPos.x)*5.);
+  col*=.62+.38*smoothstep(.08,.19,tread);
+ }
  if(k==24)col+=vec3(1.,.206,.027)*smoothstep(.15,.82,rotorHeat)*1.75;
  if(k>=20&&k<=22){
   vec3 normal=gl_FrontFacing?n:-n;
@@ -463,7 +478,7 @@ void main(){
  if(k==6&&modelPos.z>1.5&&broken60.w*modelPos.x>.18)col*=.06;
  if(studio<.5&&k!=6&&k!=7&&k!=11&&k!=18)col*=1.-.19*(1.-dusk)*(1.-tunnelLight)*smoothstep(.39,.62,texture(grain,P.xz*.00082+vec2(tm*.004,tm*.001)).r);
  if(rim68>.5&&abs(modelPos.x)>.12&&length(modelPos.yz)<.277)col=mix(col,(rim68<1.5?vec3(.055,.06,.08):rim68<2.5?vec3(.94,.57,.19):rim68<3.5?vec3(.85,.89,.99):vec3(.84,.054,.03))*(.35+col.r),.84);
- if(abs(flash68)>.5&&(flash68>1.5||flash68*modelPos.x>0.)&&abs(modelPos.x)>.68&&abs(modelPos.z)>1.55&&(k==6||k==7))col=vec3(1.55,.436,.015);
+ if(abs(flash68)>.5&&(flash68>1.5||flash68*modelPos.x>0.)&&abs(modelPos.x)>.595&&abs(modelPos.z)>1.55&&(k==6||k==7||(k==0&&C.r>.87&&C.b<.23)))col=vec3(1.55,.436,.015);
  col+=vec3(.32,.39,.52)*solar60.y;
  result=vec4(col*(k==6||k==7||k==11?1.:1.-.21*dusk*dusk),alpha);
 }`);
@@ -493,7 +508,7 @@ texture(2,'windows',512,(g,s)=>{
  g.fillRect(x*s/24+10,y*32+2,1,26)
  }});
 const labels=['STREET   /   DRIVER','ДУШАНБЕ     ↑     МАРКАЗ','V  /  01        RUSH','SOMON     //     CITY','› › › › › › › ›','‹ ‹ ‹ ‹ ‹ ‹ ‹ ‹','P A M I R    07','T J     •     01','ШОҲРОҲИ ДӮСТӢ','FINISH    //    ФИНИШ','N O V A','T J    0 0 1'];
-labels.push('ИСТИҚЛОЛ','КОХИ НАВРӮЗ','ПАРЧАМ','АЗС','МОЙКА','DRIFT ARENA','82 МКР','91 МКР','92 МКР');
+labels.push('ИСТИҚЛОЛ','КОХИ НАВРӮЗ','ПАРЧАМ','АЗС','МОЙКА','DRIFT ARENA','82 МКР','91 МКР','92 МКР','ХУҶАНД  ↑','ЧОЙХОНА','ВАРЗОБ  ↑');
 texture(3,'signs',2048,(g,s)=>{
  paintTokyo31(g);shops33(g);
  for(let i=0;i<labels.length;i++){
