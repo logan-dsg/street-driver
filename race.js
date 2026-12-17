@@ -50,6 +50,7 @@ function renderScene20(dt){
  from=add(focus,trans(rot(a),add([x,y,z],offset)));
  target=add(focus,trans(rot(a),add([0,spec().height*.54+(state==='home'?-.39:.045)+.46*lift68,0],offset)))
  }else{
+ animateRear(dt);
  let far=cfg.cam===1,hood=cfg.cam>=2;
  pose[1]+=p.lift*.65;
  const look=clamp(p.cornerRate*.14,-.145,.145)*ease(speed/7);
@@ -109,7 +110,7 @@ function renderScene20(dt){
  if(cfg.cam<3||state==='photo'||menu&&!(state==='options'&&prev==='pause'))cars.push(p);
  for(let v of cars)drawCar(v,v===p);if(!inStudio){air68(dusk);backdrop(dusk)}fxScene(cars,dusk);weatherVolume(dusk);
  finishFrame(menu?0:speed,p.boost&&!menu);
- if(cfg.cam===3&&!backLook&&(state==='play'||state==='pause'||state==='finish'||state==='options'&&prev==='pause'))driverInterior(dusk);drawUI(menu,dusk);
+ if(cfg.cam===3&&(!rearPhase||abs(rearYaw)<1.74)&&(state==='play'||state==='pause'||state==='finish'||state==='options'&&prev==='pause'))driverInterior(dusk);drawUI(menu,dusk);
  if(!ready){let load=document.getElementById("loading");if(load&&cine66.active){load.style.pointerEvents="none";load.style.transition="opacity .28s";load.style.opacity="0";setTimeout(()=>load.remove(),320)}else load?.remove();ready=true}
 }
 let due93=0,rate93=-1,window93=0,frames93=0,slow93=0;

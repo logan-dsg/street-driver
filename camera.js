@@ -3,7 +3,17 @@
 const isInspecting=()=>['career','home','garage','shop','paint'].includes(state);
 let lookLift=0,garageHome=0;
 const roadReturn={active:false},studioReturn={active:false};
+// A single reversible timeline keeps the orbit continuous on rapid taps.
+let rearPhase=0,rearYaw=0,rearLift=0,rearSide=1;
+function animateRear(dt){
+ if(backLook&&rearPhase===0)rearSide=lookYaw<0?-1:1;
+ rearPhase=clamp(rearPhase+(backLook?1:-1)*min(.05,max(0,dt))/.36,0,1);
+ const blend=rearPhase*rearPhase*(3-2*rearPhase);
+ rearYaw=mix(lookYaw,rearSide*PI,blend);
+ rearLift=lookLift*(1-blend)
+}
 function resetDriveLook(){
+ rearPhase=rearYaw=rearLift=0;
  lookYaw=lookLift=0;backLook=false;roadReturn.active=false;
  if(state==='play')drag=null
 }
@@ -11,7 +21,7 @@ function garagePreset(yaw){
  garageHome=orbit=yaw;garageLift=0;studioReturn.active=false
 }
 function orbitBy(dx,dy){
- if(!dx&&!dy)return;
+ if(!dx&&!dy||state==='play'&&(backLook||rearPhase>0))return;
  if(state==='photo'){
   orbit=delta(orbit+dx);photoHeight=clamp(photoHeight+dy*1.38,.27,9);
   return
@@ -34,7 +44,7 @@ function orbitBy(dx,dy){
 function updateLook(dt){
  const race=state==='play';
  if(!race&&!isInspecting()&&state!=='photo')return;
- if(race&&backLook)return;
+ if(race&&(backLook||rearPhase>0))return;
  if(drag)return;
  if(pad.active&&(pad.look||pad.lift)){
   orbitBy(pad.look*dt*(race?3.82:2.98),pad.lift*dt*4.5);
@@ -55,7 +65,7 @@ function updateLook(dt){
 // Rotate the current chase boom. Pitch follows the slope of the track, even
 // when looking backwards. Blend out the forward aim as the car turns broadside.
 function chaseOrbit(p,pose,a,from,target){
- const yaw=backLook?PI:lookYaw, lift=backLook?0:lookLift;
+ const yaw=rearPhase?rearYaw:lookYaw, lift=rearPhase?rearLift:lookLift;
  if(!yaw&&!lift)return [from,target];
  const relative=sub(from,pose),baseYaw=atan2(-relative[0],-relative[2]);
  const range=hypot(relative[0],relative[2]), grade=slope(p.s);
@@ -92,7 +102,7 @@ function protectView(p,pose,a,from,target){
  return [from,target]
 }
 function localLook(from,target){
- const yaw=backLook?PI:lookYaw,lift=backLook?0:lookLift;
+ const yaw=rearPhase?rearYaw:lookYaw,lift=rearPhase?rearLift:lookLift;
  if(!yaw&&!lift)return target;
  const dir=sub(target,from),az=atan2(dir[0],dir[2])+yaw;
  const pitch=clamp(atan2(dir[1],hypot(dir[0],dir[2]))+lift*.25,-1.23,1.23);
@@ -109,7 +119,7 @@ function viewMount(p){
 function steadyView(p,from,target,fov,dt){
  const prev=lastView;
  const active=p.tumbling||p.impactTime>0||p.hit>0;
- const same=prev&&prev.p===p&&prev.mode===cfg.cam&&prev.rear===backLook;
+ const same=prev&&prev.p===p&&prev.mode===cfg.cam;
  const hold=active?.48:same?max(0,prev.hold-dt):0;
  let dir=unit(sub(target,from));
  if(same&&hold>0&&dt>0){

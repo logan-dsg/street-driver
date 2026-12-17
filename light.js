@@ -60,7 +60,7 @@ function bloomPass(){
 
 // Small independent camera pass, horizontally mirrored for the driver.
 function rearMirror(dusk){
- if(state!=='play'||cfg.cam!==3||!cfg.rearMirror||backLook)return;
+ if(state!=='play'||cfg.cam!==3||!cfg.rearMirror||rearPhase&&abs(rearYaw)>=1.74)return;
  if(perfManager.level>=5&&mirrorW&&perfManager.frame%2)return;
  let oldEye=eye,oldCam=cam,oldLens=lens;
  let p=player,mount=viewMount(p),forward=mount.frame.slice(6,9);
