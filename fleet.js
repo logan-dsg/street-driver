@@ -68,6 +68,6 @@ const factoryRuns=[[2.67,25.7],[2.78,28.2],[2.69,28],[3.29,29.6],[2.63,25.5],[2.
 
 // Stable vehicle keys, independent of dealer inventory.
 const grantaId=42;
-fleet.push({id:grantaId,name:'ВАЗ‑2107',motor:'I4',power:3.65,limit:48,grip:.91,drift:.85,redline:6100,size:4.088/4.68,mass:1075,drive:'RWD',track:[1.32,1.32],importedVaz:true});
-factoryRuns.push([10.74,27.6]);
+fleet.push({id:grantaId,name:'ВАЗ‑2107',motor:'I4',litres:1.5,kw:52.5,hp:71.4,gears:[3.53,3.67,2.10,1.36,1,.82],finalDrive:3.9,power:1.9705,limit:150/3.6,grip:.91,drift:.85,redline:6100,size:4.088/4.68,mass:1060,drive:'RWD',track:[1.32,1.32],importedVaz:true});
+factoryRuns.push([17,28.9]);
 const onSale=id=>id===grantaId;
