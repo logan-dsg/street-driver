@@ -6,7 +6,7 @@ class PerformanceManager {
   this.reset();
  }
  reset(){
-  this.last=null;this.n=0;this.level=0;this.good=this.bad=0;
+  this.savedLevel=0;this.resumeTarget=60;this.slowWindows=0;this.last=null;this.n=0;this.level=0;this.good=this.bad=0;
   this.target=60;this.ceiling=60;this.frame=0;this.mode='';this.lock=0;
  }
  tick(now){
@@ -21,32 +21,52 @@ class PerformanceManager {
    }
   }
   this.last=now;
-  const mode=(cfg.fpsCap||0)+(cfg.eco?8:0)+(cfg.auto60?16:0)+(state==='play'?32:0);
+  const mode=(cfg.quality||0)*1024+(cfg.resolution||0)*64+(cfg.fpsCap||0)+(cfg.eco?8:0)+(cfg.auto60?16:0)+((state==='play'||state==='pause'||state==='finish'||state==='replay')?32:0);
   if(mode!==this.mode){
-   this.mode=mode;this.level=this.bad=this.good=0;
-   this.target=Math.min(60,this.ceiling);
+   if(this.mode!=='' && (this.mode&~32)!==(mode&~32)){
+    this.savedLevel=0;this.resumeTarget=60;this.lock=0;
+   }else if(this.mode&32){
+    this.savedLevel=this.level;this.resumeTarget=this.target;
+   }
+   this.mode=mode;this.bad=this.good=this.slowWindows=0;
+   this.level=cfg.auto60&&(state==='play'||state==='pause'||state==='finish'||state==='replay')?this.savedLevel:0;
+   this.target=Math.min(mode&32?this.resumeTarget:60,this.ceiling);
   }
   return cfg.eco?30:limits[cfg.fpsCap]||this.target;
  }
+ // A stalled frame is not a reliable measurement of display refresh.
  observe(rate){
   if(state!=='play')return;
   if(this.lock>0)this.lock--;
   const goal=Math.min(this.ceiling,cfg.eco?30:limits[cfg.fpsCap]||this.target);
+  const severe=cfg.auto60&&rate<goal*.55;
+  if(severe){
+   this.level=Math.min(8,Math.max(4,this.level+2));
+   this.bad=this.good=0;
+   if(++this.slowWindows>=2&&!cfg.fpsCap&&!cfg.eco&&goal>30){
+    this.target=goal>60?60:30;this.lock=30;this.slowWindows=0;
+   }
+   return;
+  }
+  this.slowWindows=0;
   this.bad=rate<goal*.87?this.bad+1:0;
   this.good=rate>=goal*.965?this.good+1:0;
   if(this.bad>=2){
    this.bad=0;
-   if(cfg.auto60&&this.level<8)this.level++;
+   if(cfg.auto60&&this.level<8){
+    this.level++;
+    if(rate<goal*.66)this.level=Math.max(4,this.level);
+   }
    else if(!cfg.fpsCap&&!cfg.eco){this.target=Math.max(30,this.target-30);this.lock=30}
   }
   if(this.good>=8){
    this.good=0;
-   if(this.level)this.level--;
+   if(this.level&&(!this.lock||this.target>30))this.level--;
    else if(!this.lock&&!cfg.fpsCap&&!cfg.eco&&this.target<this.ceiling)
     this.target=this.ceiling===120&&this.target===60?120:Math.min(this.ceiling,this.target+30);
   }
  }
- get scale(){return this.level<6?1:[.92,.83,.75][this.level-6]}
+ get scale(){return this.level<6?1:this.level===6?.92:this.level===7?.83:.75}
 }
 const perfManager=new PerformanceManager();
 const visibleCars=[];

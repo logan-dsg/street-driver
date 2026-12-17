@@ -23,10 +23,10 @@ const shadeTarget=renderTexture(8),haloTarget=renderTexture(9);
 gl.useProgram(main.p);gl.uniform1i(main.u.shadeMap,8);
 function castShadows(cars,pose,dusk){
  const u=main.u;
- const active=!inStudio&&cfg.quality>0&&cfg.sunShadows;
+ const active=!inStudio&&perfManager.level<5&&cfg.quality>0&&cfg.sunShadows;
  gl.uniform1f(u.shadePower,active?.51-.21*dusk:0);
  if(!active)return;
- const n=[0,384,768,1024][cfg.quality];
+ const n=perfManager.level>=2?320:[0,384,768,1024][cfg.quality];
  const t=(1-indoor)*(1-dusk);
  const sweep=cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0;
  gl.uniform2f(u.lightSlope,-(.32+1.92*sweep)*t-.16,-1.91*t-.32);
@@ -67,7 +67,7 @@ function rearMirror(dusk){
  eye=local(p,0,spec().height*.84,-2.39*spec().size);
  let z=unit(add(mul(forward,-1),[0,-.056,0])),x=unit(cross(up,z));
  cam=[...mul(x,-1),...cross(z,x),...z];
- let w=min(480,view.width),h=min(view.height,Math.round(w*.28));
+ let w=min(perfManager.level>=5?288:480,view.width),h=min(view.height,Math.round(w*.28));
  lens=[.92,.92*w/h];
  let rect=[0,0,w,h];
  gl.uniform1f(main.u.mirror,0);gl.uniform1f(main.u.shadePower,0);

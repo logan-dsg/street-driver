@@ -123,7 +123,7 @@ function loop(ms){
  else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
  if(!dueFrame93(ms,rate)){requestAnimationFrame(loop);return}
  let elapsed=(ms-last)*.001;last=ms;let dt=min(.12,max(0,elapsed));
- if(ms-window93>1800){frames93=0;window93=ms;slow93=0}
+ if(ms-window93>1800){if(frames93)perfManager.observe(1000*frames93/(ms-window93));frames93=0;window93=ms;slow93=0}
  if(ms>window93){frames93++;if(elapsed>.0125)slow93++}
  if(ms-window93>=990){
  fps=1000*frames93/(ms-window93);
