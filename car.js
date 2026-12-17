@@ -612,7 +612,7 @@ function meshFor(id,lod){
  }
  return model
 }
-function frameFor(p,rigid=false){return rot(angle(p.s)+p.yaw+p.slip+(p.twist||0),slope(p.s)+(rigid?0:p.tilt),rigid?0:p.roll)}
+function frameFor(p,rigid=false){return rot(angle(p.s)+p.yaw+p.slip+(p.twist||0),slope(p.s)*cos(p.yaw)+(rigid?0:p.tilt),rigid?0:p.roll)}
 const wheels=[tyreMesh(),tyreMesh(false,1),tyreMesh(true),tyreMesh(false,2),tyreMesh(false,3),tyreMesh(false,4)];
 let struts70,taxiSign90;
 const axleCache93=new Map(),extraWheels35=new Float32Array(7*16);

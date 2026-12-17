@@ -58,16 +58,14 @@ function reward(){
  }else if(mode>0&&mode!==4&&mode!==9)prize=(winner?500:150)+min(600,passes*25);
  cfg.cash+=prize;save()
 }
-function cityDrive(dt,yawRate){
+function cityDrive(dt){
  let p=player;
- p.yaw=delta(p.yaw+yawRate*dt*(1+.12*ease((25-abs(p.v))/13)));
  let ns=p.s+p.v*dt*cos(p.yaw),nx=p.x+p.v*dt*sin(p.yaw);
  if(atCity(nx,ns)&&abs(nx)<589&&abs(ns)<589){journey+=abs(p.v)*dt;p.s=ns;p.x=nx}
  else{
  if(abs(p.v)>3)hit(p,abs(p.v)*.4,Math.sign(p.steer)||1);
  p.v*=-.18
  }
- if(cfg.assist&&!input.left&&!input.right&&!input.turn&&!stick&&abs(sin(2*p.yaw))<.23)p.yaw=damp(p.yaw,Math.round(p.yaw/(PI/2))*PI/2,4,dt)
 }
 function driveExtra(dt){
  let p=player;
@@ -143,7 +141,7 @@ function driveExtra(dt){
   }
  }
  if(variable80())merge80(a,dt,recycle);
- if(prev+p.v*dt>0&&d<=0&&abs(a.x-p.x)>2.12&&abs(a.x-p.x)<4.5&&a.wait<=0&&p.v>5){
+ if(prev>0&&d<=0&&cos(p.yaw)>.5&&abs(a.x-p.x)>2.12&&abs(a.x-p.x)<4.5&&a.wait<=0&&p.v>5){
  passes++;cfg.stats60.passes++;if(landscape())near90(p,a);if(ac&&cfg.sound)burst(520,.14,.38,177);if(abs(a.x-p.x)<3.35){p.nos=min(1,p.nos+.09);if(!landscape())say('БЛИЗКО   +9% N₂O',.68)}
  if(passes%5===0&&mode===4)save()
  }
@@ -227,7 +225,7 @@ function exitCity80(p){
  trip80={land:cfg.land,tour60:cfg.tour60};
  Object.assign(cfg,{land:0,tour60:false});
  let old=p.x,dirt=wear;
- mode=4;task60=0;beginExtra();p.s=0;p.x=clamp(old,1.5-half63(),half63()-1.5);p.yaw=clamp(p.yaw,-.15,.15);
+ mode=4;task60=0;beginExtra();p.s=0;p.x=clamp(old,1.5-half63(),half63()-1.5);p.yaw=delta(p.yaw-angle(p.s));
  wear=dirt;shots=[];lastShot=-1;clearFX();resetCam();say('М41    /    ШОССЕ')
 }
 const red80=cross=>wrap(time+(cross?10:0),20)>8.8;

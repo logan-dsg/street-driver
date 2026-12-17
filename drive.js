@@ -3,7 +3,7 @@ const modes=['Свободная езда','На время','Гонка','Др�
 const palette=[0xff5520,0xbcd2e1,0x149add,0x79deac,0xed184b,0x3a3554,0xffb919,0x0b0b0c];
 const names=['Лава','Титан','Лазурь','Мята','Кармин','Графит','Янтарь','Жемчуг'];
 let trip80=null;
-let cfg={high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:true,eco:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:true,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
+let cfg={high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:true,eco:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:false,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
 let trial=null,disk22=null;
 function warning22(message){
  window.saveBlocked22=true;
@@ -136,10 +136,7 @@ function drive(dt){
  let rack=dir*(1-.14*(1-slow)*(1-abs(dir)));
  let fighting=dir*p.slip<0&&abs(p.slip)>.105;
  const rate=reverse||fighting?21:dir?7.3+10.5*slow:15.8;
- const correction=fighting||reverse;
- let rapid=(correction?32:dir?19:22)/sqrt(tune70.inertia*.38+.62);
- if(!correction&&dir)rapid*=1-.14*ease((u-54)/35)*(1-abs(dir));
- p.steer=damp(p.steer,mix(rack,dir,quick),mix(rate*response/sqrt(tune70.inertia),rapid,quick),dt);
+ p.steer=damp(p.steer,rack,rate*response/sqrt(tune70.inertia),dt);
  p.hand69=damp(p.hand69||0,hand?1:0,hand?12:8,dt);
  p.pedal=damp(p.pedal,stop?Number(input.brake):0,stop?19:27,dt);
  p.brake=stop||hand;let aero70=air70(p,dt,u,tune70);
@@ -185,7 +182,7 @@ function drive(dt){
  let drag=(build===2?.8:1)*(1-.018*tuning[8])*aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+(classic?.15+.00039*u*u*(1-.018*tuning[8]):.42+(.665-.008*tuning[8])*c.power*(u/c.limit)**2)+(1-p.load)*1.13+turning*u*.025+sliding*u*.14;
  if(landscape())drag+=[0,.17,1.41][cfg.pave63];drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
  if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*tuning[1]+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
- if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s))*dt;
+ if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s)*cos(p.yaw))*dt;
  if(stop&&p.v>=0&&p.reverse<=.46)v=p.v===0?0:max(0,v);
  if(gas&&p.v<0&&v>0)v=0;
  p.v=Math.sign(v)*max(0,abs(v)-drag*dt);
@@ -235,7 +232,7 @@ function drive(dt){
  let cap=counter?2.28:1.82;
  p.slipRate69=clamp(velocity,-cap,cap);
  p.slip+=p.slipRate69*dt;
- const bend=curve(p.s),a=angle(p.s),assist=cfg.assist?.75:.08;
+ const bend=curve(p.s),a=angle(p.s);
  let steer=p.steer*(.66+.34*turning);
  // Blend the low-speed steering geometry into a lateral acceleration limit.
  let wheelbase=(c.axles[1]-c.axles[0])*c.size;
@@ -256,33 +253,18 @@ function drive(dt){
  let lag=tune70.inertia*clamp(.47/(speed+2),.021,.06)*(1+.38*hydro);
  p.cornerRate=damp(p.cornerRate||0,yawRate,(counter?1.46:1)/lag,dt);
  yawRate=(p.cornerRate+(cfg.wind60?.027*(p.wake80||0):0)+.066*p.flat+.043*p.bent+(cfg.wind60&&layout===1?.022*(1-wx.cover)*sin(time*1.8)*wx.gust*(wx.snow+wx.dust)*min(1,speed/60):0))*min(1,speed*2.5);
- let along=p.v*cos(p.yaw)/max(.67,1-bend*p.x);
- if(layout===2)cityDrive(dt,yawRate);else p.s+=dt*along;
- let turn=delta(angle(p.s)-a);
- let align=(cfg.esp?1:.72)*mix(5.35,mix(2.55-1.49*slow,2.18-.85*slow,amount),ease(turning*3))*min(1,speed*.32);
- let follow=landscape()&&cfg.assist?mix(.98-.36*turning-.1*wet,clamp(.94-speed*speed*abs(bend)/69,.18,.94),weight82(p.s+distanceBase)):assist*clamp(1.32-speed*speed*abs(bend)/105,.38,1);
- if(layout!==2){
- let ordinary=p.yaw+dt*(yawRate-p.yaw*align)-turn*(1-follow);
- // Highway steering controls lateral speed. Release removes residual
- // side travel quickly. Preserve drift, impacts and unassisted cornering.
- let weight=quick*(1-ease((amount-.02)/.32))*(1-ease((sliding-.12)/.19));
- if(weight>0){
-  let steer90=p.steer*(.64+.36*turning);
-  let vmax=(14.6-2.2*ease((speed-42)/45))*clamp(.68+.32*c.grip-.08*(tune70.inertia-1),.84,1.12);
-  let traction90=(.35+.65*gripRoad)*(1-.16*p.pedal-.06*hydro)*(1+.024*cfg.tyres);
-  let target=Math.asin(clamp(steer90*vmax*traction90/max(1,speed),-.53,.53));
-  let response90=dir===0?23:dir*p.yaw<0?19:9.4;
-  let side90=damp(p.yaw,dir?target:0,response90/(1+.22*hydro),dt);
-  let external=yawRate-p.cornerRate;
-  let pass=weight82(p.s+distanceBase);
-  let follow90=cfg.assist?1-pass*clamp(.035+speed*speed*abs(bend)/235,.035,.44):.08;
-  ordinary=mix(ordinary,side90+external*dt-turn*(1-follow90),weight)
+ // Integrate heading in world space. Only the road coordinate frame turns.
+ p.yaw=delta(p.yaw+yawRate*dt*(1+.12*ease((25-abs(p.v))/13)));
+ if(layout===2)cityDrive(dt);
+ else{
+  const travel=dt*p.v;
+  p.s+=travel*cos(p.yaw)/max(.67,1-bend*p.x);
+  p.x+=travel*sin(p.yaw);
+  p.yaw=delta(p.yaw-delta(angle(p.s)-a));
  }
- p.yaw=clamp(ordinary,-1.24,1.24);
- p.x+=dt*p.v*sin(p.yaw)}
  settle58(p,dt);
  p.skid=abs(p.sway)>3||abs(p.twist)>.19||spinLoss>.15||!cfg.absOn&&stop&&u>15||p.hand69>.36||abs(p.slip)>.145;
- suspension(p,c,dt,(p.v-before)/dt,yawRate*speed+bend*speed*speed*follow);
+ suspension(p,c,dt,(p.v-before)/dt,yawRate*speed);
  speedTest(p,before,dt);
  if(time>(p.pulse80||0)&&u>9&&(p.skid||p.boost||cfg.pave63===2&&landscape()||p.rpm>c.redline*.93)){
   p.pulse80=time+(p.skid?.17:.32);rumble(p.skid?21:10)
@@ -293,7 +275,7 @@ function drive(dt){
  let side=Math.sign(p.x);p.x=side*edge;
  let imp=max(0,side*p.v*sin(p.yaw));
  if(p.hit<=0&&u>3&&imp>1.2){p.v*=clamp(.99-.013*imp,.49,.97);hit(p,imp+1,side)}
- if(imp>0)p.yaw=damp(p.yaw,-side*.042*Math.sign(p.v),13,dt);p.slip*=exp(-dt*6);p.driftTime=0
+ if(imp>0)p.v*=exp(-dt*5*sin(p.yaw)**2);p.slip*=exp(-dt*6);p.driftTime=0
  }
  for(let [i,b] of bots.entries()){
  aiBase58(b);

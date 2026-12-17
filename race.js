@@ -1,6 +1,6 @@
 'use strict';
 let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
-function resetCam(){resetDriveLook();camYaw=angle(player.s);camDistance=0;camFov=57;rev=0}
+function resetCam(){resetDriveLook();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
 function rendering(dt){
  const model=cfg.model;
  const preview=state==='career'&&[1,3].includes(careerPage);
@@ -52,19 +52,19 @@ function renderScene20(dt){
  }else{
  let far=cfg.cam===1,hood=cfg.cam>=2;
  rev=damp(rev,p.v<-.45?1:0,5,dt);
- let yaw=a+p.yaw*(layout===2?1:.69)+p.slip*.25+p.twist*.255;
+ let yaw=a+p.yaw+p.slip*.25+p.twist*.255;
  camYaw+=delta(yaw-camYaw)*(1-exp(-dt*(landscape()?6.9:7.9)));camDistance=damp(camDistance,(input.gas?.28:0)+(p.jet*.77),4,dt);
  camFov=damp(camFov,(hood?68:far?60:54)+speed*(cfg.speed63?.116:0)+(p.jet*[0,6,9][cfg.speed63]),3.6,dt);
  fov=camFov+([0,2,7][cfg.speed63]-2)*ease(speed/74);
  let z=far?-8.35:-6.28,dist=z-camDistance+(1-cfg.distance90)*1.22;
  let bump=Number(cfg.shakeOn)*shake*(rnd()-.5);
- from=add(pose,trans(rot(camYaw,slope(p.s)),[bump,(far?3.64:2.43)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003,dist]));
- target=add(pose,trans(rot(a+delta(camYaw-a)*(layout===2?1:.52),slope(p.s)),[bump,far?.58:.72,4.75]));
+ from=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump,(far?3.64:2.43)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003,dist]));
+ target=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump,far?.58:.72,4.75]));
  if(cfg.cam===2){from=local(p,0,spec().height*.78+.324,.92);target=local(p,0,.86,10.54)}
  if(cfg.cam===3){let h=spec().height*.787+.089+cfg.seatY*.018;from=local(p,-.37,h,.06+cfg.seatZ*.025);target=local(p,-.37,h-1.65,18);fov=72+speed*[0,.045,.085][cfg.speed63]+p.jet*[0,2,4][cfg.speed63]}
  if(cfg.cam===4){from=local(p,0,.51,2.8);target=local(p,0,.69,15)}
  if(rev>.001&&!hood){
- let next=add(pose,trans(rot(camYaw,slope(p.s)),[0,4.35,dist-1.87]));
+ let next=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[0,4.35,dist-1.87]));
  from=add(mul(from,1-rev),mul(next,rev));target=add(mul(target,1-rev),mul(pose,rev))
  }
  if(!hood){

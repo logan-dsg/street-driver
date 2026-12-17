@@ -156,14 +156,14 @@ function update61(dt){
  for(let [id,r] of d.other80||[]){
    let age=(now61()-r.at)/1000;
    if(age>2){d.other80.delete(id);continue}
-   let c=r.car;c.s=damp(c.s,r.s-distanceBase+r.v*min(.16,age),19,dt);c.x=damp(c.x,r.x,19,dt);c.spin+=dt*r.v/.357
+   let c=r.car;c.s=damp(c.s,r.s-distanceBase+r.v*cos(c.yaw)*min(.16,age),19,dt);c.x=damp(c.x,r.x,19,dt);c.spin+=dt*r.v/.357
  }
  let b=d.peerCar,q=d.samples;if(!q.length)return;
  let target=now61()-(d.lan?80:66);
  while(q.length>2&&q[1].t<=target)q.shift();
  let a=q[0],z=q[1]||a,k=clamp((target-a.t)/max(1,z.t-a.t),0,1);
  let s=mix(a.s,z.s,k)+z.v*min(.18,max(0,target-z.t)/1000)*cos(z.y);
- b.s=s-distanceBase;b.x=mix(a.x,z.x,k);b.yaw=mix(a.y,z.y,k);b.v=z.v;
+ b.s=s-distanceBase;b.x=mix(a.x,z.x,k);b.yaw=delta(a.y+delta(z.y-a.y)*k);b.v=z.v;
  if(now61()-d.last<400)b.spin+=dt*b.v/.357
 }
 function roomUI61(x,d){
