@@ -38,7 +38,7 @@ if(cfg.cabinLookVersion!==1){
  save()
 }
 function startTrial(id){
- if(trial||duo||!fleet[id]||state!=='career'||!save())return;
+ if(trial||duo||!onSale(id)||!fleet[id]||state!=='career'||!save())return;
  trial={original:cfg,id,remaining:7200};
  cfg=JSON.parse(JSON.stringify(cfg));
  garage=cfg.career94;progress=cfg.progress20;

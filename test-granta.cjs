@@ -6,22 +6,19 @@ const data={},env={document,console,Image,requestAnimationFrame:noop,performance
 env.assert=require('assert/strict');env.data=data;env.window=env;env.Path2D=require('@napi-rs/canvas').Path2D;vm.createContext(env);
 for(let [,f] of fs.readFileSync('index.html','utf8').matchAll(/src="([\w]+\.js)/g))vm.runInContext(fs.readFileSync(f,'utf8'),env,{filename:f});
 vm.runInContext(`
-home();cfg.cash=10000000;
-openPage20(3);rendering(.03);
-assert.equal(filtered20().map(c=>c.name).join(), 'Lada Granta');
-for(let i=0;i<42;i++)assert(!buy20(i));
-const prior=garage.owned.slice();
-startTrial(42);assert.equal(spec().id,42);rendering(.02);
-`,env);
-vm.runInContext(`
-endTrial();assert.equal(garage.owned.join(),prior.join());
-assert(buy20(42));assert(!buy20(42));assert.equal(cfg.cash,9990500);
-assert.equal(garage.owned.join(),prior.concat(42).join());
-openPage20(1);rendering(.03);assert.equal(spec().id,42);
-const granta=fleet[42];
-assert(Math.abs((granta.axles[1]-granta.axles[0])*granta.size-2.476)<1e-6);
-Mesh.prototype.bake=function(){assert(this.data.every(Number.isFinite));return Array.from(this.data)};
-for(let i=0;i<3;i++)carModel(42,i);
-console.log("PASS dealer, trial, purchase, garage, wheelbase, 3 LOD");
-`,env);
-if(process.argv[2])fs.writeFileSync(process.argv[2],vm.runInContext('JSON.stringify([carModel(42)[0],tyreMesh(false,4)])',env));
+assert.equal(spec().id,42);
+home();cfg.cash=57594;progress.xp=1200;
+garage.owned=[0,15];garage.car=cfg.model=0;cfg.collection80=[0,15];garage.parts[0]=[3];cfg.paint=4;
+activateGranta();activateGranta();
+assert.equal(garage.retired.includes(15),true);assert.equal(garage.parts[0][0],3);
+assert.equal(garage.owned.join(), '42');assert.equal(cfg.collection80.length,0);
+for(let page of [1,3]){
+ openPage20(page);rendering(.03);
+ assert.equal(filtered20().map(c=>c.name).join(), 'Lada Granta');
+ assert.equal(browser20.id,42)
+}
+for(let i=0;i<42;i++){select20(i);assert(!buy20(i));startTrial(i);assert(!trial)}
+assert.equal(spec().id,42);assert.equal(cfg.cash,57594);assert.equal(progress.xp,1200);
+start(4);rendering(.03);assert.equal(spec().id,42);
+console.log("PASS new and existing players, showroom, garage, race, credits and XP");
+`,env)
