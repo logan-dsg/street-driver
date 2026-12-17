@@ -173,28 +173,19 @@ function stats60(x){
  box(a,172,w,442,'#0b1321ec',14,'#86ccd433');
  text('ПРОФИЛЬ ВОДИТЕЛЯ',a+26,210,20,'#74eaff');
  let stats=cfg.stats60;
- for(let [i,[s,v]] of [['Пробег',(stats.metres/1000).toFixed(1)+' км'],['Максимальная скорость',Math.round(stats.top)+' км/ч'],['Близкие обгоны',stats.passes],['Уступили дорогу',stats.given],['Удары',stats.hits],['Победы в испытаниях',stats.won],['Машины в карьере',cfg.owned60.length+' / '+fleet.length]].entries()){
+ for(let [i,[s,v]] of [['Пробег',(stats.metres/1000).toFixed(1)+' км'],['Максимальная скорость',Math.round(stats.top)+' км/ч'],['Близкие обгоны',stats.passes],['Уступили дорогу',stats.given],['Удары',stats.hits],['Победы в испытаниях',stats.won],['Машины в карьере',garage.owned.length+' / '+collectionSize()]].entries()){
  let y=265+i*48;line(a+24,y-23,a+w-24,y-23,'#ffffff1f',1);text(s,a+26,y,17,muted);text(String(v),a+w-26,y,23,white,'right',true)
  }
 }
 function dealer60(x){
  let a=x+680,w=W-x-a;
- let n=cfg.careerCar60,car=fleet[n],owned=cfg.owned60.includes(n),cost=500+100*(n%7)+Math.round(car.limit/10)*50;
+ const car=fleet[garage.car];
  box(a,135,w,514,'#0b1424ef',16,'#81cee438');
  text('ГАРАЖ КАРЬЕРЫ',a+23,178,20,'#91e4ff');
  text(car.name,a+22,235,37,white,'left',true,w-45);
  text(car.motor+'    /    '+car.drive+'    /    '+Math.round(car.limit*3.6)+' км/ч',a+23,281,17,muted);
- choice(a+16,320,w-32,'Модель',fmt(n+1)+'/'+fleet.length,d=>{cfg.careerCar60=wrap(n+d,fleet.length)});
- btn(a+16,402,w-32,65,owned?cfg.careerPick60===n?'Выбрана':'Выбрать':cost+' CR   •   Купить',()=>{
- if(!owned){
- if(cfg.cash<cost){levelMsg='Не хватает CR';return}
- cfg.cash-=cost;cfg.owned60.push(n)
- }
- cfg.careerPick60=n;levelMsg=''
- },true);
- text('На старт выйдет',a+23,521,17,muted);
- text(fleet[cfg.careerPick60].name,a+23,563,28,white,'left',true,w-45);
- text(levelMsg||'Вне карьеры доступны все авто',a+22,615,16,'#96defe','left',false,w-40)
+ btn(a+16,320,w-32,65,'Мой гараж',()=>openPage20(1));
+ btn(a+16,402,w-32,65,'Автосалон',()=>openPage20(3),true);
 }
 function milestone60(p,u,dt){
  if(trial)return;

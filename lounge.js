@@ -1,7 +1,7 @@
 'use strict';
 const gold20='#ff5722', mint20='#43e6ad', metal20='#b4bdca', panel20='#141923ec';
 let browser20={id:7,part:0,filter:0,make:0,drive:0,available:0,sort:0,flash:0};
-const makes20=['Марка',...new Set(stock20.map(c=>c.make))];
+const makes20=['Марка',...new Set(stock20.filter(c=>onSale(c.id)).map(c=>c.make))];
 const drives20=['Привод','FWD','RWD','AWD'];
 const filters20=['Все классы',...classes20];
 const access20=['Все авто','По карману','Избранное','Не куплены','В гараже'];
@@ -9,7 +9,7 @@ function filtered20(){
  const f=browser20;
  const items=stock20.filter(c=>{
    if(careerPage===1)return garage.owned.includes(c.id);
-   return (!f.filter||c.grade===f.filter-1)&&(!f.make||c.make===makes20[f.make])&&
+   return onSale(c.id)&&(!f.filter||c.grade===f.filter-1)&&(!f.make||c.make===makes20[f.make])&&
     (!f.drive||c.drive===drives20[f.drive])&&[true,c.cost<=cfg.cash,progress.favs.includes(c.id),!garage.owned.includes(c.id),garage.owned.includes(c.id)][f.available];
  });
  if(f.sort===2)return items.sort((a,b)=>rating20(b)-rating20(a));
@@ -17,7 +17,7 @@ function filtered20(){
  return f.sort===1?items.reverse():items;
 }
 function openPage20(page){
- garagePreset(0);zoomLevel=1;browser20.pan=null;browser20.roll=null;browser20.reveal=0;browser20.sheet=null;browser20.changed=0;careerPage=page;careerMessage='';browser20.id=garage.car;
+ garagePreset(0);zoomLevel=1;browser20.pan=null;browser20.roll=null;browser20.reveal=0;browser20.sheet=null;browser20.changed=0;careerPage=page;careerMessage='';browser20.id=page===3?grantaId:garage.car;
  open64('career');section66(1);
 }
 function tile20(x,y,w,h,label,action,hot=false,iconName=''){
@@ -37,7 +37,7 @@ function bar20(x,y,w,t,col=gold20){
 function rating20(c,parts=garage.parts[c.id]||[]){return Math.round(c.limit*4.3+c.power*15+c.grip*120+parts.reduce((a,b)=>a+b,0)*4)}
 function goal20(x,y,w){
  const car=price20(garage.target);
- if(!car||garage.owned.includes(car.id))return;
+ if(!car||!onSale(car.id)||garage.owned.includes(car.id))return;
  const left=max(0,car.cost-cfg.cash);
  text(car.name,x,y,24,white,'left',true,w*.65);
  text(Math.min(100,floor(100*cfg.cash/car.cost))+'%',x+w,y,18,mint20,'right');
@@ -78,8 +78,8 @@ function showroom20(x){
   const fields=[['filter',filters20],['make',makes20],['drive',drives20],['available',access20],['sort',['Цена ↑','Цена ↓','Рейтинг ↓','Скорость ↓']]];
   fields.forEach(([key,values],i)=>tile20(x+i*(width+10),108,width,62,values[f[key]],()=>{f.sheet={key,values,page:0};buttonDown={}},!!f[key]));
  }else{
-  text(garage.owned.length+' из '+fleet.length+' машин',x,136,20,ice25);
-  bar20(x+204,133,210,garage.owned.length/fleet.length,ice25);
+  text('В гараже · '+garage.owned.length,x,136,20,ice25);
+  bar20(x+204,133,210,garage.owned.length/collectionSize(),ice25);
   tile20(r-225,108,225,62,'Автосалон',()=>openPage20(3),false,'shop');
  }
  const list=filtered20();
@@ -142,7 +142,7 @@ function showroom20(x){
   if(progress.favs.includes(c.id))text('★',l+b-12,593,13,gold20,'center');
   text(garage.owned.includes(c.id)?'В гараже':money25(c.cost),l+b/2,678,13,dim25,'center',false,b-10);
   const tw=min(105,b-10);
-  if(atlas65.naturalWidth)ui.drawImage(atlas65,c.id%6*432,floor(c.id/6)*216,432,216,l+(b-tw)/2,627-tw/4,tw,tw/2);
+  if(c.id===grantaId)grantaCard(l+b/2,627,tw);else if(atlas65.naturalWidth)ui.drawImage(atlas65,c.id%6*432,floor(c.id/6)*216,432,216,l+(b-tw)/2,627-tw/4,tw,tw/2);
   if(garage.owned.includes(c.id))circ(l+12,592,4,ice25);
   text(c.name,l+b/2,659,15,white,'center',false,b-12);
   if(l>=x+61&&l+b<=end-58)tap(l,579,b,111,()=>choose(c.id));
@@ -283,12 +283,12 @@ function results20(){
  if(up)bar20(a,370,b,min(1,(performance.now()-(ride.showAt??=performance.now()))/800),mint20);
  const tasks=Number(progress.daily.km>=10)+Number(progress.daily.passes>=30)+Number(progress.week.km>=150)+Number(progress.week.drift>=60);
  const car=price20(garage.target);
- if(car&&!garage.owned.includes(car.id))goal20(a+8,409,b-16);
+ if(car&&onSale(car.id)&&!garage.owned.includes(car.id))goal20(a+8,409,b-16);
  else{
   fit30(fleet[garage.car].name,a+8,407,b*.62,25,white,'left',true);
   fit30('Баланс  '+money25(cfg.cash),a+b-8,407,b*.36,18,ice25,'right');
-  bar20(a+8,431,b-16,garage.owned.length/fleet.length,ice25);
-  fit30('Коллекция   '+garage.owned.length+' из '+fleet.length,a+8,458,b-16,17,metal20,'left');
+  bar20(a+8,431,b-16,garage.owned.length/collectionSize(),ice25);
+  fit30('Коллекция   '+garage.owned.length+' из '+collectionSize(),a+8,458,b-16,17,metal20,'left');
  }
  fit30('Задания за день и неделю',a+8,511,b-230,19,metal20,'left');
  for(let j=0;j<4;j++)box(a+b-185+j*32,508,26,7,j<tasks?mint20:'#ffffff30',3);
@@ -296,4 +296,14 @@ function results20(){
  const actions=[['Повторить',restartCareerRace],['Гараж',openCareerGarage],['Тюнинг',()=>{home();openPage20(2)}],['Главная',home]];
  const step=(b+12)/4;
  actions.forEach(([s,fn],i)=>tile20(a+i*step,553,step-12,89,s,fn,i===0));
+}
+function grantaCard(x,y,w){
+ ui.save();ui.translate(x,y);ui.scale(w/100,w/100);
+ const fill=(path,col)=>{ui.fillStyle=col;ui.fill(new Path2D(path))};
+ fill('M2 6 Q2 0 7 -2 L28 -7 Q40 -18 47 -18 L64 -18 Q70 -18 84 -9 L97 -7 L98 8 L3 10Z','#edeef0');
+ fill('M32 -7 Q41 -16 47 -16 L53 -16 L52 -7Z M55 -16 L65 -16 L79 -8 L55 -7Z','#273345');
+ fill('M93 -6 L98 -5 L98 1 L94 0Z','#e42938');
+ fill('M28 2 L71 1 L69 3 L28 4Z','#32333a');
+ for(let a of [20,78]){circ(a,9,8,'#090b10');circ(a,9,5,'#abb2b8');circ(a,9,2,'#505660')}
+ ui.restore()
 }

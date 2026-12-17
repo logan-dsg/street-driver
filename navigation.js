@@ -48,7 +48,7 @@ function rows64(){
  ['Помощники',{s:'Лимит скорости',a:['Выкл',...Array.from({length:9},(_,i)=>60+i*30+' км/ч')],v:cfg.cap?cfg.cap/30-1:0,set:v=>cfg.cap=v?(v+1)*30:0},t('Помощь в поворотах','assist'),t('Стабилизация ESP','esp'),t('Контроль тяги','tcs'),t('ABS','absOn')]
  ];
  if(state==='garage')return [
- ['Машина',f('Модель',spec().name,()=>openPage20(1)),f('Каталог',fleet.length+' машин',()=>openPage20(3)),f('Номер TJ',mark62(cfg),()=>edit62(1))],
+ ['Машина',f('Модель',spec().name,()=>openPage20(1)),f('Каталог','Lada Granta',()=>openPage20(3)),f('Номер TJ',mark62(cfg),()=>edit62(1))],
  ['Цвет',c('Краска','coat',['Глянец','Матовая','Хром','Карбон','Хамелеон']),c('Полосы','vinyl',['Нет','Чёрные','Белые','Красные']),t('Свой цвет RGB','custom'),...[0,1,2].map(i=>({s:['Красный','Зелёный','Синий'][i],a:Array.from({length:18},(_,j)=>j*15),v:Math.round(cfg.rgb[i]/15),set:j=>{cfg.rgb[i]=j*15;cfg.custom=true}}))],
  ['Кузов',c('Аэродетали','body80',['Стандарт','Расширители','GT + жабры']),c('Обвес','kit60',['Заводской','Спорт','Карбон']),t('Спойлер','wing'),c('Тонировка','tint',['Светлая','Средняя','Тёмная','Чёрная']),c('Подсветка','neon',['Нет','Голубая','Розовая','Лайм','Оранжевая']),c('Свет фар','bulb60',['Лёд','Тёплый','Белый'])],
  ['Ходовая',c('Резина','compound80',['Универсал','Полуслик','Зимняя']),c('Диски','rims',['Штатные','Графит','Бронза','Титан','Мультиспицы']),c('Занижение','lower',['0 см','2 см','4 см','6 см']),c('Развал','camber',['0°','2°','4°','6°']),c('Пружины','spring60',['Штатные','Мягкие','Спорт'])],
@@ -195,7 +195,7 @@ atlas65.src='fleet65.webp';
 const gallery65={favorites:false,sort:0,swipe:null};
 cfg.stars65??=[];
 function list65(){
- let a=fleet.filter(c=>!gallery65.favorites||cfg.stars65.includes(c.id));
+ let a=fleet.filter(c=>onSale(c.id)&&(!gallery65.favorites||cfg.stars65.includes(c.id)));
  if(gallery65.sort===1)a.sort((a,b)=>b.limit-a.limit);
  if(gallery65.sort===2)a.sort((a,b)=>a.name.localeCompare(b.name));
  return a
@@ -234,7 +234,7 @@ function catalog64(x){
  box(l,y+115,w,52,gradient(l,y+115,l,y+167,'#06102100','#07101c99'));
  ui.beginPath();ui.ellipse(mid,y+134,w*.35,12,0,0,TAU);ui.fillStyle='#07101cac';ui.fill();
  let tw=min(383,w*.96);
- if(atlas65.naturalWidth)ui.drawImage(atlas65,i%6*432,floor(i/6)*216,432,216,mid-tw/2,y+88-tw/4,tw,tw/2);
+ if(i===grantaId)grantaCard(mid,y+88,tw);else if(atlas65.naturalWidth)ui.drawImage(atlas65,i%6*432,floor(i/6)*216,432,216,mid-tw/2,y+88-tw/4,tw,tw/2);
  box(l,y+163,w,68,'#111d2ff5');
  text(c.name,l+17,y+185,25,white,'left',true,w-135);
  text(c.motor+'    /    '+c.drive,l+18,y+213,16,'#b6cae0');

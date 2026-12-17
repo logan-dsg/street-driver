@@ -55,7 +55,7 @@ function badge25(x,y,c){
 }
 function streetHome(x){
  const r=W-x,p=careerProgress(),car=price20(garage.car),target=price20(p.target);
- const goal=target&&!garage.owned.includes(target.id)?target:null;
+ const goal=target&&onSale(target.id)&&!garage.owned.includes(target.id)?target:null;
  const level=level20(),xp=(progress.xp-300*(level-1)**2)/(300*(2*level-1));
  box(0,0,W,222,gradient(0,0,0,222,'#040a15fa','#040a1500'));
  box(0,420,W,300,gradient(0,420,0,720,'#05091100','#050911fc','#050911'));
@@ -87,7 +87,7 @@ function streetHome(x){
   box(a,588,step-10,104,buttonDown&&Object.values(buttonDown).some(b=>b.x===a)?'#344158':'#202735',10,'#ffffff18');
   dashboardIcon(key,a+17,602,31);
   text(label,a+17,663,21,white,'left',false,step-36);
-  if(i===0)text(garage.owned.length+'/'+fleet.length,a+step-24,616,15,ice25,'right');
+  if(i===0)text(garage.owned.length+'/'+collectionSize(),a+step-24,616,15,ice25,'right');
   if(i===4&&progress.claimed<day20())circ(a+step-32,615,6,orange);
   tap(a,588,step-10,104,()=>openPage20(page));
  });

@@ -9,10 +9,10 @@ const factoryPaint={...snapshotPaint(),stage:0,tyres:0,pads:0,n2:0,swap60:0,air6
 
 const economy={bands:[[0,0],[20000,50000],[60000,120000],[150000,300000],[350000,750000],[800000,2000000]],base:[500,600,750,850,650,550,800,650,900]};
 const stock20=fleet.map(c=>{
- const grade=c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
+ const grade=onSale(c.id)?0:c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
  const [low,high]=economy.bands[grade];
  const ratio=Math.min(1,Math.max(0,(c.limit-[0,60,71,80,85,98][grade])/[1,11,9,5,13,12][grade]*.7+(c.power-9)*.04));
- const cost=Math.round((low+(high-low)*ratio)/500)*500;
+ const cost=onSale(c.id)?9500:Math.round((low+(high-low)*ratio)/500)*500;
  return {...c,grade,cost,make:/^(Mercedes|AMG |G63 )/.test(c.name)?'Mercedes-Benz':c.name.startsWith('Li Auto')?'Li Auto':c.name.split(' ')[0]};
 }).sort((a,b)=>a.cost-b.cost);
 const price20=id=>stock20.find(c=>c.id===id);
@@ -33,6 +33,7 @@ function migrate20(){
 cfg.fade20??=0;
 migrate20();
 let progress=cfg.progress20;
+progress.looks[grantaId]??={...factoryPaint,paint:7,wing:0,lower:0,camber:0,track68:0};
 let garage=cfg.career94;
 Object.defineProperty(garage,'credits',{get:()=>cfg.cash,set:v=>{cfg.cash=max(0,v)},configurable:true});
 function levels20(id=garage.car){
@@ -132,7 +133,7 @@ function claimDay(){
 
  if(progress.streak===5){progress.gold=true;label='Диски · Внешний вид → Улучшения'}
  if(progress.streak===7){
-   const gift=stock20.find(c=>!garage.owned.includes(c.id)&&c.grade===1);
+   const gift=stock20.find(c=>onSale(c.id)&&!garage.owned.includes(c.id)&&c.grade===1);
    if(gift){garage.owned.push(gift.id);label=gift.name;if(garage.target===gift.id)delete garage.target}else{cfg.cash+=10000;label='10 000 CR'}
  }
  progress.history.unshift('Бонус дня '+progress.streak+(amount?'   +'+amount+' CR':'   ·   '+label));
@@ -149,7 +150,7 @@ function purchase(commit){
 }
 function buy20(id){
  const car=price20(id);
- if(!car||garage.owned.includes(id)||cfg.cash<car.cost)return false;
+ if(!onSale(id)||!car||garage.owned.includes(id)||cfg.cash<car.cost)return false;
  return purchase(()=>{cfg.cash-=car.cost;garage.owned.push(id);
  if(garage.target===id)delete garage.target;
  progress.history.unshift('Куплено · '+car.name);
@@ -162,3 +163,4 @@ function upgrade20(i){
 }
 function upgradePrice(i){return economy.base[i]*9*[1,3,7,15,28][levels20()[i]]}
 save();
+function collectionSize(){return garage.owned.length+Number(!garage.owned.includes(grantaId))}
