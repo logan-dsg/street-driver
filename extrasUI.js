@@ -83,11 +83,11 @@ function editor(){
  btn(48,46,232,62,'Назад',backGame);
  let x=max(35,W*.035);
  text('СХЕМА УПРАВЛЕНИЯ',W/2,150,33,white,'center');
- text('Зеркало, фары и гудок — слева. Поворотники и аварийка — под спидометром.',W/2,212,21,white,'center',false,W-100);
+ text(''+(['Удерживайте стрелки или проведите от одной к другой.','Вращайте обод пальцем. Отпустите для возврата в центр.','Перемещайте ползунок влево и вправо. Отпустите для возврата.'][cfg.touchMode])+'',W/2,212,21,white,'center',false,W-100);
  text('Проведите пальцем вверх по педали газа для полного разгона.',W/2,259,20,muted,'center',false,W-100);
  const n=buttons.length;
- quick34(x,player);pedals34(x);buttons.length=n;holds.length=0;
- text('Поворот',x+171,453,21,white,'center');
+ quick34(x,player,true);pedals34(x);buttons.length=n;holds.length=0;
+ text('Поворот',steeringCenter(x),439,21,white,'center');
  text('Тормоз',W-x-258,538,17,white,'center');
  text('Газ',W-x-87,694,17,white,'center')
 }

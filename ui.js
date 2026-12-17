@@ -71,12 +71,19 @@ hud.onpointerdown=e=>{
  if(state==='catalog'){let [sx,sy]=xy(e);gallery65.swipe={sx,sy,id:e.pointerId}}
  let [x,y]=xy(e),b=hitTest(buttons,x,y),h=state==='play'?hitTest(holds,x,y):null;
  if(b&&b.state===state&&(!h||x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h))buttonDown[e.pointerId]=b;
+ else if(h?.id==='steerTouch'){
+  if(!stick){
+   stick={...h,id:e.pointerId,value:0,angle:null,travel:0};
+   moveSteering(x,y)
+  }
+ }
  else if(h)touches.set(e.pointerId,h.id);
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
  else if(!(state==='career'&&browser20.sheet)&&!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
 };
 hud.onpointermove=e=>{
  let [x,y]=xy(e);
+ if(stick?.id===e.pointerId){moveSteering(x,y);return}
  if(state==='career'&&browser20.pan?.id===e.pointerId){
   browser20.pan.offset=x-browser20.pan.sx;return
  }
@@ -113,11 +120,23 @@ hud.onpointerup=e=>{
 };
 hud.onpointercancel=hud.onlostpointercapture=e=>{if(state==='career'&&browser20.pan?.id===e.pointerId)browser20.pan=null;if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null};
 hud.oncontextmenu=e=>e.preventDefault();
+function hasArrowTouch(sign){for(const id of touches.values())if(id===(sign>0?"right":"left"))return true;return false}
 function readInput(dt=1/60){
  for(let k in input)input[k]=false;
  for(let k of touches.values())input[k]=true;
  for(let key in keyMap)if(keyState[key])input[keyMap[key]]=true;
  readPad(dt);
+ if(stick)input.turn=stick.value;
+ else if(cfg.touchGain!==1&&cfg.touchGain!=null&&(input.left||input.right)&&!input.turn){
+  const sign=Number(!!input.right)-Number(!!input.left);
+  if(sign&&hasArrowTouch(sign)){
+
+   if(readInput.side!==sign)readInput.held=0;
+   readInput.side=sign;readInput.held+=dt;
+   input.turn=sign*(cfg.touchGain===0?min(1,.32+readInput.held*2.6):1);
+   input.touchFast=cfg.touchGain===2
+  }
+ }else readInput.side=0;
  if(state==='play'){
  if(input.cruise34&&!input.gas)input.gas=.52;
  backLook=!!(input.rear||keyState.KeyV||(pad.buttons&2048))
@@ -236,6 +255,49 @@ function gauge(x,y){
  ui.restore()
 }
 // One 720-unit layout for landscape and rotated portrait. Padding never overlaps.
+function steeringCenter(x){
+ const extra=cfg.touchPlacement===1?-min(x-6,32):cfg.touchPlacement===2?max(0,min(70,W*.5-x-276)):0;
+ return x+171+extra
+}
+function moveSteering(x,y){
+ const s=stick,dx=x-s.cx,dy=y-s.cy,gain=[.72,1,1.42][cfg.touchGain]||1;
+ if(s.mode===2){
+  const v=clamp(dx/s.radius,-1,1);
+  s.value=Math.sign(v)*Math.pow(max(0,(abs(v)-.035)/.965),1/gain);
+  return
+ }
+ if(dx*dx+dy*dy<.065*s.radius*s.radius){s.angle=null;return}
+ const angle=Math.atan2(dy,dx);
+ if(s.angle!==null){
+  const d=angle-s.angle;
+  s.travel=clamp(s.travel+Math.atan2(sin(d),Math.cos(d))*gain,-2.15,2.15);
+  s.value=s.travel/2.15
+ }
+ s.angle=angle
+}
+function touchSteering(x,size){
+ const mode=cfg.touchMode,cx=steeringCenter(x),cy=cfg.manual?600:586,radius=(mode===1?(cfg.manual?91:100):135)*size;
+ const w=2*radius+30,h=mode===1?w:126;
+ holds.push({id:'steerTouch',mode,cx,cy,radius,x:cx-w/2,y:cy-h/2,w,h});
+ const v=stick?.value??clamp(player.steer||0,-1,1),accent=stick?'#43e6ad':'#8bdcf7';
+ ui.save();ui.translate(cx,cy);ui.lineCap='round';
+ if(mode===1){
+  ui.rotate(v*2.15);
+  circ(0,0,radius,'#090b1066','#111823ed',19);
+  circ(0,0,radius+8,'#00000000','#ffffff88',2);
+  for(let a of [-1,1])line(0,6,a*(radius-5),-10,'#c0cede',12);
+  line(0,0,0,radius-6,'#8492a4',15);
+  circ(0,0,30,'#141923',accent,3);
+  line(-9,-radius,9,-radius,accent,9)
+ }else{
+  box(-w/2,-40,w,80,'#090b10bb',30,'#ffffff55');
+  line(-radius,0,radius,0,'#526174',6);
+  for(let i=-4;i<=4;i++)line(i*radius/4,-11,i*radius/4,11,i?'#ffffff55':white,2);
+  line(0,0,radius*v,0,accent,6);circ(radius*v,0,24,'#141923',accent,4);
+  line(radius*v,-8,radius*v,8,white,3)
+ }
+ ui.restore()
+}
 function pedals34(x){
  const r=W-x,size=[.85,1,1.1][cfg.buttonSize]||1;
  const zones=[
@@ -244,7 +306,12 @@ function pedals34(x){
   ['nitro',r-396,464,116,120],['gas',r-87,473,154,160],['cruise34',r-87,612,154,118]
  ];
  ui.save();ui.globalAlpha*=[1,.8,.6,.4][cfg.fade20||0];
- for(const [id,cx,cy,w,h] of zones){
+ const analog=cfg.touchMode===1||cfg.touchMode===2;
+ if(analog)touchSteering(x,size);
+ for(const [id,baseX,cy,w,h] of zones){
+  const arrow=id==='left'||id==='right';
+  if(analog&&arrow)continue;
+  const cx=baseX+(arrow?steeringCenter(x)-x-171:0);
   let steer=id==='left'||id==='right',gas=id==='gas'||id==='cruise34',brake=id==='brake';
   let active=id==='gas'?input.gas>.6:input[id],accent=id==='nitro'?'#58e7ff':brake||id==='hand'?'#ff704a':'#83ffdd';
   let tw=w*(size/1.1),th=h*(size/1.1);
