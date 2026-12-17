@@ -119,7 +119,7 @@ function loop(ms){
  if(!cine66.started)start66();
  let rate=perfManager.tick(ms);
  if(state==='pause'||state==='finish')rate=20;
- else if(state==='home'&&!cine66.active)rate=30;
+ else if(state==='home')rate=cfg.eco?30:limits[cfg.fpsCap]||120;
  else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
  if(!dueFrame93(ms,rate)){requestAnimationFrame(loop);return}
  let elapsed=(ms-last)*.001;last=ms;let dt=min(.12,max(0,elapsed));
