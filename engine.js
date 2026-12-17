@@ -103,7 +103,7 @@ class Mesh{
  bake(capacity=0){
  let vao=gl.createVertexArray();gl.bindVertexArray(vao);let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.data),gl.STATIC_DRAW);
  let i=0,offset=0;for(let n of [3,3,4,3]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i++,n,gl.FLOAT,false,52,offset);offset+=n*4}
- const idx=quadIndices35(this.used/52),count=this.used/52*6;
+ const idx=this.triangleIndices?{data:this.triangleIndices,type:5123}:quadIndices35(this.used/52),count=this.triangleIndices?.length??this.used/52*6;
  if(!idx.buffer){
   idx.buffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx.buffer);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx.data,gl.STATIC_DRAW)
@@ -117,14 +117,14 @@ class Mesh{
  gl.drawElementsInstanced(gl.TRIANGLES,count,idx.type,0,n)
  }
  }
- let draw=function(o=zero,r=I,u=main.u){gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,idx.type,0)}
+ const ownIndices=!!this.triangleIndices;let draw=function(o=zero,r=I,u=main.u){gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,idx.type,0)}
  draw.instances35=(o,r,extra,n)=>{
   const u=main.u;
   gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);
   gl.uniformMatrix4fv(u['instance35[0]'],false,extra,0,(n-1)*16);
   gl.bindVertexArray(vao);gl.drawElementsInstanced(gl.TRIANGLES,count,idx.type,0,n)
  };
- draw.triangles=count/3;draw.dispose=()=>{gl.deleteVertexArray(vao);gl.deleteBuffer(buf)};return draw
+ draw.triangles=count/3;draw.dispose=()=>{if(ownIndices)gl.deleteBuffer(idx.buffer);gl.deleteVertexArray(vao);gl.deleteBuffer(buf)};return draw
  }
 }
 

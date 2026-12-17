@@ -68,6 +68,6 @@ const factoryRuns=[[2.67,25.7],[2.78,28.2],[2.69,28],[3.29,29.6],[2.63,25.5],[2.
 
 // Stable vehicle keys, independent of dealer inventory.
 const grantaId=42;
-fleet.push({id:grantaId,name:'Lada Granta',motor:'I4',power:3.65,limit:48,grip:.91,drift:.85,redline:6100,size:4.26/4.68,mass:1075,drive:'FWD',track:[1.414,1.43]});
-factoryRuns.push([11.3,27.6]);
+fleet.push({id:grantaId,name:'ВАЗ‑2107',motor:'I4',power:3.65,limit:48,grip:.91,drift:.85,redline:6100,size:4.088/4.68,mass:1075,drive:'RWD',track:[1.32,1.32],importedVaz:true});
+factoryRuns.push([10.74,27.6]);
 const onSale=id=>id===grantaId;

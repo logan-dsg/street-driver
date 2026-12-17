@@ -104,13 +104,13 @@ void main(){modelPos=pos;vec3 panel=pos;
  }
  vec3 vn=norm;
  if(col.a>1.5){
- float a=col.a<2.5?-gate68.x:col.a<3.5?gate68.y:col.a<4.5?-gate68.z:gate68.w;
+ bool rearDoor=col.a>5.5;float a=rearDoor?(col.a<6.5?-gate68.x:gate68.y):col.a<2.5?-gate68.x:col.a<3.5?gate68.y:col.a<4.5?-gate68.z:gate68.w;
  a*=1.08;mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
- if(col.a<3.5){
- vec2 pivot=vec2(sign(pos.x)*dim68.x*.94,.87);
+ if(col.a<3.5||rearDoor){
+ vec2 pivot=vec2(sign(pos.x)*dim68.x*.94,rearDoor?-.033:abs(dim68.w-1.421)<.0001?.827:.87);
  panel.xz=pivot+turn*(panel.xz-pivot);vn.xz=turn*vn.xz;
  }else{
- vec2 pivot=vec2(dim68.w*.59,col.a<4.5?dim68.y:dim68.z);
+ vec2 pivot=vec2(abs(dim68.w-1.421)<.0001?(col.a<4.5?.942:.892):dim68.w*.59,col.a<4.5?dim68.y:dim68.z);
  panel.yz=pivot+turn*(panel.yz-pivot);vn.yz=turn*vn.yz;
  }
  }

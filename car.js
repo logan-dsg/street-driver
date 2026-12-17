@@ -78,7 +78,7 @@ const blueprints=[
 ];
 for(let [i,c] of fleet.entries()){
  if(i===grantaId){
-  Object.assign(c,{flushTrim:true,height:1.5,belt:1.01,back:1.027,nose:.886,rear:-1.67,roof:-.81,end:.26,screen:1.19,cw:.659,axles:[-1.184/c.size,1.292/c.size],width:.85,radius:.302,crown:.031,face:'granta',lights:'granta',vent:'plain',pipe:'single',cluster:0,doors:4,suv:false,tail:.82,head:.763});
+  Object.assign(c,{height:1.421,belt:.92,back:.896,nose:.918,rear:-1.324,roof:-1.344/c.size,end:.61,screen:1.067/c.size,cw:.66,axles:[-.9765/c.size,1.4127/c.size],width:.765,radius:.296,crown:.031,face:'granta',lights:'granta',vent:'plain',pipe:'single',cluster:0,doors:4,suv:false,tail:.642,head:.687});
   continue
  }
  let [height,belt,back,nose,rear,roof,end,screen,cw,front,backAxle,width,radius,crown,face,lights,vent,pipe,cluster,doors]=blueprints[c.donor??i];
@@ -597,8 +597,10 @@ function grantaTrim(m,wing,lod,layer,tube){
  beam(m,[0,1.49,-.18],[0,1.739,-.257],.009,.009,black)
 }
 
+fleet[grantaId].tips=[[-.435,.24,.032,.032]];
 const models=new Map();
 function meshFor(id,lod){
+ if(id===grantaId)return vazModel();
  let key=id*3+lod;
  let model=models.get(key);
  if(model)models.delete(key);
@@ -666,8 +668,8 @@ function drawCar(p,isPlayer,flip=false){
  }
  gl.uniform1f(u.vinyl,0);gl.uniform1f(u.damage,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
  gl.uniform1f(u.rim68,isPlayer?cfg.rim68:0);
- if((typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
- const wheel=wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=road(p.s,p.x);
+ if(!c.importedVaz&&(typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
+ const wheel=c.importedVaz&&(!isPlayer||!cfg.rims)?vazMesh(1):wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=road(p.s,p.x);
  let firstCenter,firstBasis,n=0;
  for(let side of [-1,1])for(let z of c.axles){
  let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(p.springs[(z>0?2:0)+(side>0?1:0)]*.14,-.007,.007):0),z*c.size]));

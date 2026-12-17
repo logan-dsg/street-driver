@@ -102,16 +102,16 @@ function shadow(p,dusk){
  fx.plane(pos,mul(x,1.56),mul(z,3.45),0x060610,.87);
  fx.plane(pos,mul(x,1.32),mul(z,3.13),0x04040b,.87);
  fx.plane(add(pos,[-.41,0,-.81]),mul(x,1.65),mul(z,3.6),0x080816,.49);
- const lampBase=car.flushTrim?road(p.s,p.x,p.bounce-(p===player?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)):null;
- const lampFrame=car.flushTrim?frameFor(p):null;
+ const lampBase=car.importedVaz?road(p.s,p.x,p.bounce-(p===player?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)):null;
+ const lampFrame=car.importedVaz?frameFor(p):null;
  for(let side of [-1,1]){
  for(let a of car.axles)fx.plane(add(pos,trans(m,[.92*side,0,a*car.size])),mul(x,.37),mul(z,.65),0x060610,.87);
- const lamp=car.flushTrim?(x,y,z)=>add(lampBase,trans(lampFrame,[side*x,y,(z-endBend(car,x,z))*car.size])):null;
- let rear=car.flushTrim?lamp(.61,.813,-2.359):local(p,.674*side,car.tail,-2.387*car.size),front=car.flushTrim?lamp(.55,.744,2.361):local(p,.73*side,car.head,2.391*car.size);
+ const lamp=car.importedVaz?(x,y,z)=>add(lampBase,trans(lampFrame,[side*x,y,z])):null;
+ let rear=car.importedVaz?lamp(.51,.64,-2.021):local(p,.674*side,car.tail,-2.387*car.size),front=car.importedVaz?lamp(.528,.68,1.991):local(p,.73*side,car.head,2.391*car.size);
  if(p===player&&cfg.neon)glow.plane(add(pos,trans(m,[side*.91,.025,0])),mul(x,1.06),mul(z,2.24),[0,0x19c6ff,0xff1574,0x72ff2a,0xea7432][cfg.neon],.67);
  if((p.hazard>0||p.signal62===side||p.signal62===2||p.blink&&side===p.blink)&&sin(clock*10)>0){
- glow.sprite(car.flushTrim?lamp(.704,.748,2.357):local(p,.81*side,car.head,2.42*car.size),.72,.28,0xff9321,1.56);
- let turn=car.flushTrim?lamp(.675,.873,-2.36):local(p,.825*side,car.tail,-2.455*car.size);
+ glow.sprite(car.importedVaz?lamp(.694,.68,1.986):local(p,.81*side,car.head,2.42*car.size),.72,.28,0xff9321,1.56);
+ let turn=car.importedVaz?lamp(.65,.64,-2.021):local(p,.825*side,car.tail,-2.455*car.size);
  glow.sprite(turn,.44,.23,0xffa218,1.5);
  glow.sprite(turn,.95,.51,0xffa21c,.82)
  }

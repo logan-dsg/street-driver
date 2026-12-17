@@ -298,8 +298,8 @@ function results20(){
 function grantaCard(x,y,w){
  ui.save();ui.translate(x,y);ui.scale(w/100,w/100);
  const fill=(path,col)=>{ui.fillStyle=col;ui.fill(new Path2D(path))};
- fill('M2 6 Q2 0 7 -2 L28 -7 Q40 -18 47 -18 L64 -18 Q70 -18 84 -9 L97 -7 L98 8 L3 10Z','#edeef0');
- fill('M32 -7 Q41 -16 47 -16 L53 -16 L52 -7Z M55 -16 L65 -16 L79 -8 L55 -7Z','#273345');
+ fill('M1 8 L2 -6 L27 -8 L39 -20 L69 -20 L80 -8 L98 -7 L99 8Z','#edeef0');
+ fill('M31 -8 L40 -18 L52 -18 L52 -8Z M55 -18 L68 -18 L77 -8 L55 -8Z','#273345');
  fill('M93 -6 L98 -5 L98 1 L94 0Z','#e42938');
  fill('M28 2 L71 1 L69 3 L28 4Z','#32333a');
  for(let a of [20,78]){circ(a,9,8,'#090b10');circ(a,9,5,'#abb2b8');circ(a,9,2,'#505660')}
