@@ -76,15 +76,19 @@ function collide58(a,b){
  let vx=au+az*a.spinRate-bu-bz*b.spinRate,vz=av-ax*a.spinRate-bv+bx*b.spinRate;
  let closing=vx*nx+vz*nz;
  if(closing<=0)return;
+ let mag=vehiclePhysics?vehiclePhysics.solve(A,B,dx,dz,au,av,bu,bv):0;
+ const rub=vx*nz-vz*nx;
+ if(!mag){
  let la=lever(ax,az,nx,nz),lb=lever(bx,bz,nx,nz);
  let e=closing<1?0:.042+.26*exp(-closing/10);
  let j=(1+e)*closing/(inv+A.ii*la*la+B.ii*lb*lb);
  impulse58(A,ax,az,-j*nx,-j*nz);impulse58(B,bx,bz,j*nx,j*nz);
  let tx=nz,tz=-nx,ta=lever(ax,az,tx,tz),tb=lever(bx,bz,tx,tz);
- let rub=vx*tx+vz*tz;
  let jt=clamp((rub-j*(A.ii*la*ta+B.ii*lb*tb))/(inv+A.ii*ta*ta+B.ii*tb*tb),-.37*j,.37*j);
  impulse58(A,ax,az,-jt*tx,-jt*tz);impulse58(B,bx,bz,jt*tx,jt*tz);
- let mag=hypot(j,jt),dv=mag*A.im;
+ mag=hypot(j,jt);
+ }
+ let dv=mag*A.im;
  if(closing<.65&&abs(rub)<4)return;
  let last=contacts58.get(b);
  if(last&&last.a===a&&time-last.t<.32&&mag<last.j*1.8)return;

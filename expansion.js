@@ -58,9 +58,9 @@ function reward(){
  }else if(mode>0&&mode!==4&&mode!==9)prize=(winner?500:150)+min(600,passes*25);
  cfg.cash+=prize;save()
 }
-function cityDrive(dt){
+function cityDrive(dt,dx,dz){
  let p=player;
- let ns=p.s+p.v*dt*cos(p.yaw),nx=p.x+p.v*dt*sin(p.yaw);
+ let ns=p.s+dz,nx=p.x+dx;
  if(atCity(nx,ns)&&abs(nx)<589&&abs(ns)<589){journey+=abs(p.v)*dt;p.s=ns;p.x=nx}
  else{
  if(abs(p.v)>3)hit(p,abs(p.v)*.4,Math.sign(p.steer)||1);
