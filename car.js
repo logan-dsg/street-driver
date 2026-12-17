@@ -78,7 +78,7 @@ const blueprints=[
 ];
 for(let [i,c] of fleet.entries()){
  if(i===grantaId){
-  Object.assign(c,{height:1.5,belt:1.01,back:1.027,nose:.886,rear:-1.67,roof:-.81,end:.26,screen:1.19,cw:.659,axles:[-1.184/c.size,1.292/c.size],width:.85,radius:.302,crown:.031,face:'granta',lights:'granta',vent:'plain',pipe:'single',cluster:0,doors:4,suv:false,tail:.82,head:.763});
+  Object.assign(c,{flushTrim:true,height:1.5,belt:1.01,back:1.027,nose:.886,rear:-1.67,roof:-.81,end:.26,screen:1.19,cw:.659,axles:[-1.184/c.size,1.292/c.size],width:.85,radius:.302,crown:.031,face:'granta',lights:'granta',vent:'plain',pipe:'single',cluster:0,doors:4,suv:false,tail:.82,head:.763});
   continue
  }
  let [height,belt,back,nose,rear,roof,end,screen,cw,front,backAxle,width,radius,crown,face,lights,vent,pipe,cluster,doors]=blueprints[c.donor??i];
@@ -148,7 +148,11 @@ function hull(m,c,lod){
  if(lod===2)continue;
  if(id===grantaId&&z>-.91&&z<.963){
   const strip=(r,h)=>[r[14][0]+s*.009,h,r[14][2]];
-  m.q(strip(a,.492),strip(b,.492),strip(b,.552),strip(a,.552),0x252528)
+  m.q(strip(a,.492),strip(b,.492),strip(b,.552),strip(a,.552),0x252528);
+  for(const h of [.492,.552]){
+   const u=strip(a,h),v=strip(b,h);
+   m.q(u,v,add(v,[-s*.025,0,0]),add(u,[-s*.025,0,0]),graphite)
+  }
  }
  if(doorGlass){
  for(let j of [4,7])bar(trim(a,j),trim(b,j),.017,inkBlack);
@@ -164,7 +168,14 @@ function hull(m,c,lod){
  let r=rows[i],z=dir*2.34;
  for(let j=0;j<17;j++){
  let a=r[j],b=r[j+1];
- m.q(a,b,[b[0],sill,z],[a[0],sill,z],0xffffff,1,undefined,Array(4).fill([0,0,dir]))
+ const endNormals=Array(4).fill([0,0,dir]);
+ const cuts=c.flushTrim?[dir>0?.80:.94,.35,.29,.235,sill]:[sill];
+ let left=a,right=b;
+ for(const h of cuts){
+  const l=[a[0],min(h,left[1]),z],r2=[b[0],min(h,right[1]),z];
+  if(left[1]>l[1]||right[1]>r2[1])m.q(left,right,r2,l,0xffffff,1,undefined,endNormals);
+  left=l;right=r2;
+ }
  }}
  if(lod===2)continue;
  if(!lod&&doors===4){
@@ -460,9 +471,36 @@ function endBend(c,x,z){
  let f=abs(z),factor=c.id===21?.063:z<0?.169:.242;
  return Math.sign(z)*factor*(x/.93)**4*ease((f-1.88)/.46)
 }
+// Close trim perimeter edges into the shell before the common bumper warp.
+// New vehicle profiles opt in with flushTrim and use the same end stations.
+function mountTrim(m,start){
+ const d=m.data,edges=new Map();
+ const key=p=>p.map(v=>Math.round(v*1e5)).join(',');
+ for(let i=start;i<d.length;i+=52){
+  const pts=[];
+  for(let j=i;j<i+52;j+=13){
+   const z=d[j+2];
+   if(abs(z)>2.34)d[j+2]=Math.sign(z)*(2.34+(abs(z)-2.34)*.37);
+   pts.push([d[j],d[j+1],d[j+2]]);
+  }
+  if(abs(pts[0][2])<1.9)continue;
+  for(let j=0;j<4;j++){
+   const a=pts[j],b=pts[(j+1)%4],u=key(a),v=key(b);
+   if(u===v)continue;
+   const id=u<v?u+'|'+v:v+'|'+u;
+   if(edges.has(id))edges.delete(id);
+   else edges.set(id,[a,b,d[i+12]===7?0x690f19:0x20212a]);
+  }
+ }
+ const root=([x,y,z])=>[x*.91,clamp(y,.27,z>0?.81:.94),z*.939];
+ for(const [a,b,col] of edges.values())m.q(a,b,root(b),root(a),col);
+}
 function carModel(id,lod=0){
  const c=fleet[id],m=new Mesh(),wing=new Mesh();
- hull(m,c,lod);if(!lod)tag68(m,c);fascia(m,wing,c,lod);
+ hull(m,c,lod);if(!lod)tag68(m,c);
+ const trimStart=m.used;
+ fascia(m,wing,c,lod);
+ if(c.flushTrim)mountTrim(m,trimStart);
  if(lod===0&&id!==grantaId){
  for(let d of [-1,1]){
  for(const z of c.axles){
@@ -519,6 +557,7 @@ function grantaTrim(m,wing,lod,layer,tube){
    tube(x*s,.744,2.382,r,r*.92,-.013,0x576372,3,.011);
    layer(x*s-.018,x*s+.018,.73,.758,2.387,whiteLED,6)
   }
+  m.box(s*.646,.371,2.312,.121,.121,.108,black);
   tube(s*.646,.371,2.372,.074,.073,-.013,chrome,3,.012);
   tube(s*.646,.371,2.38,.048,.048,-.008,0xdee7ee,6,.016);
   // Wrap-around tail lamps, clear reverse and amber indicator sections.
@@ -541,10 +580,12 @@ function grantaTrim(m,wing,lod,layer,tube){
   }
   m.box(s*.842,.785,1.116,.018,.032,.086,0xffa109);
   if(!lod){
-   m.box(s*.196,.33,2.369,.012,.127,.01,chrome,3);
+   m.box(s*.196,.33,2.32,.012,.127,.108,chrome,3);
+   wing.box(s*.42,1.029,-2.142,.06,.09,.09,black);
    wing.box(s*.328,1.067,-2.142,.66,.039,.14,0xffffff,1)
   }
  }
+ m.box(.467,.228,-2.25,.069,.065,.224,black);
  tube(.467,.215,-2.388,.046,.042,.025,chrome,3,.009);
  tube(0,.873,-2.366,.026,.026,.013,black,0,.009);
  if(lod===2)return;
