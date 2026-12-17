@@ -208,9 +208,9 @@ void main(){
    float fall=1.-smoothstep(7.,22.,dist);
    float fres=.055+.58*pow(f,4.);
    float line30=abs(vr.y-.39+.085*vr.x);
-   float strip=1.-smoothstep(.013,.056,line30);
+   float strip=1.-smoothstep(.013,k==1?.092:.056,line30);
    float rim30=pow(max(0.,dot(r,normalize(vec3(-.64,.58,.51)))),42.);
-   reflected+=fall*(studio*strip*vec3(.62,.74,.92)+vec3(1.,.78,.54)*rim30*.42)*(fres+.32);
+   reflected+=fall*(studio*strip*(k==1?.69:1.)*vec3(.62,.74,.92)+vec3(1.,.78,.54)*rim30*.42)*(fres+.32);
    if(k==2)reflected=mix(reflected,vec3(.11,.23,.31)+reflected*.87,.32*fall);
   }
   if(studio<.5&&detail30>.5&&dist<24.&&coat!=1.){
