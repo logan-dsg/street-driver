@@ -1,0 +1,28 @@
+const vm=require('vm'),fs=require('fs'),{createCanvas,Image}=require('@napi-rs/canvas');
+const noop=()=>{},stats={draw:0,bytes:0};
+const gl=new Proxy({getShaderParameter:()=>1,getProgramParameter:(p,t)=>t==='LINK_STATUS'?1:0,createBuffer:()=>({}),createTexture:()=>({}),createVertexArray:()=>({}),createProgram:()=>({}),createShader:()=>({}),bufferData:(t,v)=>stats.bytes+=v.byteLength||Number(v),getError:()=>0,NO_ERROR:0,drawElements:()=>stats.draw++,drawElementsInstanced:()=>stats.draw++,drawArrays:()=>stats.draw++},{get:(t,k)=>t[k]??(k.toUpperCase()===k?k:noop)});
+const canvas=createCanvas(1280,720),view={getContext:()=>gl,style:{}},document={createElement:()=>createCanvas(8,8),querySelector:k=>k==='#view'?view:canvas,addEventListener:noop,fonts:{ready:Promise.resolve()},getElementById:()=>({style:{},remove:noop})};
+const data={},env={document,console,Image,requestAnimationFrame:noop,performance,Event,atob,setTimeout,clearTimeout,crypto:require('crypto').webcrypto,addEventListener:noop,dispatchEvent:noop,navigator:{getGamepads:()=>[]},localStorage:{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=v},matchMedia:()=>({addEventListener:noop}),innerWidth:1280,innerHeight:720,devicePixelRatio:1,stats,location:{href:'https://localhost/'},URL,URLSearchParams};
+env.assert=require('assert/strict');env.data=data;env.window=env;env.Path2D=require('@napi-rs/canvas').Path2D;vm.createContext(env);
+for(let [,f] of fs.readFileSync('index.html','utf8').matchAll(/src="([\w]+\.js)/g))vm.runInContext(fs.readFileSync(f,'utf8'),env,{filename:f});
+const panels=vm.runInContext(`
+Mesh.prototype.bake=function(){return Array.from(this.data)};
+const inside=vazInterior();assert(inside.every(Number.isFinite));
+const counts=Array(8).fill(0);
+for(let i=9;i<inside.length;i+=13)counts[inside[i]]++;
+assert(counts.slice(1).every(n=>n>0));inside
+`,env);
+if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(panels))
+vm.runInContext(`
+const bytes=Uint8Array.from(atob(vazData[0][0]),q=>q.charCodeAt(0));
+const coords=new Int16Array(bytes.buffer),parts=Array(8).fill(0);
+for(let i=0;i<coords.length;i+=7){
+ const tag=coords[i+6]>>5,x=coords[i]/10000,y=coords[i+1]/10000,z=coords[i+2]/10000;
+ parts[tag]++;
+ if(tag===4)assert(z>=1.066&&z<=1.911&&y>.79);
+ if(tag===5)assert(z<=-1.343&&z>=-1.926&&y>.76);
+ if([2,3,6,7].includes(tag))assert(y<1.315&&Math.abs(x)>.64&&z<.83&&z>-.90);
+}
+assert(parts.slice(1).every(n=>n>0));
+console.log('PASS shell, doors, lids and interior panels');
+`,env)

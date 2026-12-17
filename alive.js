@@ -86,3 +86,101 @@ function inset68(c,pos,r){
  }
  cabin68.draw(pos,r)
 }
+
+// Inspection-only geometry. Alpha contains the same hinge index as the outer skin.
+let vazInside;
+function vazInterior(){
+ if(vazInside)return vazInside;
+ const m=new Mesh(),rubber=0x13151a,cloth=0x30343a,edge=0x484d53,steel=0x999fa4;
+ const box=(...args)=>m.box(...args);
+ function panel(id,build){
+  const first=m.used;build();
+  for(let i=first+9;i<m.used;i+=13)m.vertices[i]=id
+ }
+ function slab(x,w,outline,col){
+  const inset=y=>abs(w)<.1?Math.sign(x)*.08*clamp((y-.76)/.144,0,1):0;
+  const a=outline.map(([y,z])=>[x-inset(y),y,z]),b=a.map(([u,y,z])=>[u+w,y,z]);
+  for(let j=0;j<a.length;j++){
+   const n=(j+1)%a.length;m.q(a[j],b[j],b[n],a[n],col);
+   if(j>0&&n){m.q(a[0],a[j],a[n],a[0],col);m.q(b[0],b[n],b[j],b[0],col)}
+  }
+ }
+ const rail=(x,y,z,X,Y,Z,w,col)=>beam(m,[x,y,z],[X,Y,Z],w,w,col);
+ box(0,.322,0,1.49,.054,1.98,rubber);
+ box(0,.63,.92,1.42,.58,.09,rubber);
+ box(0,.815,.802,1.4,.16,.24,cloth);
+ box(0,.53,.21,.18,.25,1.28,rubber);
+ box(0,.49,-.637,1.34,.18,.48,cloth);
+ box(0,.704,-.873,1.35,.465,.127,cloth);
+ box(0,.894,-1.11,1.31,.045,.416,rubber);
+ for(let s of [-1,1]){
+  const x=s*.734;
+  box(x,.317,.042,.104,.091,1.83,rubber);
+  box(x,.366,.108,.077,.012,1.461,edge);
+  rail(x,.333,-.033,x,.917,-.033,.069,rubber);
+  rail(x,.917,-.033,s*.632,1.316,-.033,.062,rubber);
+  rail(s*.635,1.309,-.905,s*.635,1.309,.611,.045,rubber);
+  rail(s*.635,1.307,.611,x,.917,.827,.048,rubber);
+  rail(x,.925,-.875,x,.34,-.536,.071,rubber);
+  box(x,.625,.857,.078,.593,.075,rubber);
+  box(s*.695,.567,-.916,.124,.511,.49,rubber);
+  for(let rear of [false,true]){
+   const id=(s<0?2:3)+(rear?4:0),z=rear?-.348:.39;
+   panel(id,()=>{
+    const shape=rear?[[.354,-.058],[.354,-.54],[.907,-.846],[.907,-.058]]:[[.354,.806],[.354,-.013],[.907,-.013],[.907,.806]];
+    slab(s*.721,s*.064,shape,rubber);
+    slab(s*.710,s*.012,shape.map(([y,t])=>[.62+(y-.62)*.91,z+(t-z)*.91]),cloth);
+    box(s*.694,.641,z,.049,.043,.284,edge);
+    box(s*.677,.794,z+.12,.026,.026,.122,steel,3);
+    box(s*.708,.506,z,.022,.067,.351,rubber);
+    for(let t of [-.095,.095])box(s*.713,.616,z+t,.034,.052,.027,edge)
+   })
+  }
+  const a=s*.358;
+  box(a,.465,.19,.503,.164,.45,cloth);
+  box(a,.718,-.052,.483,.503,.112,cloth);
+  box(a,.996,-.069,.248,.135,.103,cloth);
+  for(let d of [-1,1]){
+   box(a+d*.216,.725,-.011,.075,.455,.103,edge);
+   box(a+d*.212,.533,.197,.082,.097,.425,edge)
+  }
+  for(let j=0;j<6;j++)box(a,.567+j*.056,.006,.341,.008,.011,edge);
+  box(s*.615,.621,-1.638,.075,.402,.638,rubber);
+  box(s*.616,.607,1.473,.079,.433,.924,rubber);
+  box(s*.49,.635,1.497,.232,.19,.45,cloth)
+ }
+ // Luggage well, rear bulkhead and lid stiffeners.
+ box(0,.458,-1.629,1.24,.061,.624,rubber);
+ box(0,.633,-1.91,1.21,.331,.044,cloth);
+ box(0,.65,-1.344,1.22,.458,.054,cloth);
+ for(let j=-4;j<=4;j++)box(j*.12,.492,-1.628,.014,.009,.526,cloth);
+ panel(5,()=>{
+  slab(-.603,1.206,[[.866,-1.345],[.778,-1.916],[.761,-1.916],[.846,-1.345]],rubber);
+  for(let s of [-1,1])rail(s*.48,.832,-1.37,s*.21,.757,-1.88,.031,edge);
+  box(0,.771,-1.807,1.13,.036,.039,edge)
+ });
+ panel(4,()=>{
+  slab(-.602,1.204,[[.918,1.073],[.805,1.906],[.787,1.906],[.892,1.073]],rubber);
+  for(let s of [-1,1]){
+   rail(s*.55,.878,1.103,s*.55,.778,1.883,.032,edge);
+   rail(s*.505,.872,1.112,0,.796,1.827,.027,edge)
+  }
+  box(0,.806,1.782,1.16,.028,.035,edge)
+ });
+ // Longitudinal inline-four, radiator, battery and intake.
+ box(0,.42,1.482,1.23,.092,.886,rubber);
+ box(0,.644,1.052,1.23,.489,.071,rubber);
+ box(0,.619,1.877,1.232,.335,.069,rubber);
+ box(0,.584,1.449,.389,.31,.582,cloth);
+ box(0,.738,1.446,.248,.083,.516,steel,3);
+ box(.337,.69,1.221,.235,.198,.229,rubber);
+ for(let j=-2;j<=2;j++)box(j*.035,.783,1.446,.008,.009,.435,edge);
+ for(let i=0;i<4;i++)rail(-.087,.762,1.255+.108*i,-.261,.614,1.444,.027,rubber);
+ for(let j=0;j<24;j++){
+  const t=TAU*j/24,u=TAU*(j+1)/24;
+  const at=(a,h)=>[-.219+.158*cos(a),h,1.354+.158*sin(a)];
+  m.q(at(t,.701),at(t,.793),at(u,.793),at(u,.701),rubber);
+  m.q(at(t,.793),[-.219,.793,1.354],at(u,.793),at(u,.793),cloth)
+ }
+ vazInside=m.bake();return vazInside
+}

@@ -636,8 +636,8 @@ function drawCar(p,isPlayer,flip=false){
  gl.uniform1f(u.rotorHeat,p.heat);
  gl.uniform4f(u.broken60,p.bumper60||0,p.mirror60||0,p.snow60||0,lamp60(p,1)?1:lamp60(p,-1)?-1:0);
  let inspect=isPlayer&&state==='garage';
- if(inspect&&hinges68.some(Boolean))inset68(c,pos,r);
- if(inspect&&hinges68[2])bay68(c,pos,r);
+ if(inspect&&!c.importedVaz&&hinges68.some(Boolean))inset68(c,pos,r);
+ if(inspect&&!c.importedVaz&&hinges68[2])bay68(c,pos,r);
  gl.uniform4fv(u.gate68,inspect?hinges68.map(ease):[0,0,0,0]);
  gl.uniform4f(u.dim68,c.width,c.screen*c.size,min(-.78,c.roof)*c.size,c.height);
  gl.uniform4f(u.style68,isPlayer?cfg.roof68:0,isPlayer?cfg.side68:0,isPlayer?cfg.accent68:0,isPlayer?cfg.mirror68:0);
@@ -647,6 +647,7 @@ function drawCar(p,isPlayer,flip=false){
    taxiSign90(add(pos,trans(r,[0,c.height+.077,0])),r)
  }
  body(pos,r);
+ if(inspect&&c.importedVaz&&hinges68.some(Boolean))vazInterior()(pos,r);
  gl.uniform4f(u.gate68,0,0,0,0);gl.uniform4f(u.style68,0,0,0,0);gl.uniform1f(u.flash68,0);
  if(isPlayer&&(cfg.kit60||cfg.body80))kit60(c,pos,r);
  gl.uniform4f(u.broken60,0,0,0,0);
