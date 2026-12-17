@@ -5,7 +5,8 @@ const contacts58=new WeakMap();
 function collisionBody(a){
  let c=vehicle(a),t=a.yaw+a.slip+a.twist;
  let w=c.width*.958,l=2.39*c.size;
- return {a,w,l,rx:cos(t),rz:-sin(t),fx:sin(t),fz:cos(t),im:1/c.mass,ii:3/(c.mass*(w*w+l*l))}
+ const mass=c.mass*(a===player?1-.02*levels20()[7]:1);
+ return {a,w,l,rx:cos(t),rz:-sin(t),fx:sin(t),fz:cos(t),im:1/mass,ii:3/(mass*(w*w+l*l))}
 }
 function impactVelocity(a){
  if(a===player)return [sin(a.yaw)*a.v+cos(a.yaw)*a.sway,cos(a.yaw)*a.v-sin(a.yaw)*a.sway];

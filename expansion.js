@@ -131,9 +131,18 @@ function driveExtra(dt){
  if(a.recover58<=0&&(a.goal!==a.lane||cfg.smartCars&&!a.request))laneChange(a,p,dt)
  }
  let d=a.s-p.s;
- if(d< -170)a.s+=680;
- if(d>510)a.s-=680;
- if(variable80())merge80(a,dt,d< -170||d>510);
+ const ahead=duo?510:510+Math.round(130*ease((p.v-46)/38));
+ const recycle=d< -170||d>ahead;
+ if(recycle){
+  a.s+=(d<0?1:-1)*(ahead+170);
+  if(!duo&&d<0){
+   for(let n=0;n<12;n++){
+    if(!traffic.some(b=>a!==b&&abs(b.x-a.x)<2.6&&abs(b.s-a.s)<14))break;
+    a.s-=15
+   }
+  }
+ }
+ if(variable80())merge80(a,dt,recycle);
  if(prev+p.v*dt>0&&d<=0&&abs(a.x-p.x)>2.12&&abs(a.x-p.x)<4.5&&a.wait<=0&&p.v>5){
  passes++;cfg.stats60.passes++;if(landscape())near90(p,a);if(ac&&cfg.sound)burst(520,.14,.38,177);if(abs(a.x-p.x)<3.35){p.nos=min(1,p.nos+.09);if(!landscape())say('БЛИЗКО   +9% N₂O',.68)}
  if(passes%5===0&&mode===4)save()
@@ -194,7 +203,7 @@ function laneChange(a,p,dt){
 
   let duration=a.fast?1.48:a.utility63?3.1:a.temper90===2?1.86:2.5;
   let t=clamp((time-a.moveAt-(a.fast?.31:.94))/duration,0,1);
-  if(a.fast&&!t&&!clear60(a,a.goal,p)){a.goal=a.lane;a.fast=false;a.blink=0;a.request=time+1;a.check=time+.2;return}
+  if(a.sign===1&&!t&&!clear60(a,a.goal,p)){a.goal=a.lane;a.fast=false;a.blink=0;a.request=time+1;a.check=time+.2;return}
   let travel=(a.goal-a.lane)*pitch63();
   a.x=laneX63(a.lane)+travel*ease(t);
   a.yaw=atan2(travel*6*t*(1-t)/duration,a.v);
@@ -323,12 +332,13 @@ function traffic90(a,p,dt){
  let density=1+.145*sin(m*.0045+1)+.055*sin(m*.011);
  let style=a.utility63?.81:a.sport90?1.21:[.94,1,1.08][a.temper90];
  a.cruise58=a.sign*cfg.trafficSpeed/3.6*(1.19-.35*x)*style*density;
- if(a.sport90&&!task60&&!p.duel80&&a.s-p.s>15&&a.s-p.s<68&&time>(p.offerAt90||8)&&!a.invited90){
+ if(!trial&&a.sport90&&!task60&&!p.duel80&&a.s-p.s>15&&a.s-p.s<68&&time>(p.offerAt90||8)&&!a.invited90){
   a.invited90=true;p.offer90={car:a,until:time+5};p.offerAt90=time+45;
   say('СПРИНТ?   МИГНИ ФАРАМИ',2)
  }
 }
 function near90(p,a){
+ if(trial)return;
  let dx=a.x-p.x;
  if(abs(dx)>3.38||p.hit>0||p.v<15)return;
  p.air90=1;
@@ -342,6 +352,7 @@ function near90(p,a){
  if(pair){p.pair90=time;tone(730,.15,.09,'sine',1190)}
 }
 function cleanRun90(p,m){
+ if(trial)return;
  if(p.startClean90==null)p.startClean90=m;
  if(m-p.startClean90>=1000&&m>=(p.lastPaid90||0)+999){
   p.lastPaid90=m;p.startClean90=m;cfg.cash+=60;

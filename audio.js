@@ -16,7 +16,7 @@ function initAudio(){
  limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.14;
  master.connect(limiter);limiter.connect(ac.destination);
  let echo=ac.createDelay(),gain=ac.createGain();echo.delayTime.value=.16;gain.gain.value=.21;
- limiter.connect(echo);echo.connect(gain);gain.connect(ac.destination);gain.connect(echo);window.tunnelGain=gain;master.gain.value=cfg.sound?.81:0;
+ limiter.connect(echo);echo.connect(gain);gain.connect(limiter);;window.tunnelGain=gain;master.gain.value=cfg.sound?.81:0;
  exhaustNoise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
  let d=exhaustNoise.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -75,7 +75,7 @@ function sound(){
  if(!ac)return;
  let p=player,t=ac.currentTime,play=state==='play'&&!player.off62&&cfg.sound&&!document.hidden,c=spec(),ev=c.motor==='Электро';
  volume(master,cfg.sound&&!document.hidden?.1025*cfg.volume*(cfg.cam===3?.76:1):0);
- if(window.tunnelGain)volume(window.tunnelGain,.016+.324*indoor);
+ if(window.tunnelGain)volume(window.tunnelGain,.012+.235*indoor,.13);
  if(!play){
  for(let g of [bodyTone,highTone,whine,skid,wind,turbo,intake,roadWash,subVoice,induction56,rumble56,overtake58,rainfall59,gust59])volume(g,0,.019);
  wasBoost=wasShift=wasLoad=false;return
@@ -85,9 +85,10 @@ function sound(){
  let load=count>0?Number(!!input.gas):p.load,u=abs(p.v),r=p.rpm/c.redline;
  let hz=ev?21+p.rpm/73:p.rpm/120*(1+.008*sin(t*35)+.004*sin(t*61));
  if(!ev)hz*=({V8:.94,V10:1.075,V12:1.13,V6:1.025,B6:.96}[c.motor]||1);
+ const voice=ev?.44:c.motor==='V10'?1.19:c.motor==='V8'?.78:c.motor==='V6'?1.04:1;
  let cut=p.shift>.063?.39:1;
  for(let i=0;i<2;i++)bank[i].frequency.setTargetAtTime(hz*(1+i*.004),t,.018);
- filter.frequency.setTargetAtTime((410+r*1050+load*1920+p.jet*1040)*(cfg.cam===3?.59:1),t,.043);
+ filter.frequency.setTargetAtTime(voice*(410+r*1050+load*1920+p.jet*1040)*(cfg.cam===3?.59:1),t,.043);
  volume(bodyTone,ev?.013+load*.084:(.19+.16*load+.056*r)*cut);
  volume(highTone,ev?.012:(.038+.235*load+.124*r)*cut,.022);
  volume(intake,ev?.014:.028+load*(.12+.19*r));
@@ -99,7 +100,7 @@ function sound(){
  let cylinders=parseInt(c.motor.slice(1))||4;
  let coast=(1-load)*r*min(1,u/14);
  induction56.filter.frequency.setTargetAtTime(265+hz*cylinders*1.34,t,.03);
- volume(induction56,ev?0:(.036+.136*load*load)*r*cut,.027);
+ volume(induction56,ev?0:(.036+(.136+.016*levels20()[3])*load*load)*r*cut,.027);
  rumble56.filter.frequency.setTargetAtTime(72+r*128,t,.038);
  volume(rumble56,(ev?0:.29*coast+.13*load)+.08*min(1,u/44),.046);
  throat.frequency.setTargetAtTime(116+96*r+(cylinders===8?-22:14),t,.046);
@@ -112,11 +113,11 @@ function sound(){
  volume(wind,muted*min(.42,u*.0031+.14*(p.jet||0)+max(0,u-46)*.002)*(1-.58*(p.draft63||0)));
  volume(skid,(p.skid?.09+.47*ease(abs(p.slip)/.55)+.07*(p.hand69||0):p.brake&&u>9?.089:0)*(1-.51*wet));
  skid.filter.frequency.setTargetAtTime(870+u*11+sin(t*24)*84,t,.025);
- if(p.boost&&!wasBoost){burst(3900,.88,.68,520);tone(137,.56,.52,'sine',39);tone(435,.46,.079,'sine',1370)}
+ if(p.boost&&!wasBoost){burst(3900,.51,.68,520);tone(137,.56,.52,'sine',39);tone(435,.46,.079,'sine',1370)}
  if(!p.boost&&wasBoost){burst(2100,.55,.53,640);tone(760,.28,.052,"sine",127)}
  if(!ev&&((p.shift>.067&&!wasShift&&p.gear>1)||wasLoad&&load<.45&&r>.55)){
  if(wasLoad&&load<.45&&['I6','V6','V8','W16'].includes(c.motor))burst(4620,.43,.43,1030);
- burst(492,.89,.22,130);tone(161,.136,.31,'triangle',49)
+ burst(492,.58,.22,130);tone(161,.136,.31,'triangle',49)
  }
  volume(turbo,p.jet*.57+(cfg.air60===1?.19*r*load:0),.024);turbo.filter.frequency.setTargetAtTime(1430+2040*p.jet+710*r,t,.06);
  bank[2].frequency.setTargetAtTime(335+910*r+530*p.jet,t,.075);volume(whine,(cfg.air60===2?.051*load:0)+p.jet*.057+r*load*(ev?.051:.018));

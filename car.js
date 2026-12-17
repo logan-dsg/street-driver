@@ -456,6 +456,11 @@ function carModel(id,lod=0){
  hull(m,c,lod);if(!lod)tag68(m,c);fascia(m,wing,c,lod);
  if(lod===0){
  for(let d of [-1,1]){
+ for(const z of c.axles){
+  const x=d*(c.width-.035),y=c.radius;
+  m.box(x,y,z-.158,.028,.167,.077,0xc32918);
+  m.box(x+d*.015,y,z-.158,.005,.078,.039,0x272b34);
+ }
  for(let j=0;j<6;j++)m.box(d*(.41+j*.065),c.tail-.046,-2.404,.031,.008,.01,0xff2934,7);
  if(c.donor!==undefined){
  m.box(d*(c.width-.018),.179,0,.105,.067,2.12,0x222736);
@@ -507,7 +512,7 @@ function grouped93(c){
 }
 function drawCar(p,isPlayer,flip=false){
  let c=vehicle(p),pos=road(p.s,p.x,p.bounce-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
- let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:dist>(sprint93()?28:42)||reflectPass?2:1;
+ let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
  let u=main.u;gl.uniform1f(u.slot62,tagSlot62(p));gl.uniform1f(u.vinyl,isPlayer?cfg.vinyl:0);gl.uniform1f(u.damage,isPlayer&&visual67()?wear:0);
  gl.uniform1f(u.coat,isPlayer?cfg.coat:0);gl.uniform1f(u.tint,isPlayer?cfg.tint:1);gl.uniform3fv(u.paint,isPlayer&&cfg.custom?cfg.rgb.map(n=>n/255):color(palette[isPlayer?cfg.paint:p.paint]).slice(0,3));gl.uniform1f(u.brake,p.brake?1:0);gl.uniform1f(u.boost,p.boost?1:0);
  let [body,wing]=p.utility63?[commercial63(p.utility63),null]:meshFor(c.id,lod);
@@ -547,7 +552,7 @@ function drawCar(p,isPlayer,flip=false){
  }
  gl.uniform1f(u.vinyl,0);gl.uniform1f(u.damage,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
  gl.uniform1f(u.rim68,isPlayer?cfg.rim68:0);
- if(sprint93()&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
+ if((typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
  const wheel=wheels[lod?2:cfg.rims===0?[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=road(p.s,p.x);
  let firstCenter,firstBasis,n=0;
  for(let side of [-1,1])for(let z of c.axles){

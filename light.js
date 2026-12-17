@@ -23,7 +23,7 @@ const shadeTarget=renderTexture(8),haloTarget=renderTexture(9);
 gl.useProgram(main.p);gl.uniform1i(main.u.shadeMap,8);
 function castShadows(cars,pose,dusk){
  const u=main.u;
- const active=!sprint93()&&!inStudio&&cfg.quality>0&&cfg.sunShadows;
+ const active=!inStudio&&cfg.quality>0&&cfg.sunShadows;
  gl.uniform1f(u.shadePower,active?.51-.21*dusk:0);
  if(!active)return;
  const n=[0,384,768,1024][cfg.quality];
@@ -34,7 +34,7 @@ function castShadows(cars,pose,dusk){
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
  gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.casting,1);
  drawCar(player,true);
- for(let c of cars)if(hypot(...sub(road(c.s,c.x),pose))<22)drawCar(c,false);
+ for(let c of cars)if(hypot(...sub(road(c.s,c.x),pose))<(perfManager.level>=2?13:22))drawCar(c,false);
  gl.uniform1f(u.casting,0);gl.enable(gl.DEPTH_TEST);shadeTarget.end()
 }
 const highlights=program(`
@@ -61,6 +61,7 @@ function bloomPass(){
 // Small independent camera pass, horizontally mirrored for the driver.
 function rearMirror(dusk){
  if(state!=='play'||cfg.cam!==3||!cfg.rearMirror||backLook)return;
+ if(perfManager.level>=5&&mirrorW&&perfManager.frame%2)return;
  let oldEye=eye,oldCam=cam,oldLens=lens;
  let p=player,forward=frameFor(p,true).slice(6,9);
  eye=local(p,0,spec().height*.84,-2.39*spec().size);
@@ -76,7 +77,7 @@ function rearMirror(dusk){
  setup(main,dusk);gl.uniform1f(main.u.mirror,0);
  reflectPass=true;
  if(layout)drawRoutes();else drawTown();
- for(let a of bots.concat(traffic,netCars()))if(visible(road(a.s,a.x),3,93))drawCar(a,false);
+ for(let list of [bots,traffic,netCars()])for(let a of list)if(visible(road(a.s,a.x),3,93))drawCar(a,false);
  reflectPass=false;backdrop(dusk);
  gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,glassMap);
  if(w!==mirrorW||h!==mirrorH){

@@ -4,6 +4,8 @@ function stretch(m,x1,x2,z1,z2,h,c,k=13){
  m.q([x1,h,z1],[x2,h,z1],[x2,h,z2],[x1,h,z2],c,k,[x1/4,z1/8,x2/4,z2/8])
 }
 function lightPole(m,x,z,side){
+ m.box(x,.46,z,.26,.92,.26,0x444a56);
+ for(const h of [1.1,1.42])m.box(x,h,z,.164,.14,.164,0xffbf59,6);
  m.box(x,4.6,z,.15,9.2,.15,0x34374b);
  beam(m,[x,8.7,z],[x-side*3.6,9.7,z],.135,.158,0x485063);
  m.box(x-side*3.55,9.64,z,1.55,.09,.31,0xffdfaf,6)
@@ -168,7 +170,7 @@ function drawRoutes(){
  if(!landscape()&&!routePieces.length)buildRoutes();
  streetLights.length=0;
  let reach=(255+cfg.quality*75)*[1,.68,1.24][cfg.dist60];
- if(sprint93())reach=min(reach,255);
+ if((typeof perfManager!=="undefined"&&perfManager.level>=4))reach=min(reach,255);
  if(layout===1){
  transport60();let n=floor(player.s/120);
  for(let k=n-5;k<=n+5;k++){

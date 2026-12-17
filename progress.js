@@ -7,9 +7,12 @@ const paintKeys='paint custom rgb rims lower camber wing tint neon vinyl kit60 b
 const snapshotPaint=()=>Object.fromEntries(paintKeys.map(k=>[k,Array.isArray(cfg[k])?[...cfg[k]]:cfg[k]]));
 const factoryPaint={...snapshotPaint(),stage:0,tyres:0,pads:0,n2:0,swap60:0,air60:0,custom:false,rgb:[255,102,0],paint:6,coat:0,neon:0,rims:0,vinyl:0,body80:0,kit60:0,rim68:0};
 
+const economy={bands:[[0,0],[20000,50000],[60000,120000],[150000,300000],[350000,750000],[800000,2000000]],base:[500,600,750,850,650,550,800,650,900]};
 const stock20=fleet.map(c=>{
  const grade=c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
- const cost=[0,20000,60000,180000,400000,1000000][grade]+(grade?c.id%8*[0,3000,10000,18000,43000,155000][grade]:0);
+ const [low,high]=economy.bands[grade];
+ const ratio=Math.min(1,Math.max(0,(c.limit-[0,60,71,80,85,98][grade])/[1,11,9,5,13,12][grade]*.7+(c.power-9)*.04));
+ const cost=Math.round((low+(high-low)*ratio)/500)*500;
  return {...c,grade,cost,make:/^(Mercedes|AMG |G63 )/.test(c.name)?'Mercedes-Benz':c.name.startsWith('Li Auto')?'Li Auto':c.name.split(' ')[0]};
 }).sort((a,b)=>a.cost-b.cost);
 const price20=id=>stock20.find(c=>c.id===id);
@@ -29,8 +32,8 @@ function migrate20(){
 }
 cfg.fade20??=0;
 migrate20();
-const progress=cfg.progress20;
-const garage=cfg.career94;
+let progress=cfg.progress20;
+let garage=cfg.career94;
 Object.defineProperty(garage,'credits',{get:()=>cfg.cash,set:v=>{cfg.cash=max(0,v)},configurable:true});
 function levels20(id=garage.car){
  const levels=garage.parts[id] ||= [];
@@ -42,7 +45,7 @@ function select20(id){
  progress.looks[garage.car]=snapshotPaint();
  garage.car=cfg.model=id;
  Object.assign(cfg,progress.looks[id]||factoryPaint);
- cfg.rgb=[...cfg.rgb];save();
+ cfg.rgb=[...cfg.rgb];return save();
 }
 function day20(){return floor((Date.now()+18000000)/86400000)}
 function refreshTasks(){
@@ -135,18 +138,27 @@ function claimDay(){
  progress.history.unshift('Бонус дня '+progress.streak+(amount?'   +'+amount+' CR':'   ·   '+label));
  save();
 }
+function purchase(commit){
+ if(window.saveBlocked22||!Number.isSafeInteger(cfg.cash))return false;
+ const old=JSON.parse(JSON.stringify(cfg));
+ try{if(commit())return true}catch{}
+ Object.assign(garage,old.career94);Object.assign(progress,old.progress20);
+ if(!('target' in old.career94))delete garage.target;
+ Object.assign(cfg,old,{career94:garage,progress20:progress});
+ return false;
+}
 function buy20(id){
  const car=price20(id);
  if(!car||garage.owned.includes(id)||cfg.cash<car.cost)return false;
- cfg.cash-=car.cost;garage.owned.push(id);
+ return purchase(()=>{cfg.cash-=car.cost;garage.owned.push(id);
  if(garage.target===id)delete garage.target;
  progress.history.unshift('Куплено · '+car.name);
- select20(id);return true;
+ return select20(id)});
 }
 function upgrade20(i){
  const levels=levels20(),cost=upgradePrice(i);
  if(!parts20[i]||levels[i]>=5||cfg.cash<cost)return false;
- cfg.cash-=cost;levels[i]++;save();return true;
+ return purchase(()=>{cfg.cash-=cost;levels[i]++;return save()});
 }
-function upgradePrice(i){return [500,600,750,850,650,550,800,650,900][i]*[1,3,7,15,28][levels20()[i]]}
+function upgradePrice(i){return economy.base[i]*9*[1,3,7,15,28][levels20()[i]]}
 save();

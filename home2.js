@@ -22,15 +22,14 @@ for (const [name, path] of Object.entries({
   race:'m6 3 13 9-13 9z',
   settings:'M12 7l4 2v6l-4 2-4-2V9zM12 2v3m0 14v3M3 7l3 2m12 6 3 2M3 17l3-2m12-6 3-2'
 })) {
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24"><path d="'+path+'" fill="none" stroke="white" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const image = new Image();
-  image.src = 'data:image/svg+xml,'+encodeURIComponent(svg);
-  dashboardIcons[name]=image;
+  if(typeof Path2D!=='undefined')dashboardIcons[name]=new Path2D(path);
 }
-
 function dashboardIcon(name,x,y,size) {
-  const image=dashboardIcons[name];
-  if(image.complete&&image.naturalWidth)ui.drawImage(image,x,y,size,size);
+ const path=dashboardIcons[name];
+ if(!path)return;
+ ui.save();ui.translate(x,y);ui.scale(size/24,size/24);
+ ui.lineCap='round';ui.lineJoin='round';ui.strokeStyle=white;ui.lineWidth=1.65;
+ ui.stroke(path);ui.restore();
 }
 
 function dashboardButton(x,y,w,h,label,key,action,primary=false) {
@@ -47,7 +46,7 @@ function launchCareerPage(page) {
   openPage20(page);
 }
 
-const ice25='#a2f7e0',dim25='#b6c2d3',slate25='#0d1522ed';
+const ice25='#43e6ad',dim25='#9ca8b8',slate25='#141923ed';
 function money25(n){return n.toLocaleString('ru')+' CR'}
 function badge25(x,y,c){
  box(x,y,108,36,ice25,5);box(x+40,y+3,65,30,'#11202c',4);
@@ -60,10 +59,10 @@ function streetHome(x){
  const level=level20(),xp=(progress.xp-300*(level-1)**2)/(300*(2*level-1));
  box(0,0,W,222,gradient(0,0,0,222,'#040a15fa','#040a1500'));
  box(0,420,W,300,gradient(0,420,0,720,'#05091100','#050911fc','#050911'));
- box(x,28,64,64,'#ff592a',10);
+ box(x,28,64,64,'#ff5722',10);
  text(level,x+32,59,37,white,'center',true);
  text(String(cfg.nick62||'Водитель'),x+80,43,24,white,'left',false,216);
- text(rank20(),x+80,73,16,dim25,'left',false,215);
+ text(rank20()+'   ·   '+progress.xp+' XP',x+80,73,16,dim25,'left',false,215);
  bar20(x+80,90,185,xp,ice25);
  tap(x,20,305,86,()=>openPage20(4));
  text(money25(cfg.cash),r-158,58,31,white,'right',true,195);
@@ -71,21 +70,21 @@ function streetHome(x){
  tile20(r-66,26,66,64,'',()=>open64('options'),false,'settings');
  text('STREET',x,145,27,white,'left',true);
  text('DRIVER',x+82,145,27,orange,'left',true);
- text('ДУШАНБЕ    /    3.5',x,175,15,dim25);
- badge25(x,458,car);
- text(car.drive+'     /     '+car.motor+'     /     '+Math.round(car.limit*3.6)+' КМ/Ч',x+128,477,18,white);
- text(car.name.toUpperCase(),x,536,57,white,'left',true,W*.51);
+ text('ДУШАНБЕ    /    4.0 DEV',x,175,15,dim25);
+ badge25(x,484,car);
+ text(car.drive+'     /     '+car.motor+'     /     '+Math.round(car.limit*3.6)+' КМ/Ч',x+128,503,18,white,'left',false,W*.46-128);
+ text(car.name.toUpperCase(),x,554,53,white,'left',true,W*.51);
  const w=Math.min(400,W*.31),a=r-w;
- box(a,450,w,112,slate25,12,'#ffffff25');
- text(goal?'МОЯ ЦЕЛЬ':'СЛЕДУЮЩИЙ КОНТРАКТ',a+19,474,15,ice25);
- text(goal?goal.name:contracts[p.rank]?.name||'Карьера пройдена',a+19,511,25,white,'left',true,w-66);
- chevron(r-25,508,10,17);bar20(a+19,539,w-38,goal?cfg.cash/goal.cost:p.rank/contracts.length,ice25);
- tap(a,450,w,112,()=>{openPage20(goal?3:0);if(goal){reset25();browser20.id=goal.id}});
+ box(a,116,w,112,slate25,12,'#ffffff25');
+ text(goal?'МОЯ ЦЕЛЬ':'СЛЕДУЮЩИЙ КОНТРАКТ',a+19,140,15,ice25);
+ text(goal?goal.name:contracts[p.rank]?.name||'Карьера пройдена',a+19,177,25,white,'left',true,w-66);
+ chevron(r-25,174,10,17);bar20(a+19,205,w-38,goal?cfg.cash/goal.cost:p.rank/contracts.length,ice25);
+ tap(a,116,w,112,()=>{openPage20(goal?3:0);if(goal){reset25();browser20.id=goal.id}});
  const nav=[['Гараж','garage',1],['Автосалон','shop',3],['Тюнинг','tune',2],['Карьера','flag',0],['Профиль','tasks',4]];
  const hot=Math.min(310,W*.21),step=(W-2*x-hot)/5;
  nav.forEach(([label,key,page],i)=>{
   let a=x+i*step;
-  box(a,588,step-10,104,buttonDown&&Object.values(buttonDown).some(b=>b.x===a)?'#344158':'#192434',10,'#ffffff18');
+  box(a,588,step-10,104,buttonDown&&Object.values(buttonDown).some(b=>b.x===a)?'#344158':'#202735',10,'#ffffff18');
   dashboardIcon(key,a+17,602,31);
   text(label,a+17,663,21,white,'left',false,step-36);
   if(i===0)text(garage.owned.length+'/'+fleet.length,a+step-24,616,15,ice25,'right');

@@ -59,7 +59,7 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
 function finishFrame(v,boost){
- if(sprint93()||cfg.quality<1||disablePost||(!cfg.halo&&cfg.quality===1&&!cfg.grade62&&cfg.exp62===2))return;
+ if(cfg.quality<1||disablePost||(!cfg.halo&&cfg.quality===1&&!cfg.grade62&&cfg.exp62===2))return;
  const first=sw!==view.width||sh!==view.height;
  gl.activeTexture(gl.TEXTURE5);
  if(sw!==view.width||sh!==view.height){

@@ -8,13 +8,18 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,null);
 gl.useProgram(main.p);gl.uniform1i(main.u.reflections,6);
+let previousMirrorFrame=-10,previousMirrorCam=-1;
 function optics(cars,ground,dusk){
  let u=main.u;
  gl.uniform2f(u.viewport,view.width,view.height);
  gl.uniform1f(u.dampRoad,wet);gl.uniform1f(u.mist,inStudio?0:wx.fog);
  gl.uniform1f(u.mirror,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
- if(sprint93())return;
+
  if(inStudio?cfg.quality===0:wet<.1||!cfg.reflect||cfg.quality<1)return;
+ if(!inStudio&&state==='play'&&perfManager.level>=1&&perfManager.frame-previousMirrorFrame===1&&previousMirrorCam===cfg.cam){
+  gl.uniform1f(u.mirror,-1);return
+ }
+ previousMirrorFrame=inStudio?-10:perfManager.frame;previousMirrorCam=cfg.cam;
  let oldEye=eye,oldCam=cam;
  eye=[eye[0],2*ground-eye[1],eye[2]];cam=cam.map((x,i)=>i%3===1?-x:x);
  let w=floor(view.width*(cfg.quality===3?.6:.34)),h=floor(view.height*(cfg.quality===3?.6:.34));
@@ -48,9 +53,10 @@ gl.useProgram(main.p);gl.uniform1i(main.u.localMap,12);
 function roadProbe(dusk,pose){
  let u=main.u;
  gl.uniform1f(u.useLocal,0);
- if(sprint93()||inStudio||cfg.quality!==3||!cfg.reflect||cfg.cam===3&&state==='play'||min(view.width,view.height)<128){signature56='';return}
+ if(inStudio||cfg.quality!==3||!cfg.reflect||cfg.cam===3&&state==='play'||min(view.width,view.height)<128){signature56='';return}
  let key=[layout,cfg.land,cfg.span,cfg.highWeather,cfg.weather,cfg.day,Math.round(indoor*4)].join(':');
  let fresh=key!==signature56||hypot(...sub(pose,last56))>30;
+ if(!fresh&&perfManager.level&&perfManager.frame%2){gl.uniform1f(u.useLocal,1);return}
  signature56=key;last56=pose.slice();
  let old=[eye,cam,lens];
  eye=add(pose,[0,1.13,0]);lens=[1,1];
@@ -63,7 +69,7 @@ function roadProbe(dusk,pose){
   cam=rot(j*PI*.5);setup(main,dusk);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(layout)drawRoutes();else drawTown();
-  for(let a of bots.concat(traffic))if(visible(road(a.s,a.x),3,40))drawCar(a,false);
+  for(let list of [bots,traffic])for(let a of list)if(visible(road(a.s,a.x),3,40))drawCar(a,false);
   backdrop(dusk);
   gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,roadCube);
   gl.copyTexSubImage2D(gl.TEXTURE_2D,0,j*128,0,0,0,128,128)

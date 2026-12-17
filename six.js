@@ -1,13 +1,13 @@
 'use strict';
 const runs60=['Свободный','No Hesi','Макс. скорость','Доставка','Выживание','Спринт 1 км','Экспедиция','Слалом'];
 const goals60=['Без ограничения по времени','8 близких обгонов за 90 с','Набери 250 км/ч за 60 с','3 км без ударов за 100 с','Продержись 5 км без удара','Пройди 1 км за 25 с','Проедь 100 км в своём темпе','12 близких обгонов без ударов за 2 мин'];
-let task60=0,slow60=0,scale60=1,load60=0;
+let task60=0,slow60=0;
 function high60(p){let t=time-(p.beamAt??-5);return t>=0&&(t<.17||t>.27&&t<.47)}
 function signal60(){
  let p=player;if(state!=='play'||time-(p.beamAt??-3)<.85)return;
  p.beamAt=time;
  if(duo?.live){say('СИГНАЛ',.6);return}
- if(mode!==4||p.v<0)return;
+ if(mode!==4||p.v<0||trial)return;
  if(p.offer90&&p.offer90.until>time&&!p.duel80){
  let b=p.offer90.car;p.offer90=null;
  if(abs(b.s-p.s)<95){p.duel80={rival:b,end:distanceBase+p.s+800,base:b.cruise58||b.v};say('СПРИНТ   /   800 м');return}
@@ -106,22 +106,6 @@ function damage60(p,severity,side,cx,cz){
  }
 }
 function lamp60(p,d){return (p!==player||visual67())&&p.dentF>.68&&d===(Math.sign(p.lastImpact?.x)||1)}
-let tier93=1,good93=0;
-function tune93(hz,late){
- if(hz<111||late>=7){tier93=max(0,tier93-1);good93=0}
- else if(hz>=118&&late<=1){if(++good93>=6){tier93=min(3,tier93+1);good93=0}}
- else good93=0
-}
-function resolution93(){
- const native=min(1080,height22()*devicePixelRatio);
- return min([1,.6,.75,.9,1][cfg.resolution],[486,576,648,720][tier93]/native)
-}
-function scaleFrame60(dt){
- if(!cfg.auto60||state!=='play'){load60=0;return 1}
- load60+=dt;
- if(load60>1.8){load60=0;let target=[60,30,60,90,120][cfg.fpsCap];scale60=clamp(scale60+(fps<target*.76?-.075:fps>target*.94?.035:0),.7,1)}
- return scale60
-}
 const places60=['Токио','Альпы','Дубай','Душанбе','Майами','Автобан','Норвегия'],types60=[0,1,2,0,4,0,1];
 function city60(m){return wrap((cfg.city60||0)+routeIndex82(m),7)}
 function travel60(m,k){
@@ -213,6 +197,7 @@ function dealer60(x){
  text(levelMsg||'Вне карьеры доступны все авто',a+22,615,16,'#96defe','left',false,w-40)
 }
 function milestone60(p,u,dt){
+ if(trial)return;
  let st=cfg.stats60;
  st.metres+=u*dt;st.top=max(st.top,u*3.6);
  if(time>(p.saveAt||0)+12){save();p.saveAt=time}
@@ -268,13 +253,16 @@ function brake60(a,p,dt){
    if(b.impactTime>0&&gap<48)a.slowdown=max(a.slowdown,7);
    if(b!==p&&gap<40&&a.v>b.v+2&&a.goal===a.lane&&!a.request&&a.s>p.s+32)a.moveAt=min(time,a.moveAt);
    let closing=a.v-b.v;
-   if(closing>.3&&gap<2+a.v*.46+closing*1.42)
+   const safe=3+a.v*(a.utility63?1.25:a.temper90===2?.72:.98);
+   if(gap<safe&&closing>-.4)a.slowdown=max(a.slowdown,min(5,(safe-gap)*.32));
+   if(closing>.3&&gap<safe+closing*1.42)
     a.slowdown=max(a.slowdown,clamp(closing*closing/(2*max(.6,gap-2))+.5*closing,1.2,11))
   }
   consider(p);
   for(let b of traffic)if(a!==b&&b.sign===1)consider(b)
  }
- if(a.slowdown>0&&a.v>0){
- a.brake=true;a.v=max(0,a.v-(a.slowdown+3.8)*dt)
+ a.deceleration=damp(a.deceleration||0,a.slowdown||0,a.slowdown>6?28:9,dt);
+ if(a.deceleration>.08&&a.v>0){
+ a.brake=true;a.v=max(0,a.v-(a.deceleration+min(3.8,a.deceleration))*dt)
  }
 }

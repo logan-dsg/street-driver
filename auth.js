@@ -70,7 +70,7 @@ async function run(action) {
   }
 }
 
-import {connect} from './cloud.js';
+import {connect} from './cloud.js?v=40';
 const accountChanged=connect(auth,database20,entry,dialog);
 onAuthStateChanged(auth, user => {
   accountChanged(user);

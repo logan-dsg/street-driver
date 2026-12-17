@@ -101,9 +101,9 @@ function weatherVolume(dusk){
  for(let k=0;k<2;k++){
   let f=k?wx.snow:wx.rain;if(f<.01)continue;
   gl.uniform1f(u.kind,k);gl.uniform1f(u.grade,f);
-  for(let i=0;i<(sprint93()?2:cfg.quality?3:2);i++){
+  for(let i=0;i<((perfManager.level>=3)?2:cfg.quality?3:2);i++){
    gl.uniform1f(u.span,[20,48,100][i]);
-   let amount=(sprint93()?640+140*tier93:[1250,2130,3110,3990][cfg.quality])*(k?.62:1)*[.84,1,.82][i]*f;
+   let amount=((perfManager.level>=3)?940:[1250,2130,3110,3990][cfg.quality])*(k?.62:1)*[.84,1,.82][i]*f;
    gl.drawArrays(gl.TRIANGLES,0,6*Math.ceil(amount))
   }
  }

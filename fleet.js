@@ -62,3 +62,6 @@ for(let [name,donor,motor,power,limit,mass,len,h,face,lights,doors] of variants6
  let c=fleet[donor],id=fleet.length;
  fleet.push({...c,id,donor,name,motor,power,limit,mass,redline:id===37?9100:id===39?9400:c.redline,size:c.size*len,drive:id===41?'FWD':[25,26,28,31,34,37,40].includes(id)?'RWD':'AWD',grip:c.grip*(id===37?1.09:1.01),shape62:{h,face,lights,doors}})
 }
+
+// Dry, level road, stock parts. Regenerate with node test-stock.cjs. Seconds, metres.
+const factoryRuns=[[2.67,25.7],[2.78,28.2],[2.69,28],[3.29,29.6],[2.63,25.5],[2.66,26.7],[2.84,26.9],[3.36,25.8],[2.63,27],[2.64,27.3],[2.54,27.2],[2.57,27.1],[2.88,26.8],[2.84,26.7],[2.92,25.7],[2.44,26.1],[2.42,26.6],[2.28,27.6],[2.03,25.7],[2.15,25.7],[2.9,28.7],[3.16,30.3],[2.77,28.3],[1.95,27.5],[2.38,27.9],[2.36,27],[2.56,26.7],[2.76,26.8],[2.44,27.2],[2.82,28.6],[2.57,27.2],[2.22,26.6],[2.64,27.7],[2.78,30.4],[2.61,27],[3.23,27.3],[2.56,27],[2.45,24.4],[2.14,25.6],[2.24,26.4],[2.18,25.5],[4.05,26.6]];

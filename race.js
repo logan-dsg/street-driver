@@ -9,7 +9,7 @@ function rendering(dt){
    cfg.model=browser20.id;
    if(look)Object.assign(cfg,progress.looks[cfg.model]||factoryPaint);
  }
- if(preview&&browser20.reveal)orbit=3.45*(1-ease((performance.now()-browser20.reveal)/2700));
+ if(preview&&browser20.reveal)orbit=3.45*(1-ease((performance.now()-browser20.reveal)/2200));
  try{renderScene20(dt)}finally{cfg.model=model;if(look)Object.assign(cfg,look)}
 }
 function renderScene20(dt){
@@ -48,7 +48,7 @@ function renderScene20(dt){
  let shift=side*2*dist*Math.tan(fov*PI/360)*ar;
  let offset=mul([cos(theta),0,-sin(theta)],-shift);
  from=add(focus,trans(rot(a),add([x,y,z],offset)));
- target=add(focus,trans(rot(a),add([0,spec().height*.54+.045+.46*lift68,0],offset)))
+ target=add(focus,trans(rot(a),add([0,spec().height*.54+(state==='home'?-.39:.045)+.46*lift68,0],offset)))
  }else{
  let far=cfg.cam===1,hood=cfg.cam>=2;
  rev=damp(rev,p.v<-.45?1:0,5,dt);
@@ -81,8 +81,8 @@ function renderScene20(dt){
  fov+=6*(cfg.fov68-2)
  }
  bank90=damp(bank90,!menu&&landscape()&&cfg.cam<2&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
- begin(from,target,fov,dusk,sprint93()?resolution93():scaleFrame60(dt)*([0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]));
- let cars=bots.concat(traffic,netCars()).filter(b=>visible(road(b.s,b.x),4,sprint93()?(cfg.dist60===1?120:156):[194,120,258][cfg.dist60]));
+ begin(from,target,fov,dusk,perfManager.scale*([0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]));
+ let cars=collectCars([194,120,258][cfg.dist60]);
  gl.uniform1f(main.u.studio,inStudio?1:0);
  gl.uniform3f(main.u.pave63,landscape()?cfg.pave63:0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
  if(inStudio){
@@ -110,9 +110,14 @@ function dueFrame93(ms,rate){
  due93+=step*(1+max(0,floor((ms-due93+.65)/step)));
  return true
 }
+document.addEventListener('visibilitychange',()=>{
+ last=accum=due93=0;rate93=-1;perfManager.reset();clearInput()
+});
 function loop(ms){
+ if(document.hidden){requestAnimationFrame(loop);return}
+ if(!last)last=ms;
  if(!cine66.started)start66();
- let rate=[0,30,60,90,120][cfg.fpsCap];
+ let rate=perfManager.tick(ms);
  if(state==='pause'||state==='finish')rate=20;
  else if(state==='home'&&!cine66.active)rate=30;
  else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
@@ -122,7 +127,7 @@ function loop(ms){
  if(ms>window93){frames93++;if(elapsed>.0125)slow93++}
  if(ms-window93>=990){
  fps=1000*frames93/(ms-window93);
- if(sprint93())tune93(fps,slow93);
+ perfManager.observe(fps);
  window93=ms;frames93=slow93=0
  }
  readInput(dt);netUpdate(dt);
@@ -131,6 +136,6 @@ function loop(ms){
  if(state==='play'){
  accum+=dt*(slow60>0?.36:1);slow60=max(0,slow60-dt);while(accum>=1/120&&state==='play'){drive(1/120);accum-=1/120}
  }else accum=0;
- rendering(dt);sound();requestAnimationFrame(loop)
+ perfManager.frame++;rendering(dt);sound();requestAnimationFrame(loop)
 }
 home();requestAnimationFrame(loop);

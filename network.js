@@ -19,7 +19,15 @@ function lanUI(x){if(duo)return roomUI61(x,duo);
  text('Откройте этот режим на обоих устройствах.',x+32,345,21);
  text(net.text,x+32,416,20,orange);
 }
-function netCars(){if(duo?.live)return (now61()-duo.last<2000?[duo.peerCar]:[]).concat(Array.from(duo.other80?.values()||[],r=>r.car));return mode===10&&net.remote?[net.remote]:[]}
+const peersInRange=[];
+function netCars(){
+ peersInRange.length=0;
+ if(duo?.live){
+  if(now61()-duo.last<2000)peersInRange.push(duo.peerCar);
+  if(duo.other80)for(const remote of duo.other80.values())peersInRange.push(remote.car);
+ }else if(mode===10&&net.remote)peersInRange.push(net.remote);
+ return peersInRange;
+}
 function netUpdate(dt){if(duo)return update61(dt);
  if(!net.id||!window.SV)return;
  let now=performance.now()/1000;

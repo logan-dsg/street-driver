@@ -1,5 +1,5 @@
 'use strict';
-const orange='#ff6025',white='#fcfcfe',muted='#b9c1cf',ink='#121621',panelBg='rgba(12,17,27,.79)';
+const orange='#ff5722',white='#f5f7fa',muted='#9ca8b8',ink='#141923',panelBg='rgba(12,17,27,.79)';
 let buttons=[],holds=[],drag=null,prev='home',transition=0,buttonDown={};
 const keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',Space:'hand',ShiftLeft:'nitro',KeyN:'nitro'};
 let backGame=window.backGame=function(){
@@ -23,7 +23,7 @@ let backGame=window.backGame=function(){
  return true
 };
 function change(s){prev=state;state=s;transition=performance.now();clearInput();buttonDown={};drag=null}
-function pause(){if(state==='play'){change('pause');sound()}}
+function pause(){if(trial){endTrial();return}if(state==='play'){change('pause');sound()}}
 function resume(){initAudio();change('play');last=performance.now()}
 window.suspendGame=()=>{pause();clearInput();if(ac)ac.suspend().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.suspendGame()});
@@ -47,18 +47,39 @@ const xy=e=>rotate22()?[e.clientY/width22()*W,(innerWidth-e.clientX)/height22()*
 matchMedia('(orientation: portrait) and (any-pointer: coarse)').addEventListener('change',()=>{
  clearInput();buttonDown={};drag=null;moving=null;stick=null;
 });
-function hitTest(arr,x,y){return arr.find(b=>!(b.car65&&x>=b.x+b.w-64&&y<b.y+60)&&x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h)}
+function hitTest(arr,x,y){
+ const rx=typeof width22==='function'?22*W/width22():0;
+ const ry=typeof height22==='function'?22*H/height22():0;
+ let nearest,dist=Infinity;
+ for(const b of arr){
+  if(b.car65&&x>=b.x+b.w-64&&y<b.y+60)continue;
+  const dx=abs(x-b.x-b.w/2),dy=abs(y-b.y-b.h/2);
+  if(dx<=b.w/2&&dy<=b.h/2)return b;
+  if(dx<=max(rx,b.w/2)&&dy<=max(ry,b.h/2)){
+   const d=dx*dx+dy*dy;
+   if(d<dist){dist=d;nearest=b}
+  }
+ }
+ return nearest
+}
 hud.onpointerdown=e=>{
  e.preventDefault();if(skip66())return;cine66.down=performance.now();pad.active=false;initAudio();hud.setPointerCapture(e.pointerId);
+ if(state==='career'&&[1,3].includes(careerPage)&&!browser20.sheet&&!browser20.reveal){
+  const [sx,sy]=xy(e);
+  if(sy>570&&sx<W-310)browser20.pan={sx,id:e.pointerId,at:performance.now(),car:browser20.id};
+ }
  if(state==='catalog'){let [sx,sy]=xy(e);gallery65.swipe={sx,sy,id:e.pointerId}}
  let [x,y]=xy(e),b=hitTest(buttons,x,y),h=state==='play'?hitTest(holds,x,y):null;
- if(b&&b.state===state)buttonDown[e.pointerId]=b;
+ if(b&&b.state===state&&(!h||x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h))buttonDown[e.pointerId]=b;
  else if(h)touches.set(e.pointerId,h.id);
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
  else if(!(state==='career'&&browser20.sheet)&&!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
 };
 hud.onpointermove=e=>{
  let [x,y]=xy(e);
+ if(state==='career'&&browser20.pan?.id===e.pointerId){
+  browser20.pan.offset=x-browser20.pan.sx;return
+ }
  if(drag&&drag.id===e.pointerId){
  const driver=state==='play'&&cfg.cam===3;
  const dx=x-drag.x,dy=y-drag.y;
@@ -77,10 +98,20 @@ hud.onpointermove=e=>{
 };
 hud.onpointerup=e=>{
  let [x,y]=xy(e),b=buttonDown[e.pointerId];if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null;
+ if(state==='career'&&browser20.pan?.id===e.pointerId){
+  const pan=browser20.pan;browser20.pan=null;
+  const delta=pan.sx-x,list=filtered20();
+  if(abs(delta)>32&&list.length){
+   const steps=clamp(Math.round(abs(delta)/155+abs(delta)/max(80,performance.now()-pan.at)),1,6);
+   browser20.id=list[wrap(list.findIndex(c=>c.id===pan.car)+Math.sign(delta)*steps,list.length)].id;
+   browser20.changed=performance.now();
+   browser20.roll={at:browser20.changed,offset:Math.sign(delta)*steps*browser20.stride-delta};return
+  }
+ }
  if(state==='catalog'&&gallery65.swipe?.id===e.pointerId){let {sx,sy}=gallery65.swipe;gallery65.swipe=null;if(abs(x-sx)>75&&abs(x-sx)>abs(y-sy)){page65(cfg.catalog62+Math.sign(sx-x));save();return}if(abs(x-sx)>28||abs(y-sy)>28)return}
  if(b&&b.state===state&&hitTest([b],x,y)){tone(574,.075,.105);b.fn();save()}
 };
-hud.onpointercancel=hud.onlostpointercapture=e=>{if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null};
+hud.onpointercancel=hud.onlostpointercapture=e=>{if(state==='career'&&browser20.pan?.id===e.pointerId)browser20.pan=null;if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null};
 hud.oncontextmenu=e=>e.preventDefault();
 function readInput(dt=1/60){
  for(let k in input)input[k]=false;
@@ -191,7 +222,7 @@ function gauge(x,y){
  if(cfg.dial60)return altGauge60(x+48,y,player);
  const p=player,rpm=clamp(p.rpm/spec().redline,0,1),red=rpm>.86;
  ui.save();ui.translate(x,y);
- box(-137,-89,270,168,gradient(0,-89,0,79,'#08111ce8','#07101b9c'),16,'#ffffff2b');
+ box(-137,-89,270,168,gradient(0,-89,0,79,'#141923ef','#090b10c9'),16,'#ffffff2b');
  for(let i=0;i<24;i++){
   box(-120+10*i,-73,8,18,i<rpm*24?(i>=20?'#ff6338':ice25):'#ffffff2a',2);
  }
@@ -276,7 +307,13 @@ function quick34(x,p){
  tap(horn-40,y-40,80,80,horn34);
  indicators34(x,p)
 }
-function horn34(){tone(390,.48,.27,'sawtooth',390);tone(490,.45,.2,'square',490)}
+function horn34(){
+ if(mode===4&&!duo&&!variable80()&&cfg.smartCars){
+  let lead=null;
+  for(const b of traffic)if(b.sign===1&&b.goal===b.lane&&b.s>player.s+6&&b.s<player.s+68&&abs(b.x-player.x)<2.3&&(!lead||b.s<lead.s))lead=b;
+  if(lead&&!lead.request){lead.request=time+2.6;lead.check=time+.42}
+ }
+ tone(390,.48,.27,'sawtooth',390);tone(490,.45,.2,'square',490)}
 function playing(){
  let p=player,x=max(35,W*.035),mid=W*.5,clean=cfg.cam===3&&cfg.cleanDriver&&!backLook;
  box(0,0,W,172,gradient(0,0,0,172,'#070c18a3','#0a0e1800'));
@@ -306,6 +343,11 @@ function playing(){
  text(formatTime(t),mid,58,43,white,'center',true);
  text(layout?statusLine():(mode===0?'КРУГ  '+lap:'КРУГ  '+lap+' / '+lapCount)+'      КП   '+((gate-1)%gates)+' / '+gates,mid,95,16,white,'center',false,300);ui.restore();
  }
+ if(!trial){
+  const sx=W-x-288;
+  circ(sx,60,29,'#090b109e','#ffffff42',1.5);dashboardIcon('settings',sx-17,43,34);
+  tap(sx-34,26,68,68,()=>{pause();open64('options')})
+ }
  for(let [j,id] of ['pause','cam','reset'].entries()){
  let cx=W-x-33-j*85;circ(cx,60,29,'#070e1b61','#ffffff42',1.5);icon(id,cx,60,18);tap(cx-33,32,66,66,()=>press(id),6)
  }
@@ -332,10 +374,14 @@ function playing(){
  let d=Math.sign(b);box(mid-62,145,124,49,'#161925ac',10);
  for(let j=-1;j<=1;j++)chevron(mid+j*30,169,16,23,d,orange,5)
  }}
- if(cfg.cam!==3||backLook||abs(lookYaw)>.5||abs(lookLift)>.7)gauge(W-x-135,cfg.dial60?184:206);
+ if(cfg.cam!==3||backLook||abs(lookYaw)>.5||abs(lookLift)>.7){
+   if(cfg.dial60)gauge(W-x-135,184);
+   else{ui.save();ui.translate(mid,644);ui.scale(.74,.70);gauge(0,0);ui.restore()}
+ }
  if(cfg.manual&&spec().motor!=='Электро')for(let d of [-1,1]){
  let a=x+126+58*d;box(a-46,414,92,68,panelBg,14,'#ffffff55');text(d>0?'+':'−',a,448,33,white,'center');tap(a-46,414,92,68,()=>manualShift=d)
  }
+ if(trial)tile20(mid-140,115,280,62,'Завершить  ·  '+Math.ceil(trial.remaining/120)+' с',endTrial);
  hud60();quick34(x,p);pedals34(x);
  worldHud80(p);dashboard62(x,p);if(p.skid&&abs(p.slip)>.13){
  let deg=Math.round(abs(p.slip)*180/PI);

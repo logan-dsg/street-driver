@@ -346,7 +346,7 @@ function refreshDials(p,c){
   for(let i=-40;i<85;i+=3)g.lineTo(...project(p.s+i,x));
   g.stroke()
  }
- for(let a of traffic.concat(bots,netCars())){
+ for(const group of [traffic,bots,netCars()])for(let a of group){
   let [x,y]=project(a.s,a.x);
   if(layout===2){let d=sub(road(a.s,a.x),origin);x=2.3*(d[0]*cos(hd)-d[2]*sin(hd));y=-2.3*(d[2]*cos(hd)+d[0]*sin(hd))}
   rect(x-5,y-7,10,14,a.sign<0?'#ffab52':'#d3eeff')

@@ -125,7 +125,7 @@ function refresh62(){
 refresh62();
 function operate62(p,dt,u){
  cfg.trip62.metres+=dt*u;
- if(!cfg.trip62.done&&cfg.trip62.metres>=10000){cfg.cash+=1200;cfg.trip62.done=true;say('10 КМ   +1200 CR',2);save()}
+ if(!trial&&!cfg.trip62.done&&cfg.trip62.metres>=10000){cfg.cash+=1200;cfg.trip62.done=true;say('10 КМ   +1200 CR',2);save()}
  if(p.signal62&&Math.floor(time*3)!==p.click62){
  p.click62=floor(time*3);tone(p.click62%2?735:580,.044,.085,'triangle',440)
  }
@@ -145,10 +145,12 @@ function dashboard62(x,p){
  tap(a-5,y-16,80,80,()=>open62=!open62);
  if(p.signal62&&sin(clock*10)>0)for(let d of [-1,1])if(p.signal62===d||p.signal62===2)chevron(cx+d*178,74,17,24,d,'#53ffac',6);
  if(cfg.real62){
+ ui.save();
+ if(!cfg.dial60&&cfg.cam!==3)ui.translate(W/2-x-144,-480);
  let fill=cfg.energy62;
  box(cx-144,608,288,64,panelBg,12);
  text((p.off62?'ВЫКЛ':ev?'ЗАРЯД':'БАК')+'   '+Math.ceil(fill*100)+'%    /    '+Math.round((p.engine62||.19)*118)+' °C',cx,628,17,white,'center');
- box(cx-120,648,240,5,'#647583',2);box(cx-120,648,240*fill,5,fill<.15?orange:'#6fd9fc',2)
+ box(cx-120,648,240,5,'#647583',2);box(cx-120,648,240*fill,5,fill<.15?orange:'#6fd9fc',2);ui.restore()
  }
  if(!open62){p.phone80=false;return}
  box(cx-95,292,190,47,p.phone80?orange:panelBg,10);

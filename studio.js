@@ -15,7 +15,11 @@ void main(){
  col+=.045*sin(phi*3.6+1.);
  float panel=fract(phi*12.);
  float seam=abs(fract(phi*8.)-.5);
- col*=vec3(.78,.78,.8);
+ col*=vec3(.58,.6,.65);
+ float strip=abs(fract(phi*6.+.25)-.5);
+ float card=smoothstep(.08,.11,y)*(1.-smoothstep(.28,.31,y));
+ col+=vec3(.72,.82,.98)*card*(1.-smoothstep(.036,.039,strip));
+ col+=vec3(.29,.35,.51)*card*exp(-strip*12.);
  col+=vec3(.9,.93,1.)*(1.-smoothstep(.005,.012,abs(y-.19)))*smoothstep(.05,.1,seam);
  col+=vec3(.8,.21,.05)*exp(-seam*82.)*smoothstep(.01,.06,y);
  col+=vec3(.24,.32,.41)*exp(-abs(y-.19)*20.);
@@ -31,7 +35,7 @@ void main(){
  ground+=.13*(1.-smoothstep(.0,.015+fwidth(rad),abs(rad-3.22)));
  float arc=abs(rad-3.21);
  float bands=smoothstep(.46,.49,abs(fract(atan(f.z,f.x)*9.5493)-.5));
- ground+=vec3(.2,.56,.47)*exp(-arc*18.)*(.32+bands);
+ ground+=vec3(.98,.34,.12)*exp(-arc*18.)*(.32+bands);
  ground+=vec3(.84,.32,.09)*exp(-abs(f.x-3.9)*7.)*exp(-abs(f.z)*.15);
  col+=vec3(.09,.22,.22)*exp(-abs(y-.055)*15.)*smoothstep(.84,.94,cos(6.*phi));
  ground+=.005*(fract(sin(dot(f.xz,vec2(97.3,45.7)))*424.73)-.5);

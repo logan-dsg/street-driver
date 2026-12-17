@@ -26,7 +26,7 @@ function drivingMap(x){
  for(let j=-3;j<=3;j++)if(abs(g.mid+j*4)<g.w-.6)line(x+109+(g.mid+j*4)*5,y,x+109+(b.mid+j*4)*5,y+5,'#ffffff40',1)
  }
  }else for(let i=0;i<=laneCount63();i++)line(x+25+168*i/laneCount63(),45,x+25+168*i/laneCount63(),195,i===0||i===laneCount63()?'#b5c2d0':'#ffffff38',2);
- for(let a of traffic.concat(netCars())){
+ for(const group of [traffic,netCars()])for(let a of group){
  let y=151-(a.s-p.s)*.8;
  if(y>49&&y<189)box(x+104+a.x*(variable80()?5:84/half63()),y-7,10,14,a.cop?'#467bff':a.sign===-1?'#ff683f':'#7adcea',2)
  }
