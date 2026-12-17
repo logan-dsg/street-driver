@@ -26,3 +26,27 @@ for(let i=0;i<coords.length;i+=7){
 assert(parts.slice(1).every(n=>n>0));
 console.log('PASS shell, doors, lids and interior panels');
 `,env)
+// Test the entire fixed trim face, including quads that span the centreline.
+function checkWheelClearance(mesh){
+ for(let i=0;i<mesh.length;i+=52){
+  if(mesh[i+9]>1)continue;
+  const axis=n=>[0,13,26,39].map(k=>mesh[i+k+n]);
+  const gap=(v,t)=>Math.max(0,Math.min(...v)-t,t-Math.max(...v));
+  for(const axle of [-.9765,1.4127]){
+   if(Math.max(...axis(0).map(Math.abs))<.52)continue;
+   const distance=Math.hypot(gap(axis(1),.296),gap(axis(2),axle));
+   if(distance<=.322){
+    const y=axis(1),z=axis(2);
+    // Inclined posts need a separating axis along the wheel radius.
+    let clear=false;
+    for(let k=0;k<128;k++){
+     const a=k*Math.PI/64;
+     if(y.every((v,j)=>(v-.296)*Math.cos(a)+(z[j]-axle)*Math.sin(a)>.322)){clear=true;break}
+    }
+    env.assert(clear,JSON.stringify([i,y,z]));
+   }
+  }
+ }
+}
+checkWheelClearance(panels);
+console.log('PASS wheel clearance');

@@ -106,24 +106,31 @@ function vazInterior(){
   }
  }
  const rail=(x,y,z,X,Y,Z,w,col)=>beam(m,[x,y,z],[X,Y,Z],w,w,col);
- box(0,.322,0,1.49,.054,1.98,rubber);
+ box(0,.322,.19,1.49,.054,1.6,rubber);
  box(0,.63,.92,1.42,.58,.09,rubber);
  box(0,.815,.802,1.4,.16,.24,cloth);
  box(0,.53,.21,.18,.25,1.28,rubber);
- box(0,.49,-.637,1.34,.18,.48,cloth);
- box(0,.704,-.873,1.35,.465,.127,cloth);
+ box(0,.49,-.637,1.02,.18,.48,cloth);
+ box(0,.704,-.873,1.02,.465,.127,cloth);
  box(0,.894,-1.11,1.31,.045,.416,rubber);
  for(let s of [-1,1]){
   const x=s*.734;
-  box(x,.317,.042,.104,.091,1.83,rubber);
+  box(x,.317,.174,.104,.091,1.566,rubber);
   box(x,.366,.108,.077,.012,1.461,edge);
   rail(x,.333,-.033,x,.917,-.033,.069,rubber);
   rail(x,.917,-.033,s*.632,1.316,-.033,.062,rubber);
   rail(s*.635,1.309,-.905,s*.635,1.309,.611,.045,rubber);
   rail(s*.635,1.307,.611,x,.917,.827,.048,rubber);
-  rail(x,.925,-.875,x,.34,-.536,.071,rubber);
+  rail(x,.925,-.875,x,.34,-.536,.056,rubber);
   box(x,.625,.857,.078,.593,.075,rubber);
-  box(s*.695,.567,-.916,.124,.511,.49,rubber);
+  box(s*.509,.567,-.916,.018,.511,.49,rubber);
+  // Keep the outer liner above the tyre throughout suspension travel.
+  for(let j=0;j<16;j++){
+   const z=-1.2965+(j+.5)*.04;
+   const d=Math.max(0,abs(z+.9765)-.02);
+   const bottom=.296+Math.sqrt(.353**2-d*d);
+   box(s*.623,(.82+bottom)*.5,z,.214,.82-bottom,.04,rubber);
+  }
   for(let rear of [false,true]){
    const id=(s<0?2:3)+(rear?4:0),z=rear?-.348:.39;
    panel(id,()=>{
@@ -146,8 +153,8 @@ function vazInterior(){
   }
   for(let j=0;j<6;j++)box(a,.567+j*.056,.006,.341,.008,.011,edge);
   box(s*.615,.621,-1.638,.075,.402,.638,rubber);
-  box(s*.616,.607,1.473,.079,.433,.924,rubber);
-  box(s*.49,.635,1.497,.232,.19,.45,cloth)
+  box(s*.464,.607,1.473,.04,.433,.924,rubber);
+  box(s*.41,.635,1.497,.11,.19,.45,cloth)
  }
  // Luggage well, rear bulkhead and lid stiffeners.
  box(0,.458,-1.629,1.24,.061,.624,rubber);
@@ -168,7 +175,7 @@ function vazInterior(){
   box(0,.806,1.782,1.16,.028,.035,edge)
  });
  // Longitudinal inline-four, radiator, battery and intake.
- box(0,.42,1.482,1.23,.092,.886,rubber);
+ box(0,.42,1.482,.91,.092,.886,rubber);
  box(0,.644,1.052,1.23,.489,.071,rubber);
  box(0,.619,1.877,1.232,.335,.069,rubber);
  box(0,.584,1.449,.389,.31,.582,cloth);
