@@ -33,7 +33,7 @@ const fx=new Batch(2600),glow=new Batch(1250),particles=Array.from({length:540},
 let ti=0,mi=0,sprayClock=0,smokeWait=0,trail=null;
 function clearFX(){smokeWait=sprayClock=0;for(let f of particles)f.life=0;for(let f of marks)f.life=0;trail=null}
 function particle(pos,vel,ttl,kind){Object.assign(particles[ti++%particles.length],{pos,vel,life:ttl,total:ttl,kind})}
-function local(p,x,y,z){return add(road(p.s,p.x,p.bounce),trans(frameFor(p),[x,y,z]))}
+function local(p,x,y,z){return add(bodyOrigin(p,p.tumbling?0:p.bounce),trans(frameFor(p),[x,y,z]))}
 function emitHit(p,side,severity=12,cx=side*1.02,cz=1.35,scrape=0){
  let factor=clamp((severity+.13*scrape)/19,.02,1),at=local(p,cx,.51,cz);
  let amount=Math.ceil((11+cfg.particles*17)*factor);
@@ -46,7 +46,7 @@ function emitHit(p,side,severity=12,cx=side*1.02,cz=1.35,scrape=0){
 function effects(dt,p){
  smokeWait-=dt;
  let slide=(p.skid||input.brake&&p.v>32&&abs(p.steer)>.7),dust=abs(p.x)>8.45&&abs(p.v)>9;
- if((slide||dust)&&smokeWait<0){
+ if(!p.tumbling&&(slide||dust)&&smokeWait<0){
  smokeWait=[.054,.027,.014,.01][cfg.particles]*(1.7-1.06*ease(abs(p.slip)/.48));
  for(let side of [-1,1]){
  let at=local(p,.963*side,.16,(spec().axles[0]-.1)*spec().size);
@@ -55,7 +55,7 @@ function effects(dt,p){
  if(cfg.particles>1&&!wet&&!dust)particle(at,trans(flow,[side*rnd()*1.7,1.35+rnd(),p.v*.58]),.65+rnd()*.48,0)
  }}
  sprayClock-=dt;
- if(cfg.particles&&sprayClock<=0){
+ if(!p.tumbling&&cfg.particles&&sprayClock<=0){
  sprayClock=[1,.055,.029,.018][cfg.particles];
  const c=spec(),speed=abs(p.v),r=frameFor(p,true);
  for(let side of [-1,1]){
@@ -82,7 +82,7 @@ function effects(dt,p){
  }
  }
  let powder=wx.snow>.14,washed=wet>.15;
- if((slide||washed||powder||p.pedal>.82&&p.v>21)&&abs(p.v)>2){
+ if(!p.tumbling&&(slide||washed||powder||p.pedal>.82&&p.v>21)&&abs(p.v)>2){
  let shade=powder?0x99b5ca:slide?0x080810:0x212a37;
  let alpha=powder?.51:slide?.68:washed?.35:.32;
  let life=powder?19:washed?4:28;
@@ -97,12 +97,12 @@ function effects(dt,p){
  for(let m of marks)if(m.life>0)m.life-=dt
 }
 function shadow(p,dusk){
- let car=vehicle(p),m=frameFor(p,true),pos=road(p.s,p.x,.053);
+ let car=vehicle(p),m=p.tumbling?rot(angle(p.s)+p.yaw):frameFor(p,true),pos=road(p.s,p.x,.053);
  let x=m.slice(0,3),z=m.slice(6,9);
  fx.plane(pos,mul(x,1.56),mul(z,3.45),0x060610,.87);
  fx.plane(pos,mul(x,1.32),mul(z,3.13),0x04040b,.87);
  fx.plane(add(pos,[-.41,0,-.81]),mul(x,1.65),mul(z,3.6),0x080816,.49);
- const lampBase=car.importedVaz?road(p.s,p.x,p.bounce-(p===player?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)):null;
+ const lampBase=car.importedVaz?bodyOrigin(p,(p.tumbling?0:p.bounce)-(p===player?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)):null;
  const lampFrame=car.importedVaz?frameFor(p):null;
  for(let side of [-1,1]){
  for(let a of car.axles)fx.plane(add(pos,trans(m,[.92*side,0,a*car.size])),mul(x,.37),mul(z,.65),0x060610,.87);

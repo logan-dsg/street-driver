@@ -69,7 +69,7 @@ let state='home',mode=0,player,bots=[],time=0,clock=0,lapStart=0,gate=1,notice='
 let stick=null;
 const input={},keyState={},touches=new Map();
 const gates=10,gap=lengthM/gates;
-function entity(s,x,paint){return {s,x,paint,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
+function entity(s,x,paint){return {s,x,paint,tumbling:false,lift:0,riseSpeed:0,bank:0,bankSpeed:0,nod:0,nodSpeed:0,roofTime:0,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
 function clearInput(){stick=null;touches.clear();for(let k in keyState)delete keyState[k];for(let k in input)input[k]=false}
 function home(){settle20();ride=null;restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
 function start(m=mode,contractIndex=null){settle20();restore80();prepareContract(contractIndex);beginRide();
@@ -96,6 +96,7 @@ function hit(p,severity,side,cx=side*1.02,cz=1.3,scrape=0){
  if(p.hit>0&&severity<(p.lastForce||0)*1.35)return;
  let strength=clamp(severity/22,0,1);
  if(landscape()&&severity>1.4){p.startClean90=distanceBase+p.s;p.series90=0;p.near90=-20;p.pair90=-20}p.lastForce=severity;p.hit=.16+.24*strength;
+ if(p===player)launchImpact(p,severity,cx,cz);
  damage60(p,severity,side,cx,cz);shake=max(shake,.42*strength);flash=max(flash,.61*strength*strength);
  if(severity>1.4){combo=0;hits++;cfg.stats60.hits++}
  if(visual67())wear=min(1,wear+min(.43,severity*.0085));
@@ -124,7 +125,7 @@ function drive(dt){
  if(!count){p.load=Number(input.gas)||0;say(p.load?'БЫСТРЫЙ СТАРТ':'СТАРТ',.8)}return
  }
  time+=dt;ttl-=dt;shake*=exp(-5*dt);flash*=exp(-7*dt);p.hit-=dt;p.shift-=dt;
- const c=spec(),u=abs(p.v),dir=input.turn||((input.right?1:0)-(input.left?1:0));
+ const c=spec(),u=abs(p.v),dir=p.tumbling?0:input.turn||((input.right?1:0)-(input.left?1:0));
  const hand=!!input.hand&&p.v>6,stop=!!input.brake;
  // Progressive steering rack. Faster on reversal and around centre.
  let tune70=chassis70(c);tune70.inertia*=1-.02*tuning[7];let reverse=dir*p.steer<0;
@@ -141,13 +142,13 @@ function drive(dt){
  p.pedal=damp(p.pedal,stop?Number(input.brake):0,stop?19:27,dt);
  p.brake=stop||hand;let aero70=air70(p,dt,u,tune70);
  delay=max(0,delay-dt);
- p.boost=!!(input.nitro&&p.nos>(p.boost?.003:.14)&&p.v>=0&&!stop&&!hand&&!delay);
+ p.boost=!!(!p.tumbling&&input.nitro&&p.nos>(p.boost?.003:.14)&&p.v>=0&&!stop&&!hand&&!delay);
  p.jet=damp(p.jet,p.boost?1:0,p.boost?9:13,dt);
  if(p.boost){
    p.nos=max(0,p.nos-dt*.224/(1+cfg.n2*.14+.05*tuning[6]));p.cool=.78;
    if(p.nos<=.003){delay=2.4;p.jet=0}
  }else if((p.cool-=dt)<=0)p.nos=min(1,p.nos+dt*(p.skid&&abs(p.slip)>.16?.145:.041));
- let gas=(input.gas||p.boost)&&!stop;
+ let gas=!p.tumbling&&(input.gas||p.boost)&&!stop;
  p.load=damp(p.load,gas?(p.boost?1:Number(input.gas)):0,gas?13*response:18,dt);
  // Braking from speed has a stop detent before engaging reverse.
  p.reverse=stop&&!input.gas&&p.v<=.08?p.reverse+dt:0;
@@ -253,6 +254,7 @@ function drive(dt){
  let lag=tune70.inertia*clamp(.47/(speed+2),.021,.06)*(1+.38*hydro);
  p.cornerRate=damp(p.cornerRate||0,yawRate,(counter?1.46:1)/lag,dt);
  yawRate=(p.cornerRate+(cfg.wind60?.027*(p.wake80||0):0)+.066*p.flat+.043*p.bent+(cfg.wind60&&layout===1?.022*(1-wx.cover)*sin(time*1.8)*wx.gust*(wx.snow+wx.dust)*min(1,speed/60):0))*min(1,speed*2.5);
+ if(p.tumbling){p.v=before*exp(-.012*dt);yawRate=p.cornerRate=0;p.slip*=exp(-dt*4)}
  // Integrate heading in world space. Only the road coordinate frame turns.
  p.yaw=delta(p.yaw+yawRate*dt*(1+.12*ease((25-abs(p.v))/13)));
  if(layout===2)cityDrive(dt);
@@ -265,6 +267,7 @@ function drive(dt){
  settle58(p,dt);
  p.skid=abs(p.sway)>3||abs(p.twist)>.19||spinLoss>.15||!cfg.absOn&&stop&&u>15||p.hand69>.36||abs(p.slip)>.145;
  suspension(p,c,dt,(p.v-before)/dt,yawRate*speed);
+ stepImpact(p,c,dt);
  speedTest(p,before,dt);
  if(time>(p.pulse80||0)&&u>9&&(p.skid||p.boost||cfg.pave63===2&&landscape()||p.rpm>c.redline*.93)){
   p.pulse80=time+(p.skid?.17:.32);rumble(p.skid?21:10)
@@ -289,7 +292,7 @@ function drive(dt){
  }
  for(let other of bots)if(b!==other&&other.s>b.s&&other.s-b.s<8&&abs(other.x-b.x)<2.45)target=min(target,other.v*.96);
  b.brake=b.v>target+1;b.v+=clamp(target-b.v,-15,10.5+i*.39-b.v*.075)*dt;
- b.s+=b.v*dt;b.spin+=b.v*dt/.357;b.yaw=clamp((lane-b.x)*.038,-.14,.14);b.x+=sin(b.yaw)*b.v*dt;
+ b.v=followPlayer(b,b.v,p.v*cos(p.yaw),-dist,p.x-b.x,dt);b.s+=b.v*dt;b.spin+=b.v*dt/.357;b.yaw=clamp((lane-b.x)*.038,-.14,.14);b.x+=sin(b.yaw)*b.v*dt;
  settle58(b,dt)
  }
  if(bots.length)resolveCars58(bots);

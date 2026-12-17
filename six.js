@@ -249,7 +249,7 @@ function brake60(a,p,dt){
    if(closing>.3&&gap<safe+closing*1.42)
     a.slowdown=max(a.slowdown,clamp(closing*closing/(2*max(.6,gap-2))+.5*closing,1.2,11))
   }
-  consider(p);
+
   for(let b of traffic)if(a!==b&&b.sign===1)consider(b)
  }
  a.deceleration=damp(a.deceleration||0,a.slowdown||0,a.slowdown>6?28:9,dt);

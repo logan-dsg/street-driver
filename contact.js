@@ -65,7 +65,7 @@ function damage58(b,x,z,dv){
 function collide58(a,b){
  let dx=b.x-a.x,dz=b.s-a.s;
  if(!layout)dz=wrap(dz+lengthM/2)-lengthM/2;
- if(abs(dx)>6.7||abs(dz)>6.7)return;
+ if(abs(dx)>6.7||abs(dz)>6.7||a.lift>vehicle(b).height)return;
  let A=collisionBody(a),B=collisionBody(b),p=collisionPatch(A,B,dx,dz);
  if(!p)return;
  let {nx,nz,ax,az,depth}=p,bx=ax-dx,bz=az-dz;
@@ -113,7 +113,7 @@ function settle58(a,dt){
  if(a===player){
   let x=cos(a.yaw)*a.sway*dt,z=-sin(a.yaw)*a.sway*dt;
   if(layout!==2||atCity(a.x+x,a.s+z)){a.x+=x;a.s+=z}else a.sway*=-.16;
-  a.sway*=exp(-dt*(2.65-1.1*wet)*(cfg.esp?1:.81));
+  a.sway*=exp(-dt*(a.lift>.02?.08:2.65-1.1*wet)*(cfg.esp?1:.81));
   return
  }
  // Recover gradually. No snapping to a lane after a hit or lane change.
@@ -186,4 +186,58 @@ function collisionSummary58(x){
   let y=317+i*78;
   text(label,at+20,y,16,muted);text(val,at+20,y+31,26,white)
  })
+}
+
+// Longitudinal car following in the lane's own direction. Speeds in m/s.
+function followPlayer(car,speed,lead,along,across,dt){
+ const gap=along-2.39*(vehicle(car).size+spec().size);
+ if(along<=0||abs(across)>2.35||lead< -1.5||car.recover58>0||player.lift>1.5){
+  car.followBrake=0;return speed
+ }
+ const front=max(0,lead),closing=speed-front,room=max(0,gap-2.6);
+ const safe=sqrt(front*front+2*5*room+16)-4;
+ const desired=min(safe,max(0,front+(room-speed*1.12)*.48));
+ if(car.followBrake>0&&car.followSpeed!=null)speed=min(speed,car.followSpeed+dt*max(0,desired-car.followSpeed));
+ const demand=clamp((speed-desired)*1.7,0,9);
+ let decel=damp(car.followBrake||0,demand,6,dt);
+ if(closing>0)decel=max(decel,min(13,closing*closing/(2*max(.15,room))));
+ car.followBrake=decel;
+ const next=front<.01&&speed<.18&&room<.55?0:min(speed,max(0,speed-decel*dt),front+max(0,gap-1.4)/dt);
+ if(decel>.4||next<speed-.01||gap<4&&speed<1)car.brake=true;
+ car.followSpeed=next;return next
+}
+
+// Vertical centre of mass, angular momentum about the longitudinal axis,
+// and a rectangular support envelope for tyre, side and roof contact.
+function launchImpact(p,dv,side,end){
+ if(p.tumbling||dv<10)return;
+ const c=spec(),lateral=clamp(side/c.width,-1,1);
+ p.tumbling=true;p.riseSpeed=min(7,(dv-10)*.245);
+ p.bankSpeed=clamp(lateral*(dv-10)*.34,-8,8);
+ p.nodSpeed=clamp(end*(dv-10)*.016,-1.65,1.65);
+ p.boost=false;p.jet=0;p.cornerRate=0
+}
+function stepImpact(p,c,dt){
+ if(!p.tumbling)return;
+ const h=c.height*.5,w=c.width*.94;
+ p.riseSpeed-=9.81*dt;p.lift+=p.riseSpeed*dt;
+ p.bank+=p.bankSpeed*dt;p.nod+=p.nodSpeed*dt;
+ const support=h*abs(cos(p.bank))+w*abs(sin(p.bank));
+ const floorY=support*cos(p.nod)+2.1*c.size*abs(sin(p.nod))-h;
+ if(p.lift<floorY&&p.riseSpeed>0)p.lift=floorY;
+ if(p.lift<=floorY&&p.riseSpeed<=0){
+  const impact=max(0,-p.riseSpeed);
+  p.lift=max(0,floorY);p.riseSpeed=impact>2?impact*.19:0;
+  p.v*=exp(-dt*2.7-impact*.045);
+  p.bankSpeed*=exp(-dt*4-impact*.08);
+  const rest=Math.round(p.bank/PI)*PI;
+  p.bankSpeed-=(p.bank-rest)*38*dt;
+  p.nodSpeed+=(-70*p.nod-14*p.nodSpeed)*dt;
+  if(impact>1.8)shake=max(shake,min(.8,impact*.08));
+  if(abs(p.bank-rest)<.08&&abs(p.bankSpeed)<.4&&abs(p.nod)<.035&&abs(p.nodSpeed)<.25&&p.riseSpeed===0){
+   p.bank=cos(rest)<0?PI:0;p.nod=p.lift=p.nodSpeed=p.bankSpeed=0;
+   if(cos(rest)<0){p.v=p.sway=0;p.roofTime+=dt;if(p.roofTime<1.4)return}
+   p.tumbling=false;p.bank=p.roofTime=0;p.slip=p.twist=p.spinRate=0;resetCam()
+  }
+ }
 }

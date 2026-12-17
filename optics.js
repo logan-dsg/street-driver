@@ -28,7 +28,7 @@ function optics(cars,ground,dusk){
  gl.clearColor(.16,.196,.235,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawCar(player,true)
  }else{
  if(layout)drawRoutes();else drawTown();
- if(cfg.cam<3||state==='photo')drawCar(player,true);
+ if(player.tumbling||cfg.cam<3||state==='photo')drawCar(player,true);
  for(let v of cars)if(v!==player&&hypot(...sub(road(v.s,v.x),driverPos))<65)drawCar(v,false);
  backdrop(dusk);}
  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,reflectionTex);

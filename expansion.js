@@ -98,7 +98,7 @@ function driveExtra(dt){
  if(a.cop){
  let gap=p.s-a.s;
  a.v+=clamp((p.v+gap*.28+3)-a.v,-18,11.8)*dt;
- a.v=min(a.v,76);a.x=damp(a.x,p.x,1.6,dt);a.s=min(p.s-4.7,a.s+a.v*dt);
+ a.v=followPlayer(a,min(a.v,76),p.v*cos(p.yaw),gap,p.x-a.x,dt);a.x=damp(a.x,p.x,1.6,dt);a.s=min(p.s-4.7,a.s+a.v*dt);
  escapeTime=clamp(escapeTime+(gap<7?1:-.6)*dt,0,3);
  settle58(a,dt);
  if(escapeTime>=3||time>=60){winner=escapeTime<3;finish();return}
@@ -111,6 +111,9 @@ function driveExtra(dt){
  let red=red80(a.crossing);
  let target=red&&stop<22?min(v,stop*2):v;
  a.brake=target<v;a.vel80=damp(a.vel80??v,target,9,dt);v=a.vel80;
+ const along=dir*(a.crossing?p.x:p.s)-prevZ;
+ const across=(a.crossing?p.s:p.x)-(q*120+(a.crossing?-1:1)*dir*3.1);
+ v=a.vel80=followPlayer(a,v,dir*p.v*(a.crossing?sin(p.yaw):cos(p.yaw)),along,across,dt);
  a.path80=(a.path80||0)+min(v*dt,red?stop:99);
  let z=wrap(a.path80+q*107+a.crossing*470+610,1160)-580;
  a.v=v;a.yaw=a.crossing?dir*PI/2:dir<0?PI:0;
@@ -118,11 +121,13 @@ function driveExtra(dt){
  }else{
  if(a.sign){if(landscape()&&!duo)traffic90(a,p,dt);recoverTraffic58(a,p,dt);if(mode===4&&!duo)brake60(a,p,dt)}
  if(mode===5||mode===6)a.v=min(78,a.v+(11.9-a.v*.104)*dt);
+ const direction=a.sign||1;
+ a.v=direction*followPlayer(a,a.v*direction,direction*p.v*cos(p.yaw),direction*(p.s-a.s),p.x-a.x,dt);
  a.s+=a.v*dt;
  if(a.sign){
  if(duo?.live&&a.recover58<=0){
  let diff=wrap(a.origin61+a.cruise58*duo.clock-distanceBase-a.s+340,680)-340;
- a.s+=clamp(diff,-dt*5,dt*5)
+ if(!a.followBrake)a.s+=clamp(diff,-dt*5,dt*5)
  }
  if(mode===4&&!duo&&!variable80()){
  courtesy60(a,p);
@@ -183,7 +188,7 @@ function replayStep(dt){
  if(abs(x.s-y.s)>40)return y;
  let r={...y};
  for(let key of ['s','x','slip','spin','roll','tilt','steer','v','twist','sway','heat','wipe'])r[key]=mix(x[key],y[key],k);
- r.yaw=x.yaw+delta(y.yaw-x.yaw)*k;return r
+ r.bank=x.bank+delta(y.bank-x.bank)*k;r.lift=mix(x.lift,y.lift,k);r.nod=mix(x.nod,y.nod,k);r.yaw=x.yaw+delta(y.yaw-x.yaw)*k;return r
  }
  player=lerpPose(a.player,b.player);
  bots=a.bots.map((v,i)=>lerpPose(v,b.bots[i]));
@@ -269,13 +274,13 @@ function cityStops80(p){
 function patrol80(a,p,dt){
  let gap=p.s-a.s;
  if(!a.cop){
-  a.s+=dt*22;a.x=damp(a.x,2,2,dt);
+  a.brake=false;a.v=followPlayer(a,min(22,a.v+3*dt),p.v*cos(p.yaw),p.s-a.s,p.x-a.x,dt);a.s+=dt*a.v;a.x=damp(a.x,2,2,dt);
   if(gap>158||gap< -440)a.s=p.s+370;
   if(abs(gap)<48&&p.v>42&&time>(a.rest80||0)){a.cop=true;a.chase80=time;say('ПОГОНЯ')}
  }else{
   let level=1+min(2,floor((time-a.chase80)/12));p.wanted80=level;
   a.v=damp(a.v,clamp(p.v+gap*.48+level,0,53+level*7),1.6,dt);
-  a.s+=a.v*dt;a.x=damp(a.x,p.x,1.5+level*.3,dt);
+  a.brake=false;a.v=followPlayer(a,a.v,p.v*cos(p.yaw),p.s-a.s,p.x-a.x,dt);a.s+=a.v*dt;a.x=damp(a.x,p.x,1.5+level*.3,dt);
   a.hold80=clamp((a.hold80||0)+dt*(abs(gap)<9&&p.v<12?1:-1),0,3);
   if(a.hold80>=3||gap>145||gap< -240){
     say(a.hold80>=3?'ПАТРУЛЬ · ОСТАНОВКА':'ОТРЫВ   +350 CR');

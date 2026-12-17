@@ -612,7 +612,13 @@ function meshFor(id,lod){
  }
  return model
 }
-function frameFor(p,rigid=false){return rot(angle(p.s)+p.yaw+p.slip+(p.twist||0),slope(p.s)*cos(p.yaw)+(rigid?0:p.tilt),rigid?0:p.roll)}
+function bodyOrigin(p,offset=0){
+ const base=road(p.s,p.x,offset);
+ if(!p.tumbling)return base;
+ const half=vehicle(p).height*.5;
+ return sub(add(base,[0,half+p.lift,0]),trans(frameFor(p,true),[0,half,0]))
+}
+function frameFor(p,rigid=false){if(p.tumbling)return rot(angle(p.s)+p.yaw+p.slip+p.twist,slope(p.s)*cos(p.yaw)+p.nod,p.bank);return rot(angle(p.s)+p.yaw+p.slip+(p.twist||0),slope(p.s)*cos(p.yaw)+(rigid?0:p.tilt),rigid?0:p.roll)}
 const wheels=[tyreMesh(),tyreMesh(false,1),tyreMesh(true),tyreMesh(false,2),tyreMesh(false,3),tyreMesh(false,4)];
 let struts70,taxiSign90;
 const axleCache93=new Map(),extraWheels35=new Float32Array(7*16);
@@ -627,7 +633,7 @@ function grouped93(c){
  let draw=m.bake();axleCache93.set(c.axles,draw);return draw
 }
 function drawCar(p,isPlayer,flip=false){
- let c=vehicle(p),pos=road(p.s,p.x,p.bounce-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
+ let c=vehicle(p),pos=bodyOrigin(p,(p.tumbling?0:p.bounce)-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
  let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
  let u=main.u;gl.uniform1f(u.slot62,tagSlot62(p));gl.uniform1f(u.vinyl,isPlayer?cfg.vinyl:0);gl.uniform1f(u.damage,isPlayer&&visual67()?wear:0);
  gl.uniform1f(u.coat,isPlayer?cfg.coat:0);gl.uniform1f(u.tint,isPlayer?cfg.tint:1);gl.uniform3fv(u.paint,isPlayer&&cfg.custom?cfg.rgb.map(n=>n/255):color(palette[isPlayer?cfg.paint:p.paint]).slice(0,3));gl.uniform1f(u.brake,p.brake?1:0);gl.uniform1f(u.boost,p.boost?1:0);
@@ -670,7 +676,7 @@ function drawCar(p,isPlayer,flip=false){
  gl.uniform1f(u.vinyl,0);gl.uniform1f(u.damage,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
  gl.uniform1f(u.rim68,isPlayer?cfg.rim68:0);
  if(!c.importedVaz&&(typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
- const wheel=c.importedVaz&&(!isPlayer||!cfg.rims)?vazMesh(1):wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=road(p.s,p.x);
+ const wheel=c.importedVaz&&(!isPlayer||!cfg.rims)?vazMesh(1):wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=bodyOrigin(p);
  let firstCenter,firstBasis,n=0;
  for(let side of [-1,1])for(let z of c.axles){
  let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(p.springs[(z>0?2:0)+(side>0?1:0)]*.14,-.007,.007):0),z*c.size]));
