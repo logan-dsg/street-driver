@@ -3,7 +3,7 @@ const modes=['Свободная езда','На время','Гонка','Др�
 const palette=[0xff5520,0xbcd2e1,0x149add,0x79deac,0xed184b,0x3a3554,0xffb919,0xefece2];
 const names=['Лава','Титан','Лазурь','Мята','Кармин','Графит','Янтарь','Жемчуг'];
 let trip80=null;
-let cfg={high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,bend63:0,hill63:0,pave63:0,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:true,eco:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:true,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
+let cfg={high90:2,return90:1,zero90:0,distance90:1,height90:1,collection80:[],compound80:0,patrol80:false,body80:0,lock69:1,drift69:1,cosmetic67:true,lanes63:4,events63:false,mix63:0,rush63:false,mins63:1020,rate63:3,speed63:1,front63:true,play62:0,grade62:0,exp62:2,hood62:0,real62:false,energy62:1,airRide62:0,stats60:{metres:0,top:0,passes:0,given:0,hits:0,won:0},owned60:[0],careerCar60:0,careerPick60:0,dial60:0,run60:0,swap60:0,air60:0,spring60:0,kit60:0,launch60:true,tires60:true,failure60:true,tour60:0,slow60:true,wind60:true,storm60:true,auto60:true,eco:false,dist60:0,bulb60:0,highWeather:0,land:0,span:1,seatY:0,seatZ:0,dragCabin:false,cleanDriver:true,rearMirror:true,smartCars:true,resolution:0,timer:false,shakeOn:true,beams:true,halo:2,reflect:true,sunShadows:true,particles:2,profile:1,cap:0,lang:0,positions:{},ratio:0,custom:false,rgb:[255,102,0],camber:0,vinyl:0,cash:2000,unlocked:0,stage:0,tyres:0,pads:0,n2:0,lower:0,neon:0,tint:1,coat:0,plate:1,weather:0,day:0,density:16,trafficSpeed:90,flow:0,record:0,fpsCap:0,absOn:true,tcs:true,esp:true,manual:false,tiltControl:false,vibrate:true,volume:8,analog:false,guide:true,paint:6,sens:1,cam:0,quality:1,sound:true,assist:true,wing:false,model:0,fps:false,rims:0,best:[0,0,0,0],wins:0};
 let trial=null,disk22=null;
 function warning22(message){
  window.saveBlocked22=true;
@@ -28,7 +28,9 @@ window.addEventListener('storage',e=>{
  if((e.key==='sv1'||e.key===null)&&localStorage.getItem('sv1')!==disk22)
   warning22('Прогресс изменён в другой вкладке. Запись остановлена');
 });
-if(cfg.bend63===3)cfg.bend63=0;
+// Apply after reading sv1. Online guests still follow the host until disconnect.
+const highwayProfile=Object.freeze({bend63:1,hill63:1,pave63:0});
+Object.assign(cfg,highwayProfile);
 // 5.5 persisted the inverted default even for players who never opened settings.
 if(cfg.cabinLookVersion!==1){
  cfg.dragCabin=false;

@@ -41,7 +41,7 @@ function rows64(){
  cam=c('Камера','cam',cams,resetCam),levels=['Выкл','Мало','Средне','Много'];
  if(state==='route')return [
  ['Заезд',c('Режим','run60',runs60),c('Маршрут','tour60',['По регионам','Мировой тур']),cfg.tour60?c('Старт','city60',places60):c('Старт','land',zones),c('Смена локаций','span',spans.map(n=>n?n/1000+' км':'Без смены')),cam],
- ['Дорога',c('Количество полос','lanes63',['4','6','8','2','Случайно · 3–8','3']),c('Повороты','bend63',['Прямая','Плавные','Частые']),c('Рельеф','hill63',['Равнина','Холмы','Перевалы']),c('Покрытие','pave63',['Асфальт','Старый асфальт','Грунт']),t('Дорожные работы','events63')],
+ ['Дорога',c('Количество полос','lanes63',['4','6','8','2','Случайно · 3–8','3']),t('Дорожные работы','events63')],
  ['Трафик',t('Патруль','patrol80'),range('Машин на 680 м','density',0,40,4),range('Скорость потока','trafficSpeed',20,180,10,' км/ч'),c('Движение','flow',['Попутное','Встречное']),c('Транспорт','mix63',['Смешанный','Легковые','Фургоны']),t('Перестроения','smartCars'),t('Час пик по времени старта','rush63')],
  ['Погода',c('Погода на шоссе','highWeather',skyTypes),t('Переменная интенсивность','front63'),t('Грозы','storm60'),t('Боковой ветер','wind60')],
  ['Время',c('Освещение','day',['Смена суток','Утро','Закат','Ночь','Часы']),{s:'Время старта',a:Array.from({length:48},(_,i)=>fmt(floor(i/2))+':'+fmt(i%2*30)),v:cfg.mins63/30,set:i=>{cfg.mins63=i*30;cfg.day=4}},c('Ход часов','rate63',['Пауза','×1','×5','×10','×30'],()=>cfg.day=4)],
@@ -165,7 +165,7 @@ function dashboard64(x){
  text(title,l+24,306,31,white,'left',false,side-48);
  line(l+24,341,r-24,341,border64);
  if(roadMenu){
- let total=count63(cfg.run60,[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?places60[cfg.city60]:zones[cfg.land],['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63]+'   /   '+['Прямая','Плавные','Частые'][cfg.bend63],skyTypes[cfg.highWeather],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
+ let total=count63(cfg.run60,[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?places60[cfg.city60]:zones[cfg.land],['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63],skyTypes[cfg.highWeather],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
  details.forEach((s,i)=>text(s,l+24,374+39*i,21,white,'left',false,side-48));
  if(pass82())text('Варзоб через '+(pass82().first/1000).toFixed(1)+' км',l+24,527,17,ice64,'left',false,side-48);
  text(goals60[cfg.run60],l+24,555,18,ice64,'left',false,side-48);
