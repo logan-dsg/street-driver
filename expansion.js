@@ -222,16 +222,23 @@ function exitCity80(p){
  wear=dirt;shots=[];lastShot=-1;clearFX();resetCam();say('М41    /    ШОССЕ')
 }
 const red80=cross=>wrap(time+(cross?10:0),20)>8.8;
-let lightsMesh80=[];
-function lights80(i,j,id){
- if(!lightsMesh80.length){
- for(let color of [0x40ffa5,0xff3127]){
+// The same two traffic phases govern every junction. Cache all combinations.
+const junction35=[];
+let plaza35;
+function signals35(){
+ const phase=Number(red80(0))+2*Number(red80(1));
+ if(!junction35[phase]){
   let m=new Mesh();
-  m.box(0,2.55,0,.14,5.1,.14,0x263340);
-  m.box(0,4.76,0,.62,1.56,.52,0x101620);
-  m.box(0,color===0x40ffa5?4.34:5.18,-.28,.37,.37,.08,color,6);
-  lightsMesh80.push(m.bake())
+  for(let n=0;n<4;n++){
+   let a=n*PI/2,red=!!(phase&(1<<(n%2)));
+   m.at([11*(cos(a)-sin(a)),0,-11*(sin(a)+cos(a))],rot(a));
+   m.box(0,2.55,0,.14,5.1,.14,0x263340);
+   m.box(0,4.76,0,.62,1.56,.52,0x101620);
+   m.box(0,red?5.18:4.34,-.28,.37,.37,.08,red?0xff3127:0x40ffa5,6)
+  }
+  junction35[phase]=m.bake()
  }
+ if(!plaza35){
  let m=new Mesh();
  for(let j=0;j<9;j++)stretch(m,14+j*5.4,14.12+j*5.4,14,23,.096,0xd5e2e5);
  for(let j=0;j<28;j++){
@@ -239,13 +246,9 @@ function lights80(i,j,id){
   const v=(a,r)=>[60+r*cos(a),.093,60+r*sin(a)];
   m.q(v(a,15),v(b,15),v(b,15.3),v(a,15.3),0xffc157,13)
  }
- lightsMesh80.push(m.bake())
+ plaza35=m.bake()
  }
- for(let n=0;n<4;n++){
-  let a=n*PI/2;
-  lightsMesh80[+red80(n%2)]([120*i+11*(cos(a)-sin(a)),0,120*j-11*(sin(a)+cos(a))],rot(a))
- }
- if(id===8)lightsMesh80[2]([i*120,0,j*120])
+ return junction35[phase]
 }
 function cityStops80(p){
  let fuel=hypot(p.x-480,p.s+240)<18,wash=hypot(p.x+240,p.s+480)<18;

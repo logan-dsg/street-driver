@@ -198,12 +198,16 @@ function buildCity(){
  }
  return m.bake()
 }
-const features=buildCity();
+let features;
 function visible(p,r,far){
  let x=p[0]-eye[0],z=p[2]-eye[2],d=x*cam[6]+z*cam[8];
  return d>-r&&d<far+r&&abs(x*cam[0]+z*cam[2])<d/lens[0]+r*2.2
 }
 function drawTown(){
+ if(!features){
+  const saved=seed;
+  try{features=buildCity()}finally{seed=saved}
+ }
 
  for(let b of chunks)if(visible(b.p,33,296+cfg.quality*70)){b.draw();if(b.fine&&visible(b.p,34,80+cfg.quality*46))b.fine()}
  drawTrees();features();

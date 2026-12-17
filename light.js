@@ -74,8 +74,8 @@ function rearMirror(dusk){
  gl.enable(gl.SCISSOR_TEST);gl.scissor(...rect);gl.viewport(...rect);
  gl.enable(gl.DEPTH_TEST);gl.clearColor(.08,.09,.12,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  setup(main,dusk);gl.uniform1f(main.u.mirror,0);
- if(layout)drawRoutes();else drawTown();
  reflectPass=true;
+ if(layout)drawRoutes();else drawTown();
  for(let a of bots.concat(traffic,netCars()))if(visible(road(a.s,a.x),3,93))drawCar(a,false);
  reflectPass=false;backdrop(dusk);
  gl.activeTexture(gl.TEXTURE11);gl.bindTexture(gl.TEXTURE_2D,glassMap);

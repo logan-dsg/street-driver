@@ -494,23 +494,23 @@ function meshFor(id,lod){
 function frameFor(p,rigid=false){return rot(angle(p.s)+p.yaw+p.slip+(p.twist||0),slope(p.s)+(rigid?0:p.tilt),rigid?0:p.roll)}
 const wheels=[tyreMesh(),tyreMesh(false,1),tyreMesh(true),tyreMesh(false,2),tyreMesh(false,3),tyreMesh(false,4)];
 let struts70,taxiSign90;
-const axleCache93=new Map();
+const axleCache93=new Map(),extraWheels35=new Float32Array(7*16);
 function grouped93(c){
- if(axleCache93.has(c.id))return axleCache93.get(c.id);
+ if(axleCache93.has(c.axles))return axleCache93.get(c.axles);
  const m=new Mesh();
  for(let side of [-1,1])for(let z of c.axles){
  const pt=(x,r,i)=>[side*(c.width-.144+x),c.radius*(1+r*cos(i*TAU/10)),z*c.size+side*c.radius*r*sin(i*TAU/10)];
  for(let i=0;i<10;i++)for(let [a,b,r,t,col] of [[-.14,.14,1,1,0x15151b],[.14,.15,1,.69,0x22232b],[.15,.15,.69,0,0x777886]])
  m.q(pt(a,r,i),pt(a,r,i+1),pt(b,t,i+1),pt(b,t,i),col,0)
  }
- let draw=m.bake();axleCache93.set(c.id,draw);return draw
+ let draw=m.bake();axleCache93.set(c.axles,draw);return draw
 }
 function drawCar(p,isPlayer,flip=false){
  let c=vehicle(p),pos=road(p.s,p.x,p.bounce-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
  let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:dist>(sprint93()?28:42)||reflectPass?2:1;
  let u=main.u;gl.uniform1f(u.slot62,tagSlot62(p));gl.uniform1f(u.vinyl,isPlayer?cfg.vinyl:0);gl.uniform1f(u.damage,isPlayer&&visual67()?wear:0);
  gl.uniform1f(u.coat,isPlayer?cfg.coat:0);gl.uniform1f(u.tint,isPlayer?cfg.tint:1);gl.uniform3fv(u.paint,isPlayer&&cfg.custom?cfg.rgb.map(n=>n/255):color(palette[isPlayer?cfg.paint:p.paint]).slice(0,3));gl.uniform1f(u.brake,p.brake?1:0);gl.uniform1f(u.boost,p.boost?1:0);
- let [body,wing]=meshFor(c.id,lod);
+ let [body,wing]=p.utility63?[commercial63(p.utility63),null]:meshFor(c.id,lod);
  gl.uniform4f(u.dents,p.dentF,p.dentB,p.dentL,p.dentR);
  gl.uniform1f(u.rotorHeat,p.heat);
  gl.uniform4f(u.broken60,p.bumper60||0,p.mirror60||0,p.snow60||0,lamp60(p,1)?1:lamp60(p,-1)?-1:0);
@@ -525,7 +525,7 @@ function drawCar(p,isPlayer,flip=false){
    if(!taxiSign90){let m=new Mesh();m.box(0,0,0,.58,.17,.24,0xffae16,6);for(let i=-2;i<3;i++)m.box(i*.098,0,0,.051,.084,.26,0x121621);taxiSign90=m.bake()}
    taxiSign90(add(pos,trans(r,[0,c.height+.077,0])),r)
  }
- if(p.utility63)commercial63(p.utility63)(pos,r);else body(pos,r);
+ body(pos,r);
  gl.uniform4f(u.gate68,0,0,0,0);gl.uniform4f(u.style68,0,0,0,0);gl.uniform1f(u.flash68,0);
  if(isPlayer&&(cfg.kit60||cfg.body80))kit60(c,pos,r);
  gl.uniform4f(u.broken60,0,0,0,0);
@@ -547,11 +547,25 @@ function drawCar(p,isPlayer,flip=false){
  }
  gl.uniform1f(u.vinyl,0);gl.uniform1f(u.damage,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
  gl.uniform1f(u.rim68,isPlayer?cfg.rim68:0);
- if(sprint93()&&lod===2&&!p.flat)grouped93(c)(pos,rr);else for(let side of [-1,1])for(let z of c.axles){
- let center=add(road(p.s,p.x),trans(rr,[side*(c.width-.144+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(p.springs[(z>0?2:0)+(side>0?1:0)]*.14,-.007,.007):0),z*c.size]));
+ if(sprint93()&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
+ const wheel=wheels[lod?2:cfg.rims===0?[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=road(p.s,p.x);
+ let firstCenter,firstBasis,n=0;
+ for(let side of [-1,1])for(let z of c.axles){
+ let center=add(hub,trans(rr,[side*(c.width-.144+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(p.springs[(z>0?2:0)+(side>0?1:0)]*.14,-.007,.007):0),z*c.size]));
  let yaw=(side<0?PI:0)+(z>0?clamp(p.steer*(.34+.21*ease((29-abs(p.v))/23))-p.slip*.73,-.56,.56):0);
  let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*p.spin*.357/c.radius)));
  if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
- wheels[lod?2:cfg.rims===0?[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]](center,tr)
+ if(!n){firstCenter=center;firstBasis=tr}
+ else{
+  const a=(n-1)*16;
+  for(let j=0;j<3;j++){
+   extraWheels35[a+j]=tr[j];extraWheels35[a+4+j]=tr[j+3];
+   extraWheels35[a+8+j]=tr[j+6];extraWheels35[a+12+j]=center[j]
+  }
+  extraWheels35[a+15]=1
+ }
+ n++
+ }
+ wheel.instances35(firstCenter,firstBasis,extraWheels35,n);
  }gl.uniform1f(u.rim68,0);gl.uniform1f(u.rotorHeat,0);
 }

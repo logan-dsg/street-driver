@@ -4,7 +4,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 3.4';
+document.title='Street Driver 3.5';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 const gl=context22({alpha:false,antialias:true,depth:true,powerPreference:'high-performance'})||context22({alpha:false,antialias:false,depth:true})||context22({});
 if(!gl){document.body.innerHTML='<main style="max-width:540px;margin:15vh auto;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff693e">Street Driver</h1><p style="margin:24px 0">Браузер не смог запустить WebGL 2. Включите аппаратное ускорение или откройте игру в обновлённом Chrome, Safari или Firefox.</p><a href="./" style="color:#7fe9d4">Повторить запуск</a></main>';throw Error('WebGL2 required')}
@@ -18,8 +18,18 @@ function rot(y=0,p=0,r=0){
  let f=[sin(y)*cos(p),sin(p),cos(y)*cos(p)],x=[cos(y),0,-sin(y)],v=cross(f,x);
  return [...add(mul(x,cos(r)),mul(v,sin(r))),...sub(mul(v,cos(r)),mul(x,sin(r))),...f]
 }
-function trans(m,a){return [0,1,2].map(i=>m[i]*a[0]+m[i+3]*a[1]+m[i+6]*a[2])}
-function compose(m,b){return [0,3,6].flatMap(i=>trans(m,b.slice(i,i+3)))}
+function trans(m,a){
+ const x=a[0],y=a[1],z=a[2];
+ return [m[0]*x+m[3]*y+m[6]*z,m[1]*x+m[4]*y+m[7]*z,m[2]*x+m[5]*y+m[8]*z]
+}
+function compose(m,b){
+ const out=new Array(9);
+ for(let i=0;i<9;i+=3){
+  let x=b[i],y=b[i+1],z=b[i+2];
+  out[i]=m[0]*x+m[3]*y+m[6]*z;out[i+1]=m[1]*x+m[4]*y+m[7]*z;out[i+2]=m[2]*x+m[5]*y+m[8]*z
+ }
+ return out
+}
 function program(v,f){
  let p=gl.createProgram();
  for(let [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
@@ -48,18 +58,41 @@ function begin(a,b,fov,d=0,scale=1){
  gl.enable(gl.DEPTH_TEST);setup(main,d);gl.uniform1f(main.u.tunnelLight,indoor);gl.uniform1f(main.u.tm,clock);gl.uniform3fv(main.u.driver,driverPos);gl.uniform1f(main.u.speed,blur);
 }
 function color(c){return typeof c=='number'?[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255,1]:c}
+// Every Mesh emits the same two triangles per quad. Share their GPU indices.
+const indexPool35=new Map();
+function quadIndices35(count){
+ let size=256;
+ while(size<count)size*=2;
+ if(!indexPool35.has(size)){
+  let small=size<16384;
+  const data=small?new Uint16Array(size*6):new Uint32Array(size*6);
+  for(let j=0,i=0;j<size*6;j+=6,i+=4){
+   data[j]=i;data[j+1]=i+1;data[j+2]=i+2;data[j+3]=i;data[j+4]=i+2;data[j+5]=i+3
+  }
+  indexPool35.set(size,{data,type:small?5123:5125})
+ }
+ return indexPool35.get(size)
+}
 class Mesh{
- constructor(){this.data=[];this.ids=[];this.frame=I;this.origin=zero}
+ constructor(){this.vertices=new Float64Array(52*8);this.used=0;this.frame=I;this.origin=zero}
+ get data(){return this.view35||(this.view35=this.vertices.subarray(0,this.used))}
+ get ids(){return quadIndices35(this.used/52).data.subarray(0,this.used/52*6)}
  at(p=zero,r=I){this.frame=r;this.origin=p;return this}
  q(a,b,c,d,col,k=0,uv=[0,0,1,1],ns=null){
- let m=this.frame,o=this.origin,n=ns?null:unit(cross(sub(b,a),sub(d,a))),base=this.data.length/13;
- let [s,t,u,v]=uv,cc=color(col);
- for(let [i,p] of [a,b,c,d].entries()){
- let j=ns?ns[i]:n;
- if(m!==I){p=trans(m,p);j=trans(m,j)}
- this.data.push(p[0]+o[0],p[1]+o[1],p[2]+o[2],...j,...cc,i===0||i===3?s:u,i<2?t:v,k)
+ const m=this.frame,o=this.origin,cc=color(col);
+ let n=ns?null:unit(cross(sub(b,a),sub(d,a)));
+ if(n&&m!==I)n=trans(m,n);
+ let t=this.used,v=this.vertices;
+ if(t+52>v.length){this.vertices=new Float64Array(v.length*2);this.vertices.set(v);v=this.vertices}
+ this.view35=null;
+ for(let i=0;i<4;i++){
+  let p=i===0?a:i===1?b:i===2?c:d,j=ns?ns[i]:n;
+  if(m!==I){p=trans(m,p);if(ns)j=trans(m,j)}
+  v[t++]=p[0]+o[0];v[t++]=p[1]+o[1];v[t++]=p[2]+o[2];
+  v[t++]=j[0];v[t++]=j[1];v[t++]=j[2];v[t++]=cc[0];v[t++]=cc[1];v[t++]=cc[2];v[t++]=cc[3];
+  v[t++]=uv[i===0||i===3?0:2];v[t++]=uv[i<2?1:3];v[t++]=k
  }
- this.ids.push(base,base+1,base+2,base,base+2,base+3)
+ this.used=t
  }
  box(x,y,z,w,h,l,c,k=0){
  let a=x-w/2,b=x+w/2,d=y-h/2,e=y+h/2,f=z-l/2,g=z+l/2;
@@ -70,19 +103,28 @@ class Mesh{
  bake(capacity=0){
  let vao=gl.createVertexArray();gl.bindVertexArray(vao);let buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.data),gl.STATIC_DRAW);
  let i=0,offset=0;for(let n of [3,3,4,3]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i++,n,gl.FLOAT,false,52,offset);offset+=n*4}
- let idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.ids),gl.STATIC_DRAW);
- let count=this.ids.length;
+ const idx=quadIndices35(this.used/52),count=this.used/52*6;
+ if(!idx.buffer){
+  idx.buffer=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx.buffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx.data,gl.STATIC_DRAW)
+ }else gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx.buffer);
  if(capacity){
  let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,capacity*16,gl.DYNAMIC_DRAW);
  gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.FLOAT,false,16,0);gl.vertexAttribDivisor(4,1);
  return function(data,n){
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,n*4);
  gl.uniform3fv(main.u.off,zero);gl.uniformMatrix3fv(main.u.basis,false,I);
- gl.drawElementsInstanced(gl.TRIANGLES,count,gl.UNSIGNED_INT,0,n)
+ gl.drawElementsInstanced(gl.TRIANGLES,count,idx.type,0,n)
  }
  }
- let draw=function(o=zero,r=I,u=main.u){gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0)}
- draw.triangles=count/3;draw.dispose=()=>{gl.deleteVertexArray(vao);gl.deleteBuffer(idx);gl.deleteBuffer(buf)};return draw
+ let draw=function(o=zero,r=I,u=main.u){gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,count,idx.type,0)}
+ draw.instances35=(o,r,extra,n)=>{
+  const u=main.u;
+  gl.uniform3fv(u.off,o);gl.uniformMatrix3fv(u.basis,false,r);
+  gl.uniformMatrix4fv(u['instance35[0]'],false,extra,0,(n-1)*16);
+  gl.bindVertexArray(vao);gl.drawElementsInstanced(gl.TRIANGLES,count,idx.type,0,n)
+ };
+ draw.triangles=count/3;draw.dispose=()=>{gl.deleteVertexArray(vao);gl.deleteBuffer(buf)};return draw
  }
 }
 

@@ -151,8 +151,21 @@ function buildRoutes(){
  }
  seed=saved
 }
+const cityGroups35=Array.from({length:10},()=>[]),cityOffsets35=new Float32Array(7*16);
+for(let j=0;j<7;j++)for(let i=0;i<16;i+=5)cityOffsets35[j*16+i]=1;
+function cityBatch35(draw,points){
+ for(let start=0;start<points.length;start+=8){
+  let n=min(8,points.length-start);
+  if(n===1){draw(points[start]);continue}
+  for(let j=1;j<n;j++){
+   const p=points[start+j],a=(j-1)*16;
+   cityOffsets35[a+12]=p[0];cityOffsets35[a+14]=p[2]
+  }
+  draw.instances35(points[start],I,cityOffsets35,n)
+ }
+}
 function drawRoutes(){
- if(!routePieces.length)buildRoutes();
+ if(!landscape()&&!routePieces.length)buildRoutes();
  streetLights.length=0;
  let reach=(255+cfg.quality*75)*[1,.68,1.24][cfg.dist60];
  if(sprint93())reach=min(reach,255);
@@ -163,17 +176,20 @@ function drawRoutes(){
  if(!visible(xyz(z+60),100,reach))continue;
  let tile=landscape()?scenicPiece(k+Math.round(distanceBase/120)):routePieces[wrap(k,10)];
  tile([0,0,landscape()?z70(z+distanceBase)-z70(distanceBase):z]);
- for(let s of [-1,1])for(let i=0;i<(landscape()&&zoneAt(z+distanceBase+60)!==0?1:5);i++)streetLights.push(road(z+24*i,(half63(z+24*i)-3.03)*s,9.54))
+ if(!reflectPass)for(let s of [-1,1])for(let i=0;i<(landscape()&&zoneAt(z+distanceBase+60)!==0?1:5);i++)streetLights.push(road(z+24*i,(half63(z+24*i)-3.03)*s,9.54))
  }
  if(mode===5||mode===6||mode===7||mode===10)landmarks[mode===5?1:mode===7?3:2]()
  }else{
+ for(const group of cityGroups35)group.length=0;
  for(let i=-5;i<=4;i++)for(let j=-5;j<=4;j++){
  if(!visible([i*120+60,0,j*120+60],84,reach))continue;
  let id=wrap(i*3+j*5,7);
  if(i===-5&&j===-3||i===0&&j===4||i===-4&&j===2||i===2&&j===2)id=8;
  if(i===4&&j===-2||i===-2&&j===-4)id=7;
- districts[id]([i*120,0,j*120]);lights80(i,j,id)
+ const offset=[i*120,0,j*120];cityGroups35[id].push(offset);cityGroups35[9].push(offset)
  }
+ for(let i=0;i<9;i++)cityBatch35(districts[i],cityGroups35[i]);
+ cityBatch35(signals35(),cityGroups35[9]);cityBatch35(plaza35,cityGroups35[8]);
  landmarks[0]()
  }
 }

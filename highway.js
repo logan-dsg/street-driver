@@ -155,11 +155,14 @@ const yaw63=s=>atan2(bend63(s+.5)-bend63(s-.5),z70(s+.5)-z70(s-.5));
 function path63(s){return [bend63(s+distanceBase),rise63(s+distanceBase),z70(s+distanceBase)-z70(distanceBase)]}
 // Tile-local geometry and driving coordinates share an absolute longitudinal parameter.
 function highwayMesh63(m,k){
- let end=m.data.length,w=half63(k*120+60-distanceBase),n=laneCount63(k*120+60-distanceBase),deltaW=w-10;
+ const widths=new Map(),vertices=m.data;
+ let end=vertices.length,w=half63(k*120+60-distanceBase),n=laneCount63(k*120+60-distanceBase),deltaW=w-10;
  for(let i=0;i<end;i+=13){
-  let x=m.data[i],r=abs(x),w=half63(k*120+m.data[i+2]-distanceBase),deltaW=w-10;
-  if(r>9.66)m.data[i]+=Math.sign(x)*deltaW;
-  else if(r>0)m.data[i]*=w/10
+  let x=vertices[i],r=abs(x),s=k*120+vertices[i+2],w=widths.get(s);
+  if(w===undefined){w=half63(s-distanceBase);widths.set(s,w)}
+  let deltaW=w-10;
+  if(r>9.66)vertices[i]+=Math.sign(x)*deltaW;
+  else if(r>0)vertices[i]*=w/10
  }
  if(variable80())strips80(m,k);else for(let z=0;z<120;z+=3){
   stretch(m,-w,w,z,z+3,0,0xffffff,5);
@@ -183,10 +186,17 @@ function highwayMesh63(m,k){
  if(cfg.events63)events63(m,k,w);
  const d=m.data,base=k*120;
  if(!cfg.bend63&&!cfg.hill63&&!spans[cfg.span])return;
+ // Exact longitudinal stations are shared by facades, railings and road strips.
+ const stations=new Map(),origin=z70(base);
  for(let i=0;i<d.length;i+=13){
-  let s=base+d[i+2],x=d[i],a=yaw63(s),c=cos(a),b=sin(a),u=d[i+3],v=d[i+5];
-  let edge=half63(s-distanceBase);let span=clamp(x,-edge-11,edge+11);
-  d[i]=x+span*(c-1)+bend63(s);d[i+1]+=rise63(s);d[i+2]=(z70(s)-z70(base))-span*b;
+  let s=base+d[i+2],x=d[i],u=d[i+3],v=d[i+5],row=stations.get(s);
+  if(!row){
+   let a=yaw63(s);
+   row={c:cos(a),b:sin(a),edge:(widths.get(s)??half63(s-distanceBase))+11,x:bend63(s),y:rise63(s),z:z70(s)-origin};
+   stations.set(s,row)
+  }
+  let {c,b,edge}=row,span=clamp(x,-edge,edge);
+  d[i]=x+span*(c-1)+row.x;d[i+1]+=row.y;d[i+2]=row.z-span*b;
   d[i+3]=c*u+b*v;d[i+5]=c*v-b*u
  }
 }

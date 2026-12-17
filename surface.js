@@ -91,7 +91,7 @@ void main(){
 }`);
 const main=program(cameraGL+`
 layout(location=4) in vec4 treeData;layout(location=0) in vec3 pos;layout(location=1) in vec3 norm;layout(location=2) in vec4 col;layout(location=3) in vec3 st;
-uniform vec3 off,driver;uniform float casting;uniform vec2 lightSlope;uniform mat3 basis;
+uniform vec3 off,driver;uniform float casting;uniform vec2 lightSlope;uniform mat3 basis;uniform mat4 instance35[7];
 uniform vec4 gate68,dim68;uniform vec4 dents;out vec3 P,N,T,modelPos;out vec4 C;
 void main(){modelPos=pos;vec3 panel=pos;
  if(dot(dents,vec4(1.))>.0){
@@ -114,7 +114,13 @@ void main(){modelPos=pos;vec3 panel=pos;
  panel.yz=pivot+turn*(panel.yz-pivot);vn.yz=turn*vn.yz;
  }
  }
- P=st.z==16.?treeData.xyz+pos*treeData.w:basis*panel+off;N=basis*vn;T=st;C=vec4(col.rgb,min(1.,col.a));
+ if(st.z==16.){
+  P=treeData.xyz+pos*treeData.w;N=basis*vn;
+ }else if(gl_InstanceID>0){
+  mat4 wheel=instance35[gl_InstanceID-1];
+  P=mat3(wheel)*panel+wheel[3].xyz;N=mat3(wheel)*vn;
+ }else{P=basis*panel+off;N=basis*vn;}
+ T=st;C=vec4(col.rgb,min(1.,col.a));
 if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0.,1.);return;}vec3 v=(P-eye)*cam;gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);}`,cameraGL+air+`
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;
 uniform vec4 style68,dim68;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
