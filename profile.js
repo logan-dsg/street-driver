@@ -117,7 +117,7 @@ function badge62(x,y){
  text('TJ    '+m.slice(0,4)+' '+m.slice(4,6)+' '+m.slice(6),x+71,y+47,15,'#86e5ff');
  chevron(x+324,y+35,9,15);tap(x,y,353,69,()=>edit62())
 }
-let open62=false,photoKeys62=[],panAt62=0;
+let photoKeys62=[],panAt62=0;
 const day62=()=>new Date().toDateString();
 function refresh62(){
  if(cfg.trip62?.date!==day62())cfg.trip62={date:day62(),metres:0,done:false};
@@ -139,10 +139,6 @@ function operate62(p,dt,u){
 }
 function dashboard62(x,p){
  let cx=W/2,ev=spec().motor==='Электро';
- let a=x+264,y=344;
- circ(a+34,y+24,30,open62?orange:'#0913258c','#ffffff66',1.8);
- for(let i=0;i<3;i++)line(a+18,y+15+9*i,a+51,y+15+9*i,white,2.5);
- tap(a-5,y-16,80,80,()=>open62=!open62);
  if(p.signal62&&sin(clock*10)>0)for(let d of [-1,1])if(p.signal62===d||p.signal62===2)chevron(cx+d*178,74,17,24,d,'#53ffac',6);
  if(cfg.real62){
  ui.save();
@@ -151,20 +147,6 @@ function dashboard62(x,p){
  box(cx-144,608,288,64,panelBg,12);
  text((p.off62?'ВЫКЛ':ev?'ЗАРЯД':'БАК')+'   '+Math.ceil(fill*100)+'%    /    '+Math.round((p.engine62||.19)*118)+' °C',cx,628,17,white,'center');
  box(cx-120,648,240,5,'#647583',2);box(cx-120,648,240*fill,5,fill<.15?orange:'#6fd9fc',2);ui.restore()
- }
- if(!open62){p.phone80=false;return}
- box(cx-95,292,190,47,p.phone80?orange:panelBg,10);
- text(p.phone80?'Назад':'Закрыть',cx,315,18,white,'center');
- tap(cx-95,292,190,47,()=>{if(p.phone80)p.phone80=false;else open62=false});
- if(p.phone80){phone80(p);return}
- let left=cx-214;
- let list=[
- [p.long62?'Дальний':'Ближний',()=>p.long62=!p.long62],
- ['Клиренс '+['0','−','+'][cfg.airRide62],()=>cfg.airRide62=(cfg.airRide62+1)%3],['Телефон',()=>p.phone80=true]];
- if(cfg.real62)list.push([p.off62?'Запуск':'Заглушить',()=>{if(abs(p.v)>1)return say('Остановись');p.off62=!p.off62;if(!p.off62)tone(52,.5,.29,'sawtooth',169)}],[ev?'Зарядить':'Заправить',()=>{if(abs(p.v)>1)return say('Остановись');cfg.energy62=1;save();say('100%')}],['Сервис',()=>{if(abs(p.v)>1)return say('Остановись');p.flat=p.bent=p.tread=p.pad62=p.dentF=p.dentB=p.dentL=p.dentR=p.bumper60=p.mirror60=p.snow60=wear=0;say('Машина исправна')}]);
- for(let [i,[label,fn]] of list.entries()){
- let xx=left+i%3*145,yy=365+floor(i/3)*67;
- box(xx,yy,138,59,'#0c192bf5',10,'#89c6e777');text(label,xx+69,yy+29,18,white,'center',false,122);tap(xx,yy,138,59,fn)
  }
 }
 function photoSlide62(){

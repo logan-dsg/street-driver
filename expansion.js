@@ -212,7 +212,7 @@ function endReplay(){
 function laneChange(a,p,dt){
  if(a.goal!==a.lane){
 
-  let duration=a.fast?1.48:a.utility63?3.1:a.temper90===2?1.86:2.5;
+  let duration=a.fast?2.12:a.utility63?3.1:a.temper90===2?1.86:2.5;
   let t=clamp((time-a.moveAt-(a.fast?.31:.94))/duration,0,1);
   if(a.sign===1&&!t&&!clear60(a,a.goal,p)){a.goal=a.lane;a.fast=false;a.blink=0;a.request=time+1;a.check=time+.2;return}
   let travel=(a.goal-a.lane)*pitch63();
@@ -305,24 +305,6 @@ function worldHud80(p){
  if(p.wanted80)label='ПАТРУЛЬ   '+['','★','★★','★★★'][p.wanted80];
  if(label){box(W/2-144,235,288,36,panelBg,10);text(label,W/2,253,17,white,'center')}
 }
-function phone80(p){
- const x=W/2-202;
- box(x,351,404,235,'#091420f7',20,'#78e7fc77');
- text('SV   /   '+cfg.nick62,x+16,376,18,white);
- text(Math.round(cfg.stats60.metres/1000)+' км    '+cfg.cash+' CR',x+388,376,16,ice64,'right');
- let acts=mode===9?[['АЗС',3],['Сервис',4],['Площадь',0],['Арена',5]]:[['Пробег',-1],['Победы',-2],['Обгоны',-3],['В комнате',-4]];
- for(let [i,[name,k]] of acts.entries()){
-  let a=x+13+i%2*192,b=400+floor(i/2)*65;
-  box(a,b,185,57,'#1b3045',12);text(name,a+92,b+28,18,white,'center');
-  tap(a,b,185,57,()=>{
-   if(k>=0){point=k;say('GPS · '+sites[k][0])}
-   else say([null,cfg.stats60.metres.toFixed(0)+' м',cfg.stats60.won+' побед',cfg.stats60.passes+' обгонов',duo?.live?netCars().length+1+' / 8':'Офлайн'][-k]);
-   open62=false;p.phone80=false
-  })
- }
- text(mode===9?'Шоссе · прямо по центральной улице':duo?.live?'Группа · '+duo.code:'Два сигнала фарами · спринт 800 м',x+202,554,16,ice64,'center')
-}
-
 // Deterministic lane preferences. The room clock continues to control network traffic.
 function personality90(a,i){
  a.temper90=(i+floor(i/5))%3;
@@ -360,7 +342,7 @@ function traffic90(a,p,dt){
  a.cruise58=a.sign*cfg.trafficSpeed/3.6*(1.19-.35*x)*style*density;
  if(!trial&&a.sport90&&!task60&&!p.duel80&&a.s-p.s>15&&a.s-p.s<68&&time>(p.offerAt90||8)&&!a.invited90){
   a.invited90=true;p.offer90={car:a,until:time+5};p.offerAt90=time+45;
-  say('СПРИНТ?   МИГНИ ФАРАМИ',2)
+  say('СПРИНТ   /   800 м',1)
  }
 }
 function near90(p,a){

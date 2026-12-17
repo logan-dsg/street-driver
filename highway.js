@@ -52,20 +52,29 @@ function merge80(a,dt,spawn=false){
   let i=wrap(a.serial62,count);
   if(cfg.flow)i=a.sign<0?wrap(a.serial62,floor(g.left)):floor(g.left)+wrap(a.serial62-4,floor(g.right));
   a.slot80=i<floor(g.left)?i-floor(g.left):i-floor(g.left)+1;
-  side=Math.sign(a.slot80);j=abs(a.slot80);a.until80=0
+  side=Math.sign(a.slot80);j=abs(a.slot80);a.yieldUntil=a.request=a.until80=0
  }
- if(a.request&&time>=a.check&&!spawn){
-  let slot=a.slot80+side;
-  if(j>=limit)slot=j>1?a.slot80-side:cfg.flow?a.slot80:-a.slot80;
-  let x=g.mid+4*(slot-.5*Math.sign(slot));
-  if(slot!==a.slot80&&abs(x)<g.w-1.6&&!traffic.some(b=>b!==a&&abs(b.s-a.s)<20&&abs(b.x-x)<2.8)){
-   a.slot80=slot;a.until80=time+1.65;a.blink=Math.sign(x-a.x);say('УСТУПАЕТ',.7)
+ if(a.request&&(time>a.request||a.s-player.s<3||abs(a.x-player.x)>2.6||a.recover58>0))a.request=0;
+ if(a.request&&time>=a.check&&!spawn&&time>=(a.until80||0)){
+  a.check=time+.18;
+  for(let d of [1,-1]){
+   const slot=a.slot80+d||d;
+   if(cfg.flow&&slot<0)continue;
+   if(abs(slot)>min(slot<0?g.left:g.right,slot<0?ahead.left:ahead.right)+.001)continue;
+   const x=g.mid+4*(slot-.5*Math.sign(slot));
+   function conflict(b){
+    const gap=b.s-a.s,end=gap+2.6*(b.v-a.v);
+    return min(gap,end)<12&&max(gap,end)>-11
+   }
+   if(abs(player.x-x)<2.8&&conflict(player))continue;
+   if(traffic.some(b=>b!==a&&(b.slot80===slot||abs(b.x-x)<2.9)&&conflict(b)))continue;
+   a.yieldOffset=x-a.x;a.slot80=slot;a.yieldUntil=a.until80=time+2.55;a.blink=d;
+   a.moveAt=time+8;a.request=0;break
   }
-  if(time>a.request||slot===a.slot80)a.request=0
  }
  side=Math.sign(a.slot80);j=abs(a.slot80);
  let available=side<0?g.left:g.right;
- if(!spawn&&j<=limit&&capacity>available&&available>j+.87&&time>a.until80&&a.serial62%3!==0&&abs(a.s-player.s)>20&&cfg.smartCars&&!duo){
+ if(!spawn&&!a.request&&j<=limit&&capacity>available&&available>j+.87&&time>a.until80&&a.serial62%3!==0&&abs(a.s-player.s)>20&&cfg.smartCars&&!duo){
    let out=g.mid+side*(j+.5)*4;
    if(!traffic.some(b=>b!==a&&abs(b.s-a.s)<21&&abs(b.x-out)<3.2)){
     a.slot80+=side;a.until80=time+1.65;a.blink=side*a.sign
@@ -77,7 +86,7 @@ function merge80(a,dt,spawn=false){
  }else if(time>a.until80)a.blink=0;
  let goal=g.mid+side*(min(abs(a.slot80),available)-.5)*4;
  // On long wide straights distribute recycled cars across newly opened lanes.
- if(!spawn&&!duo&&g.t===0&&time>a.moveAt&&abs(a.s-player.s)>32&&cfg.smartCars){
+ if(!spawn&&!duo&&!a.request&&g.t===0&&time>a.moveAt&&abs(a.s-player.s)>32&&cfg.smartCars){
    a.moveAt=time+7+wrap(a.serial62,5);
    let out=goal+side*4;
    let left=a.slot80===1?-1:a.slot80-1;
@@ -87,6 +96,10 @@ function merge80(a,dt,spawn=false){
    }else if(j<available&&j<limit&&a.serial62%4!==0&&!traffic.some(b=>b!==a&&abs(b.s-a.s)<24&&abs(b.x-out)<3.1)){
     a.slot80+=side;a.until80=time+1.9;a.blink=side*a.sign
    }
+ }
+ if(a.yieldUntil>time){
+  const phase=clamp((time-a.yieldUntil+2.16)/2.16,0,1);
+  goal-=a.yieldOffset*(1-phase*phase*(3-2*phase))
  }
  let dx=goal-a.x;
  if(spawn)a.x=goal;

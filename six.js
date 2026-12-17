@@ -2,26 +2,28 @@
 const runs60=['Свободный','No Hesi','Макс. скорость','Доставка','Выживание','Спринт 1 км','Экспедиция','Слалом'];
 const goals60=['Без ограничения по времени','8 близких обгонов за 90 с','Набери 250 км/ч за 60 с','3 км без ударов за 100 с','Продержись 5 км без удара','Пройди 1 км за 25 с','Проедь 100 км в своём темпе','12 близких обгонов без ударов за 2 мин'];
 let task60=0,slow60=0;
-function high60(p){let t=time-(p.beamAt??-5);return t>=0&&(t<.17||t>.27&&t<.47)}
+function high60(p){
+ if(state!=='play')return false;
+ if(keyState.KeyF||pad.buttons&1024)return true;
+ for(const id of touches.values())if(id==='beam')return true;
+ return time-(p.beamAt??-5)<.075
+}
 function signal60(){
- let p=player;if(state!=='play'||time-(p.beamAt??-3)<.85)return;
- p.beamAt=time;
- if(duo?.live){say('СИГНАЛ',.6);return}
- if(mode!==4||p.v<0||trial)return;
- if(p.offer90&&p.offer90.until>time&&!p.duel80){
- let b=p.offer90.car;p.offer90=null;
- if(abs(b.s-p.s)<95){p.duel80={rival:b,end:distanceBase+p.s+800,base:b.cruise58||b.v};say('СПРИНТ   /   800 м');return}
+ if(state!=='play')return;
+ player.beamAt=time;
+ requestYield()
+}
+function requestYield(){
+ const p=player;
+ if(mode!==4||duo||p.v<0||cos(p.yaw)<.55)return;
+ let lead=null;
+ for(const b of traffic){
+  if(b.sign!==1||b.s<=p.s+3||b.s>p.s+130||abs(b.x-p.x)>2.35)continue;
+  if(!lead||b.s<lead.s)lead=b
  }
- if(!task60&&!p.duel80&&time-(p.call80??-9)<2.5){
-  let b=traffic.find(b=>b.sign===1&&!b.utility63&&!b.cop&&b.s>p.s+4&&b.s<p.s+85&&abs(b.x-p.x)<4);
-  if(b){p.duel80={rival:b,end:distanceBase+p.s+800,base:b.cruise58||b.v};p.call80=-10;say('СПРИНТ   /   800 м');return}
- }
- p.call80=time;
- let a=traffic.filter(b=>b.sign===1&&b.s>p.s+4&&b.s<p.s+155&&abs(b.x-p.x)<2.28).sort((a,b)=>a.s-b.s)[0];
- if(!a){say('ПОЛОСА СВОБОДНА',.8);return}
- if(a.goal!==a.lane||a.recover58>0){say('МАНЁВР',.8);return}
- if(a.temper90===2&&a.serial62%3===1&&!a.refused90){a.refused90=true;say('НЕ УСТУПАЕТ',.75);return}
- a.request=time+3.2;a.check=time+.16;say('ДАЛЬНИЙ СВЕТ',.56)
+ if(!lead||lead.recover58>0||lead.goal!==lead.lane||lead.yieldUntil>time)return;
+ if(!lead.request||lead.request<time)lead.check=time+.25+.08*((lead.serial62||0)%4);
+ lead.request=time+4
 }
 function clear60(a,l,p){
  if(l<0||l>=laneCount63()||cfg.flow&&l<floor(laneCount63()/2))return false;
@@ -34,12 +36,12 @@ function clear60(a,l,p){
 }
 function courtesy60(a,p){
  if(!a.request)return;
- if(time>a.request||a.s-p.s<4||abs(p.x-a.x)>2.6||a.recover58>0){a.request=0;return}
+ if(time>a.request||a.s-p.s<3||abs(p.x-a.x)>2.6||a.recover58>0){a.request=0;return}
  if(time<a.check)return;
  a.check=time+.21;
  for(let d of [1,-1]){
   let l=a.lane+d;if(!clear60(a,l,p))continue;
-  a.goal=l;a.blink=d;a.moveAt=time;a.fast=true;a.request=0;
+  a.goal=l;a.blink=d;a.moveAt=time;a.fast=true;a.request=0;a.yieldUntil=time+2.5;
   say(d>0?'УСТУПАЕТ ВПРАВО':'УСТУПАЕТ ВЛЕВО',1);return
  }
  if(ttl<=0)say('РЯД ЗАНЯТ',.78)
@@ -49,7 +51,7 @@ function beamUI60(x,y=292){
  circ(x+33,y+30,32,on?'#167be3':'#0913258c','#ffffff66',1.8);
  for(let i=-1;i<=1;i++)line(x+14,y+30+i*7,x+31,y+30+i*7,c,2.6);
  ui.beginPath();ui.ellipse(x+36,y+30,16,13,0,-PI/2,PI/2);ui.closePath();ui.strokeStyle=c;ui.lineWidth=2.6;ui.stroke();
- tap(x-7,y-10,80,80,signal60)
+ holds.push({id:'beam',x:x-7,y:y-10,w:80,h:80})
 }
 function check60(m){
  if(mode!==4||!task60||state!=='play')return;

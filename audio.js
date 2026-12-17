@@ -151,3 +151,25 @@ function passSound58(p,t){
  overtake58.filter.frequency.setTargetAtTime(pitch,t,.024);
  volume(overtake58,best*(cfg.cam===3?.155:.294),.036)
 }
+
+let activeHorn=null;
+function startHorn(){
+ if(activeHorn||!ac||!cfg.sound)return;
+ const gain=channel(),notes=[],now=ac.currentTime;
+ gain.gain.linearRampToValueAtTime(.23,now+.016);
+ for(const hz of [392,493]){
+  const osc=ac.createOscillator();
+  osc.type='triangle';osc.frequency.value=hz;
+  osc.connect(gain);osc.start(now);notes.push(osc)
+ }
+ activeHorn={gain,notes,now}
+}
+function stopHorn(){
+ if(!activeHorn)return;
+ const {gain,notes,now}=activeHorn;
+ activeHorn=null;
+ const end=Math.max(now+.07,ac.currentTime);
+ gain.gain.setTargetAtTime(0,end,.012);
+ for(const osc of notes)osc.stop(end+.065);
+ notes[0].onended=()=>gain.disconnect()
+}
