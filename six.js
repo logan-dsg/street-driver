@@ -244,7 +244,7 @@ function brake60(a,p,dt){
    if(b.impactTime>0&&gap<48)a.slowdown=max(a.slowdown,7);
    if(b!==p&&gap<40&&a.v>b.v+2&&a.goal===a.lane&&!a.request&&a.s>p.s+32)a.moveAt=min(time,a.moveAt);
    let closing=a.v-b.v;
-   const safe=3+a.v*(a.utility63?1.25:a.temper90===2?.72:.98);
+   const safe=3+a.v*(a.utility63?1.25:.72+.59*(a.followStyle??.5));
    if(gap<safe&&closing>-.4)a.slowdown=max(a.slowdown,min(5,(safe-gap)*.32));
    if(closing>.3&&gap<safe+closing*1.42)
     a.slowdown=max(a.slowdown,clamp(closing*closing/(2*max(.6,gap-2))+.5*closing,1.2,11))

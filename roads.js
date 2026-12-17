@@ -92,6 +92,14 @@ function highwayTile(j,k=null,type=0){
  m.box(0,7.69,28,21.42,.39,.49,0x4a4e63);
  banner(m,-4.4,7.03,27.67,8.53,2.04,[1,3,8,6,2][j/2]);banner(m,4.4,7.03,27.67,7.67,2.04,0)
  }
+ if(j===1&&!type){
+  m.box(0,15,45,125,1.2,11,0x646a79);
+  for(let d of [-1,1]){
+   m.box(15*d,7.2,45,1.8,14.4,3,0x616675);
+   m.box(0,16,45+d*5.4,125,.91,.26,0x818797);
+   m.box(0,15.87,45+d*5.57,125,.08,.06,0xffb866,6)
+  }
+ }
  if(k!==null)highwayMesh63(m,k);return m.bake()
 }
 function districtTile(j){
@@ -107,6 +115,7 @@ function districtTile(j){
  stretch(m,11,14,1+k*1.22,1.61+k*1.22,.033,0xddd9cd)
  }}
  if(j===8)return m.bake();
+ streetLife(m,j);
  for(let x of [34,83])for(let z of [35,84]){
  if(j===7&&z===35)continue;
  tower(m,x,z,31,31,13+rnd()**2*(j<4?73:32),0);m.at()
@@ -193,5 +202,47 @@ function drawRoutes(){
  for(let i=0;i<9;i++)cityBatch35(districts[i],cityGroups35[i]);
  cityBatch35(signals35(),cityGroups35[9]);cityBatch35(plaza35,cityGroups35[8]);
  landmarks[0]()
+ }
+}
+
+// Sidewalk props share the district mesh and stay outside the driving lanes.
+function streetLife(m,j){
+ const b=(...v)=>m.box(...v),steel=0x293443,glass=0x284456,warm=0xffcd83;
+ for(let n=0;n<3;n++){
+  const x=53+n*5,z=18+(j%2)*74,c=[0xc4c8c9,0x38485a,0x7d3033,0xd2ac57][(j+n)%4];
+  b(x,.71,z,1.86,.77,4.35,c);b(x,1.28,z,1.66,.54,2.45,glass);b(x,1.57,z,1.7,.09,2.5,c);
+  for(let d of [-1,1]){
+   for(let s of [-1,1])b(x+d*.84,.37,z+s*1.38,.26,.65,.68,0x17191f);
+   b(x+d*.65,.81,z-2.19,.44,.18,.06,0xca251d);
+   b(x+d*2.4,.06,z,.09,.018,5.65,0xece7d6)
+  }
+ }
+ if(j===7){
+  b(16,3,28,.38,6,.4,steel);b(16,5,28,1.9,3,.51,steel);
+  for(let i=0;i<3;i++)b(16,4.3+i*.73,27.72,1.52,.34,.06,i?warm:0x47edae,6);
+  for(let x of [33,58,83])b(x,4.59,27,12,.1,.42,0xffebcb,6)
+ }else{
+  const c=j%2?0xc74832:0x177563;
+  b(18.44,1.75,32,.26,3.36,15,glass);b(17,3.6,32,3.4,.28,15,c);
+  for(let i=-3;i<=3;i++){
+   b(15.36,3.38,32+i*2,.12,.4,1.96,i%2?c:0xf4ddbb);
+   b(18.24,1.75,32+i*2,.16,3.35,.08,warm,6)
+  }
+  for(let z of [28,33,37]){
+   b(16,.5,z,.14,1,.14,steel);b(16,1,z,1.1,.1,1.1,0xb58154);
+   for(let d of [-1,1])b(16,.35,z+d*.91,.55,.62,.52,steel)
+  }
+ }
+ for(let z of [53,62])b(105,1.6,z,.13,3.2,.12,steel);
+ b(105,3.23,57.5,4,.18,10,steel);b(106,.48,57.5,.72,.83,7,0xa88460);
+ banner(m,105,2,53,3,1.6,j);
+ for(let i=0;i<6;i++){
+  const x=i<3?13.6:104,z=i<3?43+i*1.8+j:54+1.3*(i-3);
+  for(let d of [-1,1])b(x+d*.115,.43,z+d*.07,.16,.79,.21,steel);
+  b(x,1.14,z,.51,.71,.32,[0x356e98,0xb44536,0x767a83][(j+i)%3]);
+  b(x,1.65,z,.28,.32,.28,0xcc9672);b(x,1.81,z,.3,.11,.3,steel)
+ }
+ if(j%3===1)for(let z=68;z<84;z+=4){
+  b(11.49,.4,z,.36,.73,.36,0xff640d);b(11.49,.55,z,.38,.16,.38,0xfff4da,6)
  }
 }

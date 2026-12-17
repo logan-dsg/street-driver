@@ -69,7 +69,7 @@ let state='home',mode=0,player,bots=[],time=0,clock=0,lapStart=0,gate=1,notice='
 let stick=null;
 const input={},keyState={},touches=new Map();
 const gates=10,gap=lengthM/gates;
-function entity(s,x,paint){return {s,x,paint,tumbling:false,lift:0,riseSpeed:0,bank:0,bankSpeed:0,nod:0,nodSpeed:0,roofTime:0,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
+function entity(s,x,paint){return {s,x,paint,rapierFlight:false,flightAge:0,driveSpin:0,tumbling:false,lift:0,riseSpeed:0,bank:0,bankSpeed:0,nod:0,nodSpeed:0,roofTime:0,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
 function clearInput(){stick=null;touches.clear();for(let k in keyState)delete keyState[k];for(let k in input)input[k]=false}
 function home(){settle20();ride=null;restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
 function start(m=mode,contractIndex=null){if(pendingPhysics){vehiclePhysics=pendingPhysics;pendingPhysics=null}settle20();restore80();prepareContract(contractIndex);beginRide();
@@ -275,6 +275,8 @@ function drive(dt){
   p.pulse80=time+(p.skid?.17:.32);rumble(p.skid?21:10)
  }
  p.spin+=p.v*dt/.357;
+ p.wheelSlip=damp(p.wheelSlip||0,p.tumbling?0:max(0,spinLoss)*p.load,12,dt);
+ p.driveSpin=wrap((p.driveSpin||0)+dt*p.wheelSlip*34,TAU);
  let edge=half63(p.s)-1.18-abs(sin(p.yaw+p.slip))*1.53*c.size;
  if(layout!==2&&abs(p.x)>edge){
  let side=Math.sign(p.x);p.x=side*edge;

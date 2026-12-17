@@ -5,7 +5,14 @@ const open68=[false,false,false,false],hinges68=[0,0,0,0];
 let lastCar68=-1,engineBay68;
 function animate68(dt){
  if(state!=='garage'||lastCar68!==cfg.model){open68.fill(false);hinges68.fill(0);lastCar68=cfg.model}
- for(let i=0;i<4;i++)hinges68[i]=clamp(hinges68[i]+(open68[i]?1:-1)*dt*1.5,0,1)
+ for(let i=0;i<4;i++){
+  const prev=hinges68[i];
+  hinges68[i]=clamp(prev+(open68[i]?1:-1)*dt*1.5,0,1);
+  if(ac&&cfg.sound&&prev!==hinges68[i]){
+   if(!prev)burst(2300,.075,.06,550);
+   if(!hinges68[i]){burst(640,.14,.095,98);tone(i<2?133:95,.15,.19,'triangle',52)}
+  }
+ }
 }
 function tag68(m,c){
  let d=m.data;
@@ -38,7 +45,7 @@ function head68(p,dt,from,target){
  let weight=[0,1,1.7][cfg.head68];
  let k=p.view68??=[0,0,0];
  let goal=[clamp(-p.roll*1.4,-.105,.105),clamp(-p.tilt*.68,-.05,.05),clamp(-p.transfer*.39,-.116,.116)];
- for(let j=0;j<3;j++)k[j]=damp(k[j],(goal[j]||0)*weight,6.8,dt);
+ for(let j=0;j<3;j++)k[j]=damp(k[j],(goal[j]||0)*weight,j===2?5.4:7.3,dt);
  let shift=trans(frameFor(p),k);
  return [add(from,shift),add(target,add(shift,trans(frameFor(p),[k[0]*3,-k[2]*4,0])))]
 }

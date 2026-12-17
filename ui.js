@@ -30,7 +30,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)window.susp
 window.onblur=()=>{pause();clearInput();drag=null;buttonDown={}};
 function press(key){
  if(key==='pause')pause();
- else if(key==='cam'){cfg.cam=(cfg.cam+1)%cams.length;save();resetCam();say(cams[cfg.cam],.82)}
+ else if(key==='cam'){cfg.cam=(cfg.cam+1)%cams.length;save();const old=lastView;resetCam();if(old&&old.p===player&&!old.rear)cameraBlend={old,offset:sub(old.from,road(old.s,old.x)),age:0};say(cams[cfg.cam],.82)}
  else if(key==='reset')resetCar()
 }
 window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
@@ -222,9 +222,10 @@ function gauge(x,y){
  if(cfg.dial60)return altGauge60(x+48,y,player);
  const p=player,rpm=clamp(p.rpm/spec().redline,0,1),red=rpm>.86;
  ui.save();ui.translate(x,y);
- box(-137,-89,270,168,gradient(0,-89,0,79,'#141923ef','#090b10c9'),16,'#ffffff2b');
+ box(-137,-89,270,168,gradient(0,-89,0,79,'#141923ef','#090b10c9'),22,'#ffffff2b');
+ box(-137,-32,4,53,red?'#ff4655':'#43e6ad',2);
  for(let i=0;i<24;i++){
-  box(-120+10*i,-73,8,18,i<rpm*24?(i>=20?'#ff6338':ice25):'#ffffff2a',2);
+  box(-120+10*i,-73,8,18,i<rpm*24?(i>=20?'#ff4655':i>=17?'#ffb547':'#43e6ad'):'#ffffff2a',2);
  }
  box(-120,-36,53,61,red?orange:'#273748',9);
  text(p.gear?(spec().id===3?'D':p.gear):'R',-94,-6,38,white,'center',true);
@@ -249,7 +250,7 @@ function pedals34(x){
   let tw=w*(size/1.1),th=h*(size/1.1);
   if(gas)th=h;
   holds.push({id,x:cx-w/2,y:cy-h/2,w,h});
-  ui.save();ui.translate(cx,cy);ui.lineCap='round';ui.lineJoin='round';
+  ui.save();ui.translate(cx,cy);ui.scale(.9,.9);ui.lineCap='round';ui.lineJoin='round';
   ui.shadowColor='#03091999';ui.shadowBlur=6;
   if(steer){
    let d=id==='left'?-1:1;
@@ -273,8 +274,8 @@ function pedals34(x){
  ui.restore()
 }
 function switch34(p,v){p.signal62=p.signal62===v?0:v}
-function indicators34(x,p){
- const y=338,cx=W-x-135;
+function indicators34(x,p,compact=false){
+ const y=compact?368:338,cx=compact?x+480:W-x-135;
  ui.save();ui.lineCap='round';ui.lineJoin='round';
  box(cx-135,y-38,270,76,'#081324ad',22,'#ffffff38');
  for(let v of [-1,2,1]){
@@ -290,7 +291,7 @@ function indicators34(x,p){
  }
  ui.restore()
 }
-function quick34(x,p){
+function quick34(x,p,compact=false){
  let y=368;
  beamUI60(x+7,y-30);
  let rearX=x+126;
@@ -305,7 +306,7 @@ function quick34(x,p){
  line(horn+4,y-13,horn+4,y+13,white,3);
  for(let d of [-1,0,1])line(horn+11,y+5*d,horn+18,y+9*d,white,2.6);
  tap(horn-40,y-40,80,80,horn34);
- indicators34(x,p)
+ indicators34(x,p,compact)
 }
 function horn34(){
  if(mode===4&&!duo&&!variable80()&&cfg.smartCars){
@@ -344,7 +345,11 @@ function playing(){
  text(layout?statusLine():(mode===0?'КРУГ  '+lap:'КРУГ  '+lap+' / '+lapCount)+'      КП   '+((gate-1)%gates)+' / '+gates,mid,95,16,white,'center',false,300);ui.restore();
  }
  if(!trial){
-  const sx=W-x-288;
+  const sx=W-x-288,eye=sx-82;
+  circ(eye,60,29,'#090b109e','#ffffff42',1.5);
+  circ(eye,60,12,'#ffffff12',white,2);circ(eye,60,4,white);
+  line(eye-14,74,eye+14,46,white,2);
+  tap(eye-34,26,68,68,()=>{p.noHud=true;p.restoreHint=clock+1.8;open62=false});
   circ(sx,60,29,'#090b109e','#ffffff42',1.5);dashboardIcon('settings',sx-17,43,34);
   tap(sx-34,26,68,68,()=>{pause();open64('options')})
  }
@@ -382,7 +387,16 @@ function playing(){
  let a=x+126+58*d;box(a-46,414,92,68,panelBg,14,'#ffffff55');text(d>0?'+':'−',a,448,33,white,'center');tap(a-46,414,92,68,()=>manualShift=d)
  }
  if(trial)tile20(mid-140,115,280,62,'Завершить  ·  '+Math.ceil(trial.remaining/120)+' с',endTrial);
- hud60();quick34(x,p);pedals34(x);
+ hud60();
+ if(!open62){
+  if(time<4||time<(p.toolsUntil||0)||backLook||p.signal62)quick34(x,p,true);
+  else{
+   circ(x+40,368,32,panelBg,'#ffffff55',1.5);
+   for(let i=-1;i<=1;i++)circ(x+40+i*11,368,3,white);
+   tap(x,328,80,80,()=>p.toolsUntil=time+6)
+  }
+ }
+ pedals34(x);
  worldHud80(p);dashboard62(x,p);if(p.skid&&abs(p.slip)>.13){
  let deg=Math.round(abs(p.slip)*180/PI);
  box(mid-80,202,160,38,panelBg,11);text('ЗАНОС   '+deg+'°',mid,221,17,orange,'center')
@@ -416,6 +430,11 @@ function overlay(){
 function drawUI(menu,dusk){
  buttons=[];holds=[];ui.save();
  if(cine66.active){introUI66();ui.restore();return}
+ if(state==='play'&&player.noHud&&!menu){
+  ui.globalAlpha=0;pedals34(max(35,W*.035));ui.restore();
+  if(clock<player.restoreHint)text('Коснись сверху по центру, чтобы вернуть интерфейс',W/2,64,21,white,'center');
+  tap(W*.5-165,0,330,140,()=>player.noHud=false);return
+ }
  if(state==='edit'){editor();padOverlay();ui.restore();return}
  if(state==='replay'){btn(38,40,255,54,'Выйти из повтора',endReplay);choice(W-384,40,345,'Скорость',...cycleVal('play62',['1×','0.5×','0.25×','0.1×']));ui.restore();return}
  if(state==='map'){bigMap();padOverlay();ui.restore();return}

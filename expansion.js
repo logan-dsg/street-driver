@@ -45,7 +45,7 @@ function beginExtra(){
  if(mode===8){let a=entity(-28,2.5,7);a.model=2;a.cop=true;a.serial62=traffic.length;traffic.push(a)}
  if(mode===9){
  for(let j=-4;j<=4;j++)for(let k=0;k<2;k++){
- let a=entity(0,0,(j+8+k)%8);a.model=(j+6+k)%7;a.route=j;a.crossing=k;a.serial62=traffic.length;traffic.push(a)
+ let a=entity(0,0,(j+8+k)%8);a.model=(j+6+k)%7;a.route=j;a.crossing=k;personality90(a,traffic.length);a.serial62=traffic.length;traffic.push(a)
  }}
  if(!layout)traffic=[];
 }
@@ -105,12 +105,20 @@ function driveExtra(dt){
  continue
  }
  if(mode===9){
- let q=a.route,v=13+q*.5,dir=(q%2?1:-1);
+ let q=a.route,v=(13+q*.5)*(a.pace||1),dir=(q%2?1:-1);
  let prevZ=wrap((a.path80||0)+q*107+a.crossing*470+610,1160)-580;
  let stop=wrap(-prevZ-15,120);
  let red=red80(a.crossing);
- let target=red&&stop<22?min(v,stop*2):v;
- a.brake=target<v;a.vel80=damp(a.vel80??v,target,9,dt);v=a.vel80;
+ let target=red&&stop<42?min(v,Math.sqrt(8*stop)):v;
+ if(a.taxi90&&!duo){
+  const gap=wrap(56-prevZ,360);
+  if(time>(a.nextFare||12)&&gap<38){
+   target=min(target,Math.sqrt(7*gap));
+   if(gap<.55){a.waitFare=time+3;a.nextFare=time+26}
+  }
+  if(a.waitFare>time)target=0
+ }
+ a.brake=target<v;a.vel80=(a.vel80??v)+clamp(target-(a.vel80??v),-5.6*dt,2.55*dt);v=a.vel80;
  const along=dir*(a.crossing?p.x:p.s)-prevZ;
  const across=(a.crossing?p.s:p.x)-(q*120+(a.crossing?-1:1)*dir*3.1);
  v=a.vel80=followPlayer(a,v,dir*p.v*(a.crossing?sin(p.yaw):cos(p.yaw)),along,across,dt);
@@ -325,6 +333,10 @@ function personality90(a,i){
   if(i%13===3&&!a.utility63){a.taxi90=true;a.model=41;a.paint=6}
   if(i%19===9&&a.sign===1&&!a.utility63&&!a.taxi90){a.sport90=true;a.model=[0,4,19,37][i%4];a.paint=4}
  }
+ const role=a.taxi90?4:a.sport90?5:a.utility63?3:i%4;
+ a.drivingStyle=['calm','novice','aggressive','cautious','taxi','racer'][role];
+ a.followStyle=[.55,.71,.14,.93,.42,.09][role];
+ a.pace=[.96,.88,1.12,.83,1.04,1.21][role];
  a.cruise58=a.v
 }
 function traffic90(a,p,dt){
@@ -333,7 +345,18 @@ function traffic90(a,p,dt){
  a.recalc90=time+.33;
  let m=a.s+distanceBase,x=clamp(.5+a.sign*a.x/(2*half63(a.s)),0,1);
  let density=1+.145*sin(m*.0045+1)+.055*sin(m*.011);
- let style=a.utility63?.81:a.sport90?1.21:[.94,1,1.08][a.temper90];
+ let style=a.pace||1;
+ if(a.drivingStyle==='novice')style+=.05*sin(time*.73+a.serial62);
+ if(cfg.smartCars){
+  const jam=clamp((cos(m*.0028-time*.018)-.84)/.16,0,1);
+  density*=1-.49*jam;
+  for(const b of traffic){
+   const gap=(b.s-a.s)*a.sign;
+   if(gap>0&&gap<98&&abs(b.x-a.x)<4.7&&(b.impactTime>0||b.recover58>0)){
+    density*=clamp(gap/105,.15,.85);break
+   }
+  }
+ }
  a.cruise58=a.sign*cfg.trafficSpeed/3.6*(1.19-.35*x)*style*density;
  if(!trial&&a.sport90&&!task60&&!p.duel80&&a.s-p.s>15&&a.s-p.s<68&&time>(p.offerAt90||8)&&!a.invited90){
   a.invited90=true;p.offer90={car:a,until:time+5};p.offerAt90=time+45;

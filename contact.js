@@ -141,7 +141,17 @@ function resolveCars58(cars){
  for(let a of cars)collide58(player,a);
  for(let i=0;i<cars.length;i++){
   let a=cars[i];
-  if(a.impactTime<=0)continue;
+  if(a.impactTime<=0){
+   // Limit nearby independent traffic contacts to 30 Hz per car.
+   if(!duo&&mode===4&&a.sign&&abs(a.s-player.s)<115&&time>=(a.nextContactScan||0)){
+    a.nextContactScan=time+1/30;
+    for(let k=i+1;k<cars.length;k++){
+     const b=cars[k];
+     if(b.sign===a.sign&&b.impactTime<=0&&abs(a.s-b.s)<6.7&&abs(a.x-b.x)<2.4)collide58(a,b)
+    }
+   }
+   continue
+  }
   for(let k=0;k<cars.length;k++){
    if(k===i||k<i&&cars[k].impactTime>0)continue;
    collide58(a,cars[k])
@@ -229,13 +239,15 @@ function followPlayer(car,speed,lead,along,across,dt){
 function launchImpact(p,dv,side,end){
  if(p.tumbling||dv<10)return;
  const c=spec(),lateral=clamp(side/c.width,-1,1);
- p.tumbling=true;p.riseSpeed=min(7,(dv-10)*.245);
- p.bankSpeed=clamp(lateral*(dv-10)*.34,-8,8);
+ p.tumbling=true;p.riseSpeed=min(7,(dv-10)*(.245+.093*abs(lateral)));
+ p.bankSpeed=clamp(lateral*(dv-10)*.49,-9,9);
  p.nodSpeed=clamp(end*(dv-10)*.016,-1.65,1.65);
- p.boost=false;p.jet=0;p.cornerRate=0
+ p.boost=false;p.jet=0;p.cornerRate=0;
+ if(vehiclePhysics)vehiclePhysics.startFlight(p,c)
 }
 function stepImpact(p,c,dt){
  if(!p.tumbling)return;
+ if(p.rapierFlight&&vehiclePhysics?.flying===p)return vehiclePhysics.updateFlight(p,c,dt);
  const h=c.height*.5,w=c.width*.94;
  p.riseSpeed-=9.81*dt;p.lift+=p.riseSpeed*dt;
  p.bank+=p.bankSpeed*dt;p.nod+=p.nodSpeed*dt;

@@ -1,6 +1,6 @@
 'use strict';
 let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
-function resetCam(){lastView=null;resetDriveLook();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
+function resetCam(){cameraBlend=null;lastView=null;resetDriveLook();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
 function rendering(dt){
  const model=cfg.model;
  const preview=state==='career'&&[1,3].includes(careerPage);
@@ -56,12 +56,13 @@ function renderScene20(dt){
  p.turnView=damp(p.turnView||0,p.tumbling?0:look,9,dt);
  rev=damp(rev,p.v<-.45?1:0,5,dt);
  let yaw=a+p.yaw+p.slip*.25+p.twist*.255+p.turnView*.56;
- camYaw+=delta(yaw-camYaw)*(1-exp(-dt*(landscape()?6.9:7.9)));camDistance=damp(camDistance,(input.gas?.28:0)+(p.jet*.77),4,dt);
+ camYaw+=delta(yaw-camYaw)*(1-exp(-dt*(landscape()?6.9:7.9)));camDistance=damp(camDistance,(input.gas?.28:0)+(p.jet*.77)-.32*(p.pedal||0)*min(1,speed/12),4,dt);
  camFov=damp(camFov,(hood?68:far?60:54)+speed*(cfg.speed63?.116:0)+(p.jet*[0,6,9][cfg.speed63]),3.6,dt);
  fov=camFov+([0,2,7][cfg.speed63]-2)*ease(speed/74);
  let z=far?-8.35:-6.28,dist=z-camDistance+(1-cfg.distance90)*1.22;
- let bump=0;
- from=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump,(far?3.64:2.43)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003,dist]));
+ let bump=.008*sin(clock*31)*min(speed/25,1)*(cfg.head68?1:0);
+ p.driftCam=damp(p.driftCam||0,clamp(p.slip||0,-.6,.6)*min(1,speed/12),4,dt);
+ from=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump+p.driftCam,(far?3.64:2.43)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003,dist]));
  target=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump,far?.58:.72,4.75]));
  if(hood){
  const mount=viewMount(p);

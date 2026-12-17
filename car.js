@@ -679,9 +679,9 @@ function drawCar(p,isPlayer,flip=false){
  const wheel=c.importedVaz&&(!isPlayer||!cfg.rims)?vazMesh(1):wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=bodyOrigin(p);
  let firstCenter,firstBasis,n=0;
  for(let side of [-1,1])for(let z of c.axles){
- let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(p.springs[(z>0?2:0)+(side>0?1:0)]*.14,-.007,.007):0),z*c.size]));
+ let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(-p.springs[(z>0?2:0)+(side>0?1:0)]*.46,-.019,.033):0),z*c.size]));
  let yaw=(side<0?PI:0)+(z>0?clamp(p.steer*(.34+.21*ease((29-abs(p.v))/23))-p.slip*.73,-.56,.56):0);
- let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*p.spin*.357/c.radius)));
+ let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*(p.spin*.357/c.radius+(isPlayer&&(c.drive==="AWD"||(c.drive==="FWD")===(z>0))?p.driveSpin||0:0)))));
  if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
  if(c.track)for(let j=0;j<3;j++)tr[j]*=.61;
  if(!n){firstCenter=center;firstBasis=tr}

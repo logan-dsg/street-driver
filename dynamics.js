@@ -24,6 +24,17 @@ function suspension(p,c,dt,accel,lateral){
  let pitch=clamp(accel*height/((c.axles[1]-c.axles[0])*c.size*9.81),-.32,.32);
  let roll=clamp(lateral*height/(1.77*9.81),-.42,.42);
  const travel=.133*t.travel*[1.23,1,.81][cfg.profile];
+ // Vertical speed at a crest. Detach when the road falls faster than gravity.
+ const roadRate=slope(p.s)*p.v*cos(p.yaw);
+ if(landscape()&&!p.tumbling&&p.previousGrade!=null&&abs(p.v)>19){
+  const curvature=(slope(p.s+3)-slope(p.s-3))/6;
+  if(curvature*(p.v*cos(p.yaw))**2 < -10.5&&p.previousGrade>roadRate&&time>(p.nextCrest||0)){
+   p.tumbling=true;p.riseSpeed=clamp(-curvature*p.v*p.v*.12,.7,3.3);
+   p.bankSpeed=p.nodSpeed=0;p.nextCrest=time+1;
+   if(vehiclePhysics)vehiclePhysics.startFlight(p,c)
+  }
+ }
+ p.previousGrade=roadRate;
  let springs=p.springs||(p.springs=new Float32Array(8));
  for(let i=0;i<4;i++){
   let side=i%2?1:-1,z=c.axles[i>>1]*c.size;
@@ -31,7 +42,13 @@ function suspension(p,c,dt,accel,lateral){
   let joint=layout===1?abs(wrap(offset,30)-15):20;
   let ripple=(landscape()?[1,1.7,2.6][cfg.pave63]:1)*.0031*sin(offset*1.78+side*1.6)+.0016*sin(offset*3.68+p.x);
   ripple+=.012*exp(-joint*joint/.094)*min(1,abs(p.v)*.13);
-  let target=travel*((i<2?1:-1)*pitch-side*roll)+ripple;
+  const seam=wrap(offset+distanceBase+side*.22,97)-46;
+  const patch=layout===1?.024*exp(-seam*seam*2.8)*(.65+.35*sin(p.x+side)):0;
+  const bump=ripple+patch;
+  let target=p.tumbling?-.044:travel*((i<2?1:-1)*pitch-side*roll)*1.36-bump;
+  if(abs(seam)<.18&&patch>.01&&abs(p.v)>8&&!p.tumbling&&time>(p.thumpAt||0)){
+   p.thumpAt=time+.15;if(ac&&cfg.sound)tone(84,.105,.07,'sine',39)
+  }
   let v=springs[i+4]+dt*(rate*rate*(target-springs[i])-(springs[i+4]>0?1.27:1.61)*rate*springs[i+4]);
   springs[i+4]=v;springs[i]=clamp(springs[i]+v*dt,-.094,.094)
  }
@@ -39,10 +56,16 @@ function suspension(p,c,dt,accel,lateral){
  p.tilt=(a+b-d-e)/((c.axles[1]-c.axles[0])*c.size*2);
  p.roll=(a-b+d-e)/3.43;
  p.bounce=-(a+b+d+e)*.25;
+ if(!p.off62&&!p.tumbling)p.bounce+=.0017*(1-ease(abs(p.v)/5))*sin(time*TAU*p.rpm/30);
  p.transfer=damp(p.transfer,pitch,10/t.inertia,dt);
  p.cross70=damp(p.cross70||0,roll,11/t.inertia,dt);
  let f=clamp(t.front-p.transfer,.12,.88),l=.5+p.cross70;
- p.loads70=[(1-f)*l,(1-f)*(1-l),f*l,f*(1-l)]
+ const loads=p.loads70??=new Float32Array(4);
+ let sum=0;
+ for(let i=0;i<4;i++){
+  loads[i]=max(.015,(i<2?1-f:f)*(i%2?1-l:l)+clamp(springs[4+i]*.042,-.064,.064));sum+=loads[i]
+ }
+ for(let i=0;i<4;i++)loads[i]/=sum
 }
 function speedTest(p,before,dt){
  if(!cfg.timer)return;

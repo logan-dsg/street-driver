@@ -100,7 +100,7 @@ function localLook(from,target){
 }
 
 // Keep the horizon independent of the body's crash rotation.
-let lastView=null;
+let lastView=null,cameraBlend=null;
 function viewMount(p){
  if(!p.tumbling)return {origin:road(p.s,p.x,p.bounce),frame:frameFor(p)};
  return {origin:road(p.s,p.x,.65*p.lift),
@@ -126,6 +126,16 @@ function steadyView(p,from,target,fov,dt){
   dir=[sin(next)*cos(pitch),sin(pitch),cos(next)*cos(pitch)];
   target=add(from,dir);fov=mix(prev.fov,fov,rate)
  }
+ if(cameraBlend&&cameraBlend.old.p===p&&!backLook){
+  const b=cameraBlend,u=clamp((b.age+=dt)/.36,0,1),k=u*u*(3-2*u);
+  from=add(mul(add(road(p.s,p.x),b.offset),1-k),mul(from,k));
+  if((b.old.mode<2)!==(cfg.cam<2))from[1]+=sin(PI*k)*.85;
+  const y=atan2(b.old.dir[0],b.old.dir[2]),a=y+delta(atan2(dir[0],dir[2])-y)*k;
+  const pitch=Math.asin(clamp(mix(b.old.dir[1],dir[1],k),-.999,.999));
+  dir=[sin(a)*cos(pitch),sin(pitch),cos(a)*cos(pitch)];
+  target=add(from,dir);fov=mix(b.old.fov,fov,k);
+  if(u>=1)cameraBlend=null
+ }else cameraBlend=null;
  lastView={p,mode:cfg.cam,rear:backLook,from,dir,fov,hold,s:p.s,x:p.x};
  return [from,target,fov]
 }

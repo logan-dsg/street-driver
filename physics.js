@@ -12,6 +12,47 @@ class VehiclePhysics{
   this.pair=[this.body(this.contacts),this.body(this.contacts)];
   this.owner=null;this.lateral=0;
  }
+ // Simulate vertical translation and free roll/pitch in the local road frame.
+ // Reuse the same ground and hull for the next contact.
+ startFlight(p,c){
+  const R=this.R,h=c.height/2;
+  if(!this.flight){
+   const w=this.flight=new R.World({x:0,y:-9.81,z:0});
+   w.createCollider(R.ColliderDesc.cuboid(12,.2,12).setTranslation(0,-.2,0).setFriction(.47).setRestitution(.14));
+   this.hull=this.body(w);
+   this.hull.body.setEnabledRotations(true,false,true,true);
+   this.hull.body.setEnabledTranslations(false,true,false,true);
+   this.hull.body.setAngularDamping(.24);
+   this.hull.body.enableCcd(true)
+  }
+  this.configure(this.hull,c.width*.93,h,2.1*c.size,c.mass);
+  const b=this.hull.body;
+  b.setTranslation({x:0,y:h+.003,z:0},true);
+  b.setRotation({x:0,y:0,z:0,w:1},true);
+  b.setLinvel({x:0,y:p.riseSpeed,z:0},true);
+  b.setAngvel({x:-p.nodSpeed,y:0,z:p.bankSpeed},true);
+  this.flying=p;p.flightAge=0;p.rapierFlight=true
+ }
+ updateFlight(p,c,dt){
+  const b=this.hull.body;
+  this.flight.timestep=dt;this.flight.step();p.flightAge+=dt;
+  const q=b.rotation(),v=b.linvel(),omega=b.angvel();
+  const roll=atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.x*q.x+q.z*q.z));
+  p.bank+=delta(roll-p.bank);
+  p.nod=Math.asin(clamp(2*(q.y*q.z-q.w*q.x),-1,1));
+  p.lift=max(0,b.translation().y-c.height*.5);
+  const landing=max(0,v.y-p.riseSpeed);
+  if(landing>.4)p.v*=exp(-.04*landing);
+  p.riseSpeed=v.y;p.bankSpeed=omega.z;p.nodSpeed=-omega.x;
+  if(abs(v.y)<.22&&p.flightAge>.16&&hypot(omega.x,omega.z)<.34){
+   p.roofTime+=dt;
+   if(abs(p.bank)>1&&cos(p.bank)<.6)p.v=p.sway=0
+  }else p.roofTime=0;
+  if(p.roofTime>(cos(p.bank)<.6?1.4:.09)||p.flightAge>6){
+   p.tumbling=p.rapierFlight=false;p.roofTime=p.bank=p.nod=p.lift=p.riseSpeed=p.nodSpeed=p.bankSpeed=0;
+   p.twist=p.slip=p.spinRate=0;this.flying=null
+  }
+ }
  body(world){
   const {RigidBodyDesc,ColliderDesc}=this.R;
   const body=world.createRigidBody(RigidBodyDesc.dynamic().setCanSleep(false));

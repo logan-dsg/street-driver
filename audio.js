@@ -76,10 +76,16 @@ function sound(){
  let p=player,t=ac.currentTime,play=state==='play'&&!player.off62&&cfg.sound&&!document.hidden,c=spec(),ev=c.motor==='Электро';
  volume(master,cfg.sound&&!document.hidden?.1025*cfg.volume*(cfg.cam===3?.76:1):0);
  if(window.tunnelGain)volume(window.tunnelGain,.012+.235*indoor,.13);
+ if(p&&p.off62)p.cranked=false;
  if(!play){
  for(let g of [bodyTone,highTone,whine,skid,wind,turbo,intake,roadWash,subVoice,induction56,rumble56,overtake58,rainfall59,gust59])volume(g,0,.019);
  wasBoost=wasShift=wasLoad=false;return
  }
+ if(!ev&&!p.cranked){
+  p.cranked=true;burst(760,.21,.41,1460);tone(54,.38,.18,'sawtooth',175);tone(33,.55,.26,'triangle',73)
+ }
+ if(p.shift>.067&&!wasShift)burst(1090,.12,.072,180);
+ if(!ev&&wasLoad&&p.load<.32&&p.rpm>3000&&count<=0)tone(102,.19,.21,'triangle',37);
  passSound58(p,t);if(p.bent&&abs(p.roll)>.032&&time>(p.creak||0)){p.creak=time+1.5;burst(680,.066,.19,221)}
  if(lastMotor!==c.name||lastSwap60!==c.motor)timbre(c);
  let load=count>0?Number(!!input.gas):p.load,u=abs(p.v),r=p.rpm/c.redline;
@@ -106,6 +112,10 @@ function sound(){
  throat.frequency.setTargetAtTime(116+96*r+(cylinders===8?-22:14),t,.046);
  let cabin=cfg.cam===3;
  rainfall59.filter.frequency.setTargetAtTime(cabin?1560:3180+310*wx.gust,t,.14);
+ if(wx.rain>.05&&t>(p.dropAt||0)){
+  p.dropAt=t+.036+Math.random()*.14/wx.rain;
+  burst(1700+Math.random()*1500,wx.rain*(cabin?.085:.034),.034,670)
+ }
  volume(rainfall59,(cabin?.137:.24)*wx.rain*(.86+.19*wx.gust),.11);
  volume(gust59,(.082+.147*wx.gust)*(wx.dust+.33*wx.snow)*muted,.24);
  volume(roadWash,muted*min(.23,u*.0037)*(.13+.87*wet));
@@ -127,7 +137,7 @@ function sound(){
 // One filtered pass-by channel for the nearest fast-moving car.
 function passSound58(p,t){
  let best=0,pitch=550;
- for(let a of traffic.concat(bots)){
+ for(let group of [traffic,bots])for(let a of group){
   let dx=a.x-p.x,ds=a.s-p.s;
   if(abs(ds)>42)continue;
   let [ax,az]=impactVelocity(a),[px,pz]=impactVelocity(p);
