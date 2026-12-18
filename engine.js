@@ -4,7 +4,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 5.0 Preview';
+document.title='Street Driver 5.0.1 Preview';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 const gl=context22({alpha:false,antialias:true,depth:true,powerPreference:'high-performance'})||context22({alpha:false,antialias:false,depth:true})||context22({});
 if(!gl){document.body.innerHTML='<main style="max-width:540px;margin:15vh auto;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff693e">Street Driver</h1><p style="margin:24px 0">Браузер не смог запустить WebGL 2. Включите аппаратное ускорение или откройте игру в обновлённом Chrome, Safari или Firefox.</p><a href="./" style="color:#7fe9d4">Повторить запуск</a></main>';throw Error('WebGL2 required')}

@@ -120,7 +120,7 @@ function merge80(a,dt,spawn=false){
  a.x=clamp(a.x,1.38-g.w,g.w-1.38)
 }
 function lanesHud80(mid){
- if(!variable80())return;
+ if(!variable80()||isJourney())return;
  let g=section80(player.s+distanceBase);
  if(g.r<460)return;
  let col=g.a>g.b?'#ffb446':'#83f3da';
@@ -200,9 +200,11 @@ function highwayMesh63(m,k){
  const d=m.data,base=k*120;
  if(!cfg.bend63&&!cfg.hill63&&!spans[cfg.span])return;
  // Exact longitudinal stations are shared by facades, railings and road strips.
- const stations=new Map(),origin=z70(base);
+ const stations=new Map(),origin=z70(base),tourPass=typeof isJourney==="function"&&isJourney()&&k>=40&&k<60;
  for(let i=0;i<d.length;i+=13){
   let s=base+d[i+2],x=d[i],u=d[i+3],v=d[i+5],row=stations.get(s);
+  // Asphalt uses the red vertex channel for wear, interpolated across the strip.
+  if(tourPass&&d[i+12]===5)d[i+6]=1-passWear(s);
   if(!row){
    let a=yaw63(s);
    row={c:cos(a),b:sin(a),edge:(widths.get(s)??half63(s-distanceBase))+11,x:bend63(s),y:rise63(s),z:z70(s)-origin};

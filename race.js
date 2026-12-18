@@ -110,7 +110,7 @@ function renderScene20(dt){
  begin(from,target,fov,dusk,perfManager.scale*([0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]));
  let cars=collectCars([194,120,258][cfg.dist60]);
  gl.uniform1f(main.u.studio,inStudio?1:0);
- gl.uniform3f(main.u.pave63,landscape()?pavementAt(player):0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
+ gl.uniform3f(main.u.pave63,landscape()?(isJourney()?-1:cfg.pave63):0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
  if(inStudio){
   studioScene(dusk,pose);
   if(state==='garage'&&!desk64.garage){

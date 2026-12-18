@@ -163,7 +163,8 @@ function drive(dt){
   const [ice,sand]=climateMix(),verge=ease((abs(p.x)-6.75)/1.87);
   gripRoad*=1-(ice*(.055+.18*verge)+sand*.117*verge+wx.snow*.083+wx.dust*.03)*(1-.048*cfg.tyres)
  }
- if(landscape())gripRoad*=[1,.96,.79][pavementAt(p)];p.heat=clamp(p.heat+dt*(p.pedal*u*.0082-(.087+.00094*u+.16*wet)*p.heat),0,1);
+ const paving=landscape()?pavementAt(p):0;
+ gripRoad*=paving===2?.79:1-.04*paving;p.heat=clamp(p.heat+dt*(p.pedal*u*.0082-(.087+.00094*u+.16*wet)*p.heat),0,1);
  let cold=1-ease(p.temp/.37),snow=wx.snow;
  gripRoad*=1+.04*tuning[0]+.02*tuning[5]+.02*tuning[8]*ease(u/55)+(build===4?.07:build===1?-.05:0);
  gripRoad*=[1,1.073-.115*cold-.21*wet-.22*snow,.968+.122*wet+.175*snow][cfg.compound80];
@@ -181,7 +182,7 @@ function drive(dt){
  if(acc>0)acc*=(1+(cfg.air60===1?.135*p.load*min(1,u/25):cfg.air60===2?.087:0))*(time<p.start60?1.22:1)*(1-(cfg.failure60?.24*(p.engine67||0):0));
  if(acc>0&&p.v>=0)acc*=1+(tune70.torque-1)*(1-ease(u/36));
  let drag=(build===2?.8:1)*(1-.018*tuning[8])*aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+(classic?.15+.00039*u*u*(1-.018*tuning[8]):.42+(.665-.008*tuning[8])*c.power*(u/c.limit)**2)+(1-p.load)*1.13+turning*u*.025+sliding*u*.14;
- if(landscape())drag+=[0,.17,1.41][pavementAt(p)];drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
+ drag+=paving===2?1.41:.17*paving;drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
  if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*tuning[1]+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
  if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s)*cos(p.yaw))*dt;
  if(stop&&p.v>=0&&p.reverse<=.46)v=p.v===0?0:max(0,v);

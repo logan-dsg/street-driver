@@ -8,6 +8,11 @@ function atmosphere(p,t){
  let metres=p.s+distanceBase;
  let gust=.53+.28*sin(.47*t+.8)+.15*sin(t*.82)+.04*sin(1.7*t);
  let level=landscape()?cfg.highWeather:cfg.weather+1;
+ if(isJourney()){
+  const front=ease((metres-1450)/1650),cold=ease((metres-4510)/1700),clear=ease((metres-8870)/1300);
+  rain=.85*front*(1-cold);snow=.87*cold*(1-clear);water=rain+.13*snow;
+  fog=.07+.31*front*(1-clear)+.19*snow
+ }else{
  if(!level){
   let [city,alps,sand,forest,sea]=zoneMix(metres);
   rain=city*(.34+.29*gust)+forest*(.8+.2*gust)+sea*(.115+.2*gust);
@@ -34,10 +39,6 @@ function atmosphere(p,t){
   rain=max(rain*.76,storm*(1-snow)*(1-dust)*.82);
   water=max(rain,water*(.3+.58*storm));fog=min(1,fog+storm*.18)
  }
- if(isJourney()){
-  const front=ease((metres-1450)/1650),cold=ease((metres-4510)/1700),clear=ease((metres-8870)/1300);
-  rain=.85*front*(1-cold);snow=.87*cold*(1-clear);water=rain+.13*snow;
-  fog=.07+.31*front*(1-clear)+.19*snow
  }
  cover=shelter67(p.s);
  let outside=1-cover;

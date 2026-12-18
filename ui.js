@@ -462,6 +462,11 @@ function playing(){
  }
  lanesHud80(mid);careerStatus(x);
  if(ride&&!clean){
+   if(ride.chain>0&&ride.expires>time){
+    box(x+160,80,135,3,'#ffffff33',1);
+    box(x+160,80,135*min(1,(ride.expires-time)/9),3,mint20,1)
+   }
+   if(time<ride.skillEnd)text(ride.skill,x+160,39,14,'#ffbe62','left',false,151);
    text('+'+ride.cr+' CR   ×'+ride.multi,x+160,62,22+5*max(0,1-(time-(ride.pulse??-1))*3),mint20,'left',true,150);
  }
  if(count>0){

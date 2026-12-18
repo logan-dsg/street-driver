@@ -297,9 +297,10 @@ void main(){
   float puddle=smoothstep(.54,.63,texture(grain,P.xz*.019).r*.73+texture(grain,P.xz*.072).r*.27)*dampRoad;
  col=mix(col,zenith(r)*(.58-.29*dusk),puddle*(.14+.36*f*f));
  col*=.97+.07*texture(asphalt,uv*5.).r;
- if(freeway>.5&&pave63.x>.5){
+ float wear=pave63.x<0.?1.-C.r:min(1.,pave63.x);
+ if(freeway>.5&&wear>.001){
   float crack=abs(texture(grain,uv*.59).r-.51);
-  col*=.83+.26*noise-.23*(1.-smoothstep(.0,.025,crack));
+  col*=mix(1.,.83+.26*noise-.23*(1.-smoothstep(.0,.025,crack)),wear);
   if(pave63.x>1.5)col=mix(col,vec3(.51,.339,.207)*(.62+noise*.49)*(1.-.64*dusk),.78);
   }
   float sheen=pow(max(dot(r,sun),0.),19.)*light*(1.-.6*dusk);

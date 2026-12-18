@@ -21,11 +21,28 @@ for(let i=0;i<5;i++){
  console.log(i,zoneLabel(0),wx.rain,wx.snow);
  if(i===2){home();assert.equal(cfg.highWeather,oldWeather);start(4,null,true);assert.equal(distanceBase,4800)}
 }
+for(let k of [39,40,41,59,60]){
+ const mesh=new Mesh();highwayMesh63(mesh,k);
+ const v=mesh.data;let n=0;
+ for(let j=0;j<v.length;j+=13)if(v[j+12]===5){
+  const expected=passWear(k*120+8*v[j+11]);
+  assert(Math.abs(1-v[j+6]-expected)<.0001);n++
+ }
+ assert(n>=160)
+}
+assert.equal(passWear(4822.5),.5);assert.equal(passWear(7177.5),.5);
 distanceBase=12000;player.s=1;journeyTick();assert.equal(state,'finish');assert.equal(checkpoint(),0);
 restartCareerRace();assert(isJourney());home();start(4);assert(!isJourney());assert.equal(cfg.highWeather,oldWeather);
 cfg.day=3;player.v=26;player.slip=.4;player.skid=true;
 for(let n=0;n<120;n++)driveEconomy(1/120);
 assert(progress.daily.night>0&&progress.daily.slide>24);
 player.v=35;for(let n=0;n<7201;n++)driveEconomy(1/120);assert(progress.daily.cruise>=60);
+home();start(4,null,true);player.v=25;time=5;player.x=2;driveEconomy(.01);
+passes=1;time=5.2;player.x=4;driveEconomy(.01);
+time=6;player.x=6;driveEconomy(.01);assert(ride.skill.includes('перестроение'));
+time=6.2;passes++;driveEconomy(.01);assert(ride.skill.includes('Двойной'));
+time=16;driveEconomy(.01);assert.equal(ride.multi,1);
+player.skid=true;player.slip=.3;for(let j=0;j<401;j++){time+=.01;driveEconomy(.01)}
+assert(ride.skill.includes('Дрифт'));hits++;driveEconomy(.01);assert.equal(ride.multi,1);
 console.log('PASS Journey, weather, checkpoints, HUD, rewards')
 `,env)

@@ -16,7 +16,7 @@ function journeyTick(){
  if(!isJourney()||trial||state!=='play')return;
  const m=distanceBase+player.s;
  if(m>=12000){
-  if(duo){if(!player.arrived){player.arrived=true;say('ХУДЖАНД · МАРШРУТ ПРОЙДЕН',3)}return}
+  if(duo){duo.arrived=true;completePair(duo);return}
   progress.routeCheckpoint=0;progress.tours=(progress.tours||0)+1;winner=true;finish();return
  }
  if(!duo&&stageAt(m)>checkpoint()){
@@ -24,12 +24,23 @@ function journeyTick(){
   const ok=save();say(journeyPlaces[stageAt(m)]+(ok?' · Сохранено':' · Контрольная точка'),2)
  }
 }
+function completePair(d){
+ if(!d.journey||!d.arrived||!d.peerArrived||d.completed)return;
+ d.completed=true;
+ progress.pairTours=(progress.pairTours||0)+1;
+ save();say('ВМЕСТЕ В ХУДЖАНДЕ',2.5)
+}
 function journeyHud(){
  if(!isJourney())return;
  const m=clamp(distanceBase+player.s,0,12000),i=stageAt(m),y=duo?235:138;
  const x=W/2;
  box(x-163,y-22,326,55,'#090b10d9',12);
- text(journeyPlaces[i]+'   →   '+(journeyPlaces[i+1]||'Финиш')+'    '+((stageLength*(i+1)-m)/1000).toFixed(2)+' км',x,y,17,white,'center',false,302);
+ const g=section80(m);
+ const warn=g.r>460&&g.a!==g.b;
+ let label=journeyPlaces[i]+'   →   '+(journeyPlaces[i+1]||'Финиш')+'    '+((stageLength*(i+1)-m)/1000).toFixed(2)+' км';
+ if(warn)label='Полосы   '+g.a+' → '+g.b+'   ·   '+(g.r<720?Math.ceil(720-g.r)+' м':g.a>g.b?'Сужение':'Расширение');
+ if(duo?.arrived)label=duo.completed?'Худжанд   ·   Финиш вдвоём':'Худжанд   ·   Ждём друга';
+ text(label,x,y,17,warn&&!duo?.arrived?'#ffba45':white,'center',false,302);
  for(let j=0;j<5;j++)bar20(x-147+j*60,y+17,54,clamp(m/stageLength-j,0,1),j<i?'#43e6ad':orange)
 }
 function roadside(m,k,type,tokyo){
@@ -84,9 +95,12 @@ function roadside(m,k,type,tokyo){
   m.box(12.1,2.32,64,1.2,.21,.4,0xff9429,6)
  }
 }
+function passWear(s){
+ return ease((s-4800)/45)*ease((7200-s)/45)
+}
 // The pass uses jointed pavement. Keep the saved highway preset intact.
 function pavementAt(p){
  if(!isJourney())return cfg.pave63;
  const s=distanceBase+p.s;
- return s>=4800&&s<7200?1:0
+ return passWear(s)
 }

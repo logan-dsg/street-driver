@@ -40,7 +40,8 @@ function suspension(p,c,dt,accel,lateral){
   let side=i%2?1:-1,z=c.axles[i>>1]*c.size;
   let offset=p.s+z*cos(p.yaw)-side*.84*sin(p.yaw);
   let joint=layout===1?abs(wrap(offset,30)-15):20;
-  let ripple=(landscape()?[1,1.7,2.6][pavementAt(p)]:1)*.0031*sin(offset*1.78+side*1.6)+.0016*sin(offset*3.68+p.x);
+  const paving=landscape()?(isJourney()?passWear(distanceBase+offset):cfg.pave63):0;
+  let ripple=(paving===2?2.6:1+.7*paving)*.0031*sin(offset*1.78+side*1.6)+.0016*sin(offset*3.68+p.x);
   ripple+=.012*exp(-joint*joint/.094)*min(1,abs(p.v)*.13);
   const seam=wrap(offset+distanceBase+side*.22,97)-46;
   const patch=layout===1?.024*exp(-seam*seam*2.8)*(.65+.35*sin(p.x+side)):0;

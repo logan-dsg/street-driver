@@ -14,4 +14,10 @@ A('input.horn=true;passes=14;ride.bestClean=2280;player.signal62=-1;keyState.Key
 deliver(A,B);
 assert(B('duo.peerPasses===14&&duo.peerClean===2280&&duo.nextHorn>0&&duo.peerCar.remoteLight&&duo.peerCar.signal62===-1'));
 A('restartPair(duo)');deliver(A,B);assert(B('duo.round&&count===3&&isJourney()'));
+A('count=0;player.s=12001;journeyTick()');deliver(A,B);
+assert(B('duo.peerArrived&&!duo.completed&&duo.peerClean===0'));
+B('count=0;player.s=12010;journeyTick()');deliver(B,A);deliver(A,B);
+for(const c of [A,B])assert(c('duo.completed&&progress.pairTours===1'));
+A('restartPair(duo)');deliver(B,A);deliver(A,B);
+for(const c of [A,B])assert(c('!duo.arrived&&!duo.peerArrived&&!duo.completed'));
 console.log('PASS two simulated peers, route, signals, counters, restart')

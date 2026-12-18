@@ -21,9 +21,10 @@ function drivingMap(x){
  if(layout===1){
  const scale=.84/(1+min(1.3,abs(p.v)/55)),origin=p.s+distanceBase;
  const yaw=landscape()?yaw63(origin):0,bx=landscape()?bend63(origin):0;
+ const bz=landscape()?z70(origin):0,cyaw=cos(yaw),syaw=sin(yaw);
  function center(d){
   if(!landscape())return x+109;
-  const curve=(bend63(origin+d)-bx)*cos(yaw)-(z70(origin+d)-z70(origin))*sin(yaw);
+  const curve=(bend63(origin+d)-bx)*cyaw-(z70(origin+d)-bz)*syaw;
   return x+109+60*Math.tanh(curve/45)
  }
  ui.save();ui.beginPath();ui.rect(x,34,218,173);ui.clip();
@@ -37,6 +38,29 @@ function drivingMap(x){
    line(last,y+step,c,y,'#5ce0fa',2)
   }
   last=c;prevWidth=w
+ }
+ if(landscape()){
+  const first=floor((origin-56/scale)/120),lastTile=floor((origin+116/scale)/120);
+  for(let k=first;k<=lastTile;k++){
+   const d=120*k-origin;
+   if(cfg.events63&&wrap(k,11)===4){
+    for(let j=9;j<=105;j+=12){
+     const xx=center(d+j)+2.65*(half63(p.s+d+j)-1),yy=151-(d+j)*scale;
+     line(xx-3,yy+2,xx+3,yy-2,'#ff9d42',3)
+    }
+   }
+   if(!isJourney()||k<0||k>100)continue;
+   if(k%20===0&&k>0){
+    const xx=center(d),yy=151-d*scale,w=half63(p.s+d)*2.65;
+    line(xx-w,yy,xx+w,yy,k===100?white:mint20,3);
+    for(let j=-w;j<w;j+=9)line(xx+j,yy,xx+j+4,yy,'#111923',3)
+   }
+   if(k%20===19){
+    const xx=center(d+62)+2.65*half63(p.s+d+62)+10,yy=151-(d+62)*scale;
+    box(xx-7,yy-9,14,18,'#12694f',3);
+    text('АЗС',xx,yy,9,white,'center',false,14)
+   }
+  }
  }
  for(const group of [traffic,netCars()])for(const a of group){
   const d=a.s-p.s,y=151-d*scale;

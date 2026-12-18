@@ -92,13 +92,52 @@ function earn20(amount,xp){
  }
  cfg.cash+=amount;
 }
+// Only reward settled, consecutive manoeuvres on the highway.
+function mastery(metres,overtakes){
+ const p=player,r=ride;
+ if(p.hit>0||p.tumbling||p.v<12||abs(p.yaw)>.65){
+  r.lastPass=-10;r.laneStart=null;r.slideRun=0;return
+ }
+ let bonus=0,label='';
+ if(overtakes){
+  if(overtakes>1||time-(r.lastPass??-10)<1.35){
+   bonus=35;label='Двойной обгон';r.lastPass=-10
+  }else r.lastPass=time
+ }
+ if(p.skid&&abs(p.slip)>.16){
+  r.slideRun=(r.slideRun||0)+metres;
+  if(r.slideRun>=100&&!bonus){
+   r.slideRun-=100;bonus=45;label='Дрифт · 100 м'
+  }
+ }else r.slideRun=0;
+ if(time>=(r.laneCheck||0)){
+  r.laneCheck=time+.1;
+  const width=pitch63(),n=laneCount63(),lane=Math.round(p.x/width+(n-1)*.5);
+  const stable=lane>=0&&lane<n&&abs(p.x-(lane-(n-1)*.5)*width)<.44&&abs(p.yaw)<.065&&!p.skid;
+  if(stable){
+   if(r.laneStart!=null&&lane!==r.laneStart&&n===r.lanes&&abs(lane-r.laneStart)===1&&
+    time-r.departed>.35&&time-r.departed<2.8&&time-(r.lastPass??-10)<2&&
+    time>(r.lastLaneBonus||0)+4&&!bonus){
+    r.lastLaneBonus=time;bonus=25;label='Точное перестроение'
+   }
+   r.laneStart=lane;r.lanes=n;r.departed=time
+  }
+ }
+ if(bonus){
+  r.chain+=2;r.expires=time+9;r.pulse=time;
+  const cr=bonus*r.multi;earn20(cr,5);
+  r.skill=label+'  +'+cr;r.skillEnd=time+1.6
+ }
+}
 function driveEconomy(dt){
  if(!ride||ride.done||count>0||state!=='play')return;
- if(hits>ride.prevHits){ride.clean=0;ride.chain=0;ride.multi=1;player.series90=0;player.startClean90=distanceBase+player.s;ride.prevHits=hits}
+ if(hits>ride.prevHits){ride.clean=0;ride.chain=0;ride.lastPass=-10;ride.laneStart=null;ride.slideRun=0;ride.skillEnd=0;ride.multi=1;player.series90=0;player.startClean90=distanceBase+player.s;ride.prevHits=hits}
+ if(time>(ride.expires||0)){ride.chain=0;ride.multi=1}
  ride.cruise=player.v*3.6>=120?(ride.cruise||0)+dt:0;
  progress.daily.cruise=max(progress.daily.cruise||0,ride.cruise);
  const overtakes=max(0,passes-ride.prevPass);
  ride.prevPass=passes;
+ if(player.v<=6){ride.slideRun=0;ride.laneStart=null;ride.lastPass=-10}
  if(player.v>6 && Number.isFinite(player.v)){
    const metres=player.v*dt;
    ride.seconds+=dt;ride.metres+=metres;
@@ -113,7 +152,8 @@ function driveEconomy(dt){
     }
     ride.expires=time+9
    }
-   if(time>(ride.expires||0))ride.chain=0;
+
+   if(!trial&&landscape())mastery(metres,overtakes);
    ride.multi=min(10,1+floor(ride.chain/3));
    if(ride.seconds>=1){
      ride.seconds-=1;

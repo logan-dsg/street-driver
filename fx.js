@@ -30,7 +30,7 @@ class Batch{
  }
 }
 const fx=new Batch(2600),glow=new Batch(1250),particles=Array.from({length:540},()=>({life:0})),marks=Array.from({length:1320},()=>({life:0}));
-let ti=0,mi=0,sprayClock=0,smokeWait=0,trail=null;
+let ti=0,mi=0,sprayClock=0,smokeWait=0,trail=null,trailX=0,trailS=0,trailYaw=0;
 function clearFX(){smokeWait=sprayClock=0;for(let f of particles)f.life=0;for(let f of marks)f.life=0;trail=null}
 function particle(pos,vel,ttl,kind){Object.assign(particles[ti++%particles.length],{pos,vel,life:ttl,total:ttl,kind})}
 function local(p,x,y,z){return add(bodyOrigin(p,p.tumbling?0:p.bounce),trans(frameFor(p),[x,y,z]))}
@@ -99,10 +99,18 @@ function effects(dt,p){
  let shade=powder?0x99b5ca:slide?0x080810:0x212a37;
  let alpha=powder?.51:slide?.68:washed?.35:.32;
  let life=powder?19:washed?4:28;
- let ends=[-1,1].map(s=>[spec().width-.28,spec().width-.012].map(x=>add(road(p.s,p.x),trans(frameFor(p,true),[x*s,.045,spec().axles[0]*spec().size]))));
- if(trail&&hypot(...sub(ends[0][0],trail[0][0]))>.44){
- for(let j=0;j<2;j++)Object.assign(marks[mi++%marks.length],{a:trail[j][0],b:trail[j][1],c:ends[j][1],d:ends[j][0],life,shade,alpha});trail=ends
- }else if(!trail)trail=ends
+ const ds=p.s-trailS,dx=p.x-trailX;
+ if(!trail||ds*ds+dx*dx>.1936||abs(p.yaw-trailYaw)>.19){
+  const car=spec(),base=road(p.s,p.x),frame=frameFor(p,true),z=car.axles[0]*car.size;
+  const edge=x=>add(base,trans(frame,[x,.045,z]));
+  const ends=[edge(.28-car.width),edge(.012-car.width),edge(car.width-.28),edge(car.width-.012)];
+  if(trail&&ds*ds+dx*dx<36)for(let j=0;j<4;j+=2){
+   const mark=marks[mi++%marks.length];
+   mark.a=trail[j];mark.b=trail[j+1];mark.c=ends[j+1];mark.d=ends[j];
+   mark.life=life;mark.shade=shade;mark.alpha=alpha
+  }
+  trail=ends;trailX=p.x;trailS=p.s;trailYaw=p.yaw
+ }
  }else trail=null;
  for(let f of particles)if(f.life>0){
  f.life-=dt;f.pos=add(f.pos,mul(f.vel,dt));if(f.kind>=6||f.kind===1||f.kind===4)f.vel[1]-=13*dt

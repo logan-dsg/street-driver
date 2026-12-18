@@ -108,8 +108,9 @@ function pump61(d){
  if(on){
   if(input.horn||keyState.KeyH)bits|=256;
   bits|=min(1023,passes)<<9;
-  bits|=min(4095,floor((ride?.bestClean||0)/10))<<19;
-  if(d.host&&d.round)bits|=0x80000000
+  bits|=min(d.journey?2047:4095,floor((ride?.bestClean||0)/10))<<19;
+  if(d.journey&&d.arrived)bits|=0x40000000;
+  if(d.round)bits|=0x80000000
  }
  let seq=++d.seq;d.sent[seq%128]=t;
  let a=[61,+d.code,d.id,d.peer||0,d.host?1:0,seq,d.seen,on?1:0,cfg.model,cfg.paint,on?Math.round((p.s+distanceBase)*100):0,on?Math.round(p.x*100):0,on?Math.round(p.v*100):0,on?Math.round((p.yaw+p.slip+p.twist)*1000):0,bits,Math.round(d.clock*100),...route61.map(k=>+cfg[k]||0),encode63()];
@@ -141,7 +142,7 @@ function recv61(d,msg){
  if(!d.live&&a[3]===d.id){
  d.saved=Object.fromEntries([...route61,...options63].map(k=>[k,cfg[k]]));
  if(!d.host)Object.assign(cfg,d.route,d.extra63);
- if(!d.host)d.journey=!!(a[14]&128);
+ if(!d.host){d.journey=!!(a[14]&128);d.round=!!(a[14]&0x80000000)}
  d.live=true;start(4,null,d.journey);player.x=grid63(d.host);if(!d.host&&cfg.flow&&laneCount63()===2)player.s=-12;count=3;
  d.peerCar=entity(d.host&&cfg.flow&&laneCount63()===2?-12:0,grid63(!d.host),a[9]);d.peerCar.model=a[8];
  d.start=t;
@@ -154,8 +155,14 @@ function recv61(d,msg){
  resetCam()
  }
  if(!d.live||!a[7])return;
- if(!d.host&&!!(a[14]&0x80000000)!==!!d.round)restartPair(d);
- d.peerPasses=(a[14]>>>9)&1023;d.peerClean=((a[14]>>>19)&4095)*10;
+ if(!!(a[14]&0x80000000)!==!!d.round){
+  if(d.host)return;
+  restartPair(d)
+ }
+ if(d.journey&&(a[14]&0x40000000)){
+  d.peerArrived=true;completePair(d)
+ }
+ d.peerPasses=(a[14]>>>9)&1023;d.peerClean=((a[14]>>>19)&(d.journey?2047:4095))*10;
  if((a[14]&256)&&state==='play'&&abs(a[10]/100-distanceBase-player.s)<85&&t>(d.nextHorn||0)){
   d.nextHorn=t+165;tone(424,.22,.15,'triangle',424)
  }
@@ -221,6 +228,7 @@ function digit61(k){
 function restartPair(d){
  if(!d?.live)return;
  d.round=!d.round;d.samples.length=0;d.start=now61();d.clock=0;d.sync=null;
+ d.completed=d.arrived=d.peerArrived=false;
  d.peerPasses=d.peerClean=0;start(4,null,d.journey);
  player.x=grid63(d.host);if(!d.host&&cfg.flow&&laneCount63()===2)player.s=-12;
  d.peerCar.s=0;d.peerCar.x=grid63(!d.host);count=3;resetCam()
@@ -231,7 +239,7 @@ function onlineHUD61(d){
  let x=W*.5;
  if(!d.lan){box(x+205,125,81,40,panelBg,11);text((1+netCars().length)+' / 2',x+246,146,16,ice64,'center')}
  box(x-199,124,398,42,'#081323e3',11);circ(x-179,145,5,delay>1200?orange:'#61e1b4');
- text(d.code,x-162,145,18,white);text(d.peerCar.nick62&&!d.paused&&delay<1200?d.peerCar.nick62+'  '+(gap>0?'+':'')+gap+' м':s,x,145,16,white,'center',false,214);
+ text(d.code,x-162,145,18,white);text(d.peerArrived&&!d.arrived?'Друг на финише':d.peerCar.nick62&&!d.paused&&delay<1200?d.peerCar.nick62+'  '+(gap>0?'+':'')+gap+' м':s,x,145,16,white,'center',false,214);
  text(Math.round(d.rtt)+' мс',x+182,145,15,'#7adbed','right');
  const both=passes+(d.peerPasses||0);
  const label=d.peerCar.remoteLight&&delay<500?'ДАЛЬНИЙ СВЕТ':('Обгоны '+passes+' / '+(d.peerPasses||0)+'   ·   Чисто '+floor((ride?.bestClean||0)/10)*10+' / '+(d.peerClean||0)+' м   ·   Вместе '+min(30,both)+'/30');
