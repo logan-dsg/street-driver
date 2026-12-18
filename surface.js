@@ -181,6 +181,8 @@ void main(){
   vec3 vr=normalize(r+vec3(.0001));
   vec2 sphere=vec2(.5+atan(vr.z,vr.x)*.159155,clamp(.25-asin(vr.y)*.159155,.018,.482)+.5*(1.-studio));
   float blur=k==2?.55:k==3?1.4:coat==1.?3.6:1.12;
+  bool revCoat=abs(dim68.w-1.182)<.0001&&(k==1||k==2);
+  if(revCoat)blur+=studio*.86;
   vec3 env=textureLod(probe,sphere,blur).rgb;
   env=16.*env*env*env*env;
   env*=mix(.46+.54*light,1.,studio)*(1.-dusk*.47);
@@ -224,6 +226,7 @@ void main(){
    reflected+=edge33*(.24+.35*tokyo31)*exp(-sweep33*21.)*(.52+.48*f);
    reflected+=vec3(1.,.88,.77)*pow(max(0.,dot(vr,sun)),112.)*(1.-dusk);
   }
+  if(revCoat)reflected*=1.-studio*(k==1?.31:.19);
   float grazing=.085+.63*pow(f,3.);
   float ambient=.84+.16*smoothstep(.16,.58,modelPos.y);
   if(k==2)col=vec3(.035,.061,.094)+reflected*(.33+.38*f*f)+studio*.116*smoothstep(-.21,.36,vr.y);
@@ -239,7 +242,7 @@ void main(){
    }
    col+=base*vec3(.95,.92,1.)*.095*pow(max(0.,dot(vr,sun)),9.);
    col*=mix(.77,1.,smoothstep(.12,.61,modelPos.y));
-   col+=vec3(1.,.97,.92)*smoothstep(1.38,9.,env.r)*.38;
+   col+=vec3(1.,.97,.92)*smoothstep(1.38,9.,env.r)*(revCoat?.16:.38);
    col+=vec3(1.,.85,.64)*pow(max(dot(r,sun),0.),116.)*light*.87*(1.-studio);
   }
   col*=.54+.46*smoothstep(-.92,.18,n.y);
