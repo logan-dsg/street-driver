@@ -29,7 +29,7 @@ function renderScene20(dt){
  from=add(pose,[-photoZoom*sin(theta),photoHeight,-photoZoom*cos(theta)]);
  target=add(pose,[0,.79,0]);fov=43
  }else if(menu&&!(state==='options'&&prev==='pause')){
- let theta=state==='career'?orbit+.83+.08*sin(clock*.4):state==='home'?orbit+.87+.17*sin(clock*.36):['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
+ let theta=state==='career'?orbit+.83+.08*sin(clock*.4):state==='home'?orbit+.94:['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
  let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=['home','career'].includes(state)?0:inStudio?.162:.118;
  if(state==='career'){
   dist*=1.35;
@@ -39,7 +39,7 @@ function renderScene20(dt){
    theta+=fade*fade*.21;dist+=fade*fade*.7;
   }
  }
- if(state==='home'){dist+=.18*sin(clock*.23);theta+=.07*cos(clock*.19)}
+
  let y=inStudio?1.93+garageLift:1.78+.19*sin(clock*.389),ar=width22()/height22();
  let lift68=state==="garage"?ease(hinges68[3]):0;dist+=2.1*lift68;y+=.82*lift68;let focus=pose;
  if(cine66.active){

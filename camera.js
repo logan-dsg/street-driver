@@ -29,6 +29,7 @@ function orbitBy(dx,dy){
  const race=state==='play';
  if(!race&&!isInspecting())return;
  const ret=race?roadReturn:studioReturn;
+ if(state==='home')homeIdle=-1.5;
  if(race){
   lookYaw=delta(lookYaw+dx);lookLift=clamp(lookLift+dy,-4.4,4.3)
  }else{
@@ -41,7 +42,19 @@ function orbitBy(dx,dy){
  let distance=max(abs(ret.yaw)/PI,abs(ret.lift)/5.45);
  ret.duration=race?.44+.49*distance:.67+.58*distance
 }
+// Main menu only. Keep the last horizontal angle after a drag.
+let homeIdle=0;
+function advanceHomeOrbit(dt){
+ if(drag||desk64.modal||cine66.active||(pad.active&&(pad.look||pad.lift))){
+  homeIdle=-1.5;
+  return
+ }
+ homeIdle=min(1.2,homeIdle+dt);
+ orbit=delta(orbit+TAU/36*dt*ease(homeIdle/1.2))
+}
 function updateLook(dt){
+ if(state==='home')advanceHomeOrbit(dt);
+ else homeIdle=0;
  const race=state==='play';
  if(!race&&!isInspecting()&&state!=='photo')return;
  if(race&&(backLook||rearPhase>0))return;
@@ -59,7 +72,7 @@ function updateLook(dt){
  // Zero endpoint speed prevents a kick at the start or end of recentering.
  const k=1-t*t*(3-2*t);
  if(race){lookYaw=ret.yaw*k;lookLift=ret.lift*k}
- else{orbit=garageHome+ret.yaw*k;garageLift=ret.lift*k}
+ else{if(state!=='home')orbit=garageHome+ret.yaw*k;garageLift=ret.lift*k}
  if(t===1)ret.active=false
 }
 // Rotate the current chase boom. Pitch follows the slope of the track, even
