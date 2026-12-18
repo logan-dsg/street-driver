@@ -70,7 +70,8 @@ function streetHome(x){
  tile20(r-66,26,66,64,'',()=>open64('options'),false,'settings');
  text('STREET',x,145,27,white,'left',true);
  text('DRIVER',x+82,145,27,orange,'left',true);
- text('ДУШАНБЕ    /    5.0.1 PREVIEW',x,175,15,dim25);
+ text('ДУШАНБЕ    /    5.0.2 PREVIEW',x,175,15,dim25);
+ tile20(x,207,202,76,'Ввести код',openCheatDialog);
  badge25(x,484,car);
  text(car.drive+'     /     '+car.motor+'     /     '+Math.round(car.limit*3.6)+' КМ/Ч',x+128,503,18,white,'left',false,W*.46-128);
  text(car.name.toUpperCase(),x,554,53,white,'left',true,W*.51);
@@ -95,4 +96,40 @@ function streetHome(x){
  text('В ЗАЕЗД',r-hot+24,640,37,white,'left',true,hot-94);
  for(let j=0;j<2;j++)chevron(r-46+j*15,640,16,25,1,j?white:'#ffffff80',5);
  tap(r-hot,588,hot,104,()=>change('modes'));
+}
+
+function redeemDriverCode(value){
+ if(state!=='home'||trial)return 'Код доступен только в главном меню';
+ const code=value.trim().toLowerCase();
+ if(!code)return 'Введите код';
+ if(code!=='million')return 'Неизвестный код';
+ const before=cfg.cash;
+ if(!Number.isSafeInteger(before+1000000))return 'Достигнут лимит баланса';
+ cfg.cash=before+1000000;
+ if(save())return '';
+ cfg.cash=before;
+ return 'Не удалось сохранить баланс'
+}
+function openCheatDialog(){
+ const dialog=document.getElementById('driverCode');
+ if(dialog.open||state!=='home')return;
+ const form=dialog.querySelector('form'),field=form.elements.code;
+ const status=form.querySelector('output'),apply=form.querySelector('[type=submit]');
+ let credited=false;
+ clearInput();buttonDown={};
+ dialog.onkeydown=dialog.onkeyup=e=>e.stopPropagation();
+ form.querySelector('[type=button]').onclick=()=>dialog.close();
+ field.value='';field.hidden=false;apply.hidden=false;
+ status.textContent='';status.style.color='#ffb547';
+ field.oninput=()=>{status.textContent=''};
+ form.onsubmit=e=>{
+  e.preventDefault();
+  if(credited||!dialog.open)return;
+  const error=redeemDriverCode(field.value);
+  if(error){status.textContent=error;field.focus();field.select();return}
+  credited=true;field.value='';field.hidden=true;apply.hidden=true;
+  status.style.color='#43e6ad';status.textContent='+1 000 000 CR · Баланс обновлён';
+  form.querySelector('[type=button]').focus()
+ };
+ dialog.showModal();field.focus()
 }

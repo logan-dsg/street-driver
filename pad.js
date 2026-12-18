@@ -50,6 +50,7 @@ function moveFocus(dx,dy){
 function readPad(dt){
  webPad();
  let e=pad.edges,b=pad.buttons;pad.edges=0;
+ const modal=state==="home"&&document.getElementById?.("driverCode");if(modal?.open){if(e&2)modal.close();return}
  if(!pad.active||document.hidden)return;
  if(e&&skip66())return;if(e||pad.gas>0||pad.brake>0)initAudio();
  if(e&512){
