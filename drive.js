@@ -173,15 +173,16 @@ function drive(dt){
  traction*=clamp(1+driveLoad-.17*hydro-.066*wet*turning,.71,1.055);
  if(!p.boost)traction*=[.91,1,1.04][cfg.profile];
  let spinLoss=!cfg.tcs&&p.load>.9&&u<13?1-gripRoad*(c.drive==='AWD'?.94:.79):0;
+ const hybrid=c.revuelto&&!cfg.swap60;
  const classic=c.importedVaz&&!cfg.swap60;
  const gearScale=(1-.012*tuning[4])*[1,.91,1.09][cfg.ratio];
  const perGear=classic?c.finalDrive*gearScale/(TAU*.283):0;
- const force=classic?min(c.power*c.gears[max(1,p.gear)]/2.1*(p.gear===5?1.12:1),c.kw*1000*.81/((c.mass+150)*max(1,u))):c.power;
- let acc=(1-spinLoss)*p.load*(p.v<0?18:force*(1+.074*cfg.stage+.04*tuning[2]+.03*tuning[3]*ease(p.rpm/c.redline)+.02*tuning[7]+(build===3?.1:0))*(classic?1:1-.29*u/c.limit)*traction*(p.shift>0?.35:1));
+ const force=hybrid?min(c.power,c.kw*740/(c.mass*max(1,u))):classic?min(c.power*c.gears[max(1,p.gear)]/2.1*(p.gear===5?1.12:1),c.kw*1000*.81/((c.mass+150)*max(1,u))):c.power;
+ let acc=(1-spinLoss)*p.load*(p.v<0?18:force*(1+.074*cfg.stage+.04*tuning[2]+.03*tuning[3]*ease(p.rpm/c.redline)+.02*tuning[7]+(build===3?.1:0))*(classic||hybrid?1:1-.29*u/c.limit)*traction*(p.shift>0?.35:1));
  if(!p.brake)acc+=p.jet*(11.15+quick*2.8)*(1+.06*tuning[6])*traction*(1-.14*turning*wet-.09*sliding);
  if(acc>0)acc*=(1+(cfg.air60===1?.135*p.load*min(1,u/25):cfg.air60===2?.087:0))*(time<p.start60?1.22:1)*(1-(cfg.failure60?.24*(p.engine67||0):0));
  if(acc>0&&p.v>=0)acc*=1+(tune70.torque-1)*(1-ease(u/36));
- let drag=(build===2?.8:1)*(1-.018*tuning[8])*aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+(classic?.15+.00039*u*u*(1-.018*tuning[8]):.42+(.665-.008*tuning[8])*c.power*(u/c.limit)**2)+(1-p.load)*1.13+turning*u*.025+sliding*u*.14;
+ let drag=(build===2?.8:1)*(1-.018*tuning[8])*aero70*(.24+2.1*p.flap70)+abs(p.flat)*2.9+(hybrid?.15+.00027*u*u:classic?.15+.00039*u*u*(1-.018*tuning[8]):.42+(.665-.008*tuning[8])*c.power*(u/c.limit)**2)+(1-p.load)*1.13+turning*u*.025+sliding*u*.14;
  drag+=paving===2?1.41:.17*paving;drag*=1-.22*draft63(p,u,dt);drag+=p.hand69*(gas?5.2:8.6);
  if(stop)acc=p.v>0?-p.pedal*(1-.27*(p.pad62||0))*(11.25+cfg.pads*.72+.5625*tuning[1]+min(5,u*.086))*gripRoad*sqrt(c.grip)*(cfg.absOn?1:.86)*(1-.19*turning*turning)*clamp(1+(1620-c.mass)*.000069,.93,1.035):p.reverse>.46?-7*p.pedal:0;
  if(cfg.real62&&(p.off62||!cfg.energy62)&&(!stop||acc<0&&p.v<=0))acc=0;let v=p.v+(acc-9*slope(p.s)*cos(p.yaw))*dt;
@@ -193,7 +194,13 @@ function drive(dt){
  if(mode===4&&cfg.cap)p.v=min(p.v,cfg.cap/3.6);
  let speed=abs(p.v),gear=p.v<-.1?0:max(p.gear,1),ev=c.motor==='Электро';
  let ratio=(1-.012*tuning[4])*c.limit/82*[1,.91,1.09][cfg.ratio];
- if(classic&&gear){
+ if(hybrid&&gear){
+  const kph=speed*3.6*gearScale;
+  if(cfg.manual){gear=clamp(gear+manualShift,1,8);manualShift=0}
+  else if(gear<8&&kph>c.shiftKph[gear])gear++;
+  else if(gear>1&&kph<c.shiftKph[gear-1]*.78)gear--;
+  p.v=min(p.v,c.shiftKph[gear]/(3.6*gearScale));
+ }else if(classic&&gear){
   if(cfg.manual){gear=clamp(gear+manualShift,1,5);manualShift=0}
   else if(gear<5&&speed*perGear*c.gears[gear]*60> (gear===4?4800:5500))gear++;
   else if(gear>1&&speed*perGear*c.gears[gear-1]*60<3900)gear--;
@@ -203,9 +210,9 @@ function drive(dt){
  else if(cfg.manual&&gear){gear=clamp(gear+manualShift,1,6);manualShift=0;if(gear<6)p.v=min(p.v,transmission[gear]*ratio*1.06)}
  else if(gear&&gear<6&&speed>transmission[gear]*ratio)gear++;
  else if(gear>1&&speed<transmission[gear-1]*ratio*.84)gear--;
- if(gear!==p.gear){if(speed>7)rumble(12);p.shift=(gear>p.gear?.135:.09)/(response*(1+.08*tuning[4]));p.gear=gear}
- let rpm=speed/(gear?(ev?c.limit:transmission[gear]*ratio):12);
- p.rpm=damp(p.rpm,p.launch?4200:classic?clamp(speed*perGear*c.gears[gear]*60,880,c.redline):mix(ev?0:880,c.redline,clamp(rpm+(ev?0:p.load*.066+sliding*.22),0,1)),p.shift>0?24:14,dt);
+ if(gear!==p.gear){if(speed>7)rumble(12);p.shift=hybrid?.065:(gear>p.gear?.135:.09)/(response*(1+.08*tuning[4]));p.gear=gear}
+ let rpm=speed/(gear?(hybrid?c.shiftKph[gear]/(3.6*gearScale):ev?c.limit:transmission[gear]*ratio):12);
+ p.rpm=damp(p.rpm,p.launch?4200:hybrid?clamp(max(rpm*c.redline,3600*p.load),900,c.redline):classic?clamp(speed*perGear*c.gears[gear]*60,880,c.redline):mix(ev?0:880,c.redline,clamp(rpm+(ev?0:p.load*.066+sliding*.22),0,1)),p.shift>0?24:14,dt);
  if(p.off62)p.rpm=0;
  let power90=cfg.speed63?ease((speed-9)/39)*p.load*(cfg.speed63===2?1.2:1):0;
  p.flow90=damp(p.flow90||0,power90,power90>(p.flow90||0)?4.2:4.8,dt);

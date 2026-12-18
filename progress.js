@@ -9,10 +9,10 @@ const factoryPaint={...snapshotPaint(),stage:0,tyres:0,pads:0,n2:0,swap60:0,air6
 
 const economy={upgradeSteps:[2,3,5,7,10],bands:[[0,0],[20000,50000],[60000,120000],[150000,300000],[350000,750000],[800000,2000000]],base:[500,600,750,850,650,550,800,650,900]};
 const stock20=fleet.map(c=>{
- const grade=onSale(c.id)?0:c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
+ const grade=c.revuelto?5:c.id===grantaId?0:c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
  const [low,high]=economy.bands[grade];
  const ratio=Math.min(1,Math.max(0,(c.limit-[0,60,71,80,85,98][grade])/[1,11,9,5,13,12][grade]*.7+(c.power-9)*.04));
- const cost=onSale(c.id)?0:Math.round((low+(high-low)*ratio)/500)*500;
+ const cost=c.revuelto?1800000:c.id===grantaId?0:Math.round((low+(high-low)*ratio)/500)*500;
  return {...c,grade,cost,make:/^(Mercedes|AMG |G63 )/.test(c.name)?'Mercedes-Benz':c.name.startsWith('Li Auto')?'Li Auto':c.name.split(' ')[0]};
 }).sort((a,b)=>a.cost-b.cost);
 const price20=id=>stock20.find(c=>c.id===id);
@@ -34,22 +34,24 @@ cfg.fade20??=0;
 migrate20();
 let progress=cfg.progress20;
 progress.looks[grantaId]??={...factoryPaint,paint:7,wing:0,lower:0,camber:0,track68:0};
+progress.looks[revId]??={...factoryPaint,custom:true,rgb:[255,99,8],lower:0,track68:0,camber:0,wing:0};
 let garage=cfg.career94;
 // Keep purchase receipts and per-car data outside the active roster.
 function activateGranta(){
- const old=garage.owned.filter(id=>id!==grantaId);
+ const old=garage.owned.filter(id=>!onSale(id));
  if(old.length)garage.retired=[...new Set([...(garage.retired||[]),...old])];
- if(garage.car!==grantaId||cfg.model!==grantaId){
+ const active=onSale(garage.car)&&garage.owned.includes(garage.car)?garage.car:grantaId;
+ if(garage.car!==active||cfg.model!==active){
   progress.looks[garage.car]=snapshotPaint();
-  Object.assign(cfg,progress.looks[grantaId]);
+  Object.assign(cfg,progress.looks[active]);
   cfg.rgb=[...cfg.rgb];
  }
- garage.owned=[grantaId];
- garage.car=cfg.model=cfg.careerCar60=cfg.careerPick60=grantaId;
- cfg.owned60=[grantaId];
+ garage.owned=[...new Set([grantaId,...garage.owned.filter(onSale)])];
+ garage.car=cfg.model=cfg.careerCar60=cfg.careerPick60=active;
+ cfg.owned60=garage.owned.slice();
  cfg.collection80=(cfg.collection80||[]).filter(onSale);
  delete cfg.preCar60;
- delete garage.target;
+ if(!onSale(garage.target))delete garage.target;
 }
 activateGranta();
 Object.defineProperty(garage,'credits',{get:()=>cfg.cash,set:v=>{cfg.cash=max(0,v)},configurable:true});

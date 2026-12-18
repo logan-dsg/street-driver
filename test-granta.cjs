@@ -14,7 +14,7 @@ assert.equal(garage.retired.includes(15),true);assert.equal(garage.parts[0][0],3
 assert.equal(garage.owned.join(), '42');assert.equal(cfg.collection80.length,0);
 for(let page of [1,3]){
  openPage20(page);rendering(.03);
- assert.equal(filtered20().map(c=>c.name).join(), 'ВАЗ‑2107');
+ assert.equal(filtered20().map(c=>c.name).join(), page===1?'ВАЗ‑2107':'ВАЗ‑2107,Lamborghini Revuelto');
  assert.equal(browser20.id,42)
 }
 for(let i=0;i<42;i++){select20(i);assert(!buy20(i));startTrial(i);assert(!trial)}

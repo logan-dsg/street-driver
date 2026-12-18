@@ -98,8 +98,8 @@ function showroom20(x){
  const rows=store?[
  ['Скорость',Math.round(car.limit*3.6)+' км/ч',car.limit/110],
  ['0–100 • сток',factoryRuns[car.id][0]+' с',2/factoryRuns[car.id][0]],
- car.importedVaz?['Коробка','5-МКПП',5/6]:['100–0 • сток',factoryRuns[car.id][1]+' м',22/factoryRuns[car.id][1]],
- car.importedVaz?['Мощность','71,4 л.с.',car.hp/150]:['Сцепление',Math.round(car.grip*100),car.grip/1.4],
+ car.revuelto?['Коробка','8-DCT',1]:car.importedVaz?['Коробка','5-МКПП',5/6]:['100–0 • сток',factoryRuns[car.id][1]+' м',22/factoryRuns[car.id][1]],
+ car.revuelto?['Мощность','1 015 л.с.',1]:car.importedVaz?['Мощность','71,4 л.с.',car.hp/150]:['Сцепление',Math.round(car.grip*100),car.grip/1.4],
  ['Масса',car.mass+' кг',car.mass/3000]]:
  [['Пробег',(stats.m/1000).toFixed(1)+' км'],['Заезды',stats.runs],['Рекорд',Math.round(stats.top)+' км/ч'],['Доход',money25(stats.cr)],['Детали',levels20(car.id).reduce((v,n)=>v+n,0)+' / 45']];
  rows.forEach(([label,v,t],i)=>{
@@ -140,7 +140,7 @@ function showroom20(x){
   if(progress.favs.includes(c.id))text('★',l+b-12,593,13,gold20,'center');
   text(garage.owned.includes(c.id)?'В гараже':money25(c.cost),l+b/2,678,13,dim25,'center',false,b-10);
   const tw=min(105,b-10);
-  if(c.id===grantaId)grantaCard(l+b/2,627,tw);else if(atlas65.naturalWidth)ui.drawImage(atlas65,c.id%6*432,floor(c.id/6)*216,432,216,l+(b-tw)/2,627-tw/4,tw,tw/2);
+  if(c.revuelto)revCard(l+b/2,627,tw);else if(c.id===grantaId)grantaCard(l+b/2,627,tw);else if(atlas65.naturalWidth)ui.drawImage(atlas65,c.id%6*432,floor(c.id/6)*216,432,216,l+(b-tw)/2,627-tw/4,tw,tw/2);
   if(garage.owned.includes(c.id))circ(l+12,592,4,ice25);
   text(c.name,l+b/2,659,15,white,'center',false,b-12);
   if(l>=x+61&&l+b<=end-58)tap(l,579,b,111,()=>choose(c.id));

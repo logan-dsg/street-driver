@@ -70,4 +70,16 @@ const factoryRuns=[[2.67,25.7],[2.78,28.2],[2.69,28],[3.29,29.6],[2.63,25.5],[2.
 const grantaId=42;
 fleet.push({id:grantaId,name:'ВАЗ‑2107',motor:'I4',litres:1.5,kw:52.5,hp:71.4,gears:[3.53,3.67,2.10,1.36,1,.82],finalDrive:3.9,power:1.9705,limit:150/3.6,grip:.91,drift:.85,redline:6100,size:4.088/4.68,mass:1060,drive:'RWD',track:[1.32,1.32],importedVaz:true});
 factoryRuns.push([17,28.9]);
-const onSale=id=>id===grantaId;
+const onSale=id=>id===grantaId||id===revId;
+
+// 351 km/h is a simulation target for the manufacturer's >350 figure.
+// Shift speeds and running mass are estimates.
+const revueltoProfile=Object.freeze({
+ name:'Lamborghini Revuelto',motor:'V12',litres:6.4985,hp:1015,kw:747,
+ drive:'AWD',mass:1870,dryMass:1772,redline:9500,limit:351/3.6,
+ power:11.8,grip:1.23,drift:.94,revuelto:true,
+ shiftKph:Object.freeze([0,80,120,162,205,248,292,328,365])
+});
+const revId=43;
+fleet.push({...revueltoProfile,id:revId,base:0,donor:0,size:1.065,track:[1.612,1.652],tips:[[-.17,.76],[.17,.76]]});
+factoryRuns.push([2.51,26.3]);

@@ -221,7 +221,7 @@ function catalog64(x){
  box(l,y+115,w,52,gradient(l,y+115,l,y+167,'#06102100','#07101c99'));
  ui.beginPath();ui.ellipse(mid,y+134,w*.35,12,0,0,TAU);ui.fillStyle='#07101cac';ui.fill();
  let tw=min(383,w*.96);
- if(i===grantaId)grantaCard(mid,y+88,tw);else if(atlas65.naturalWidth)ui.drawImage(atlas65,i%6*432,floor(i/6)*216,432,216,mid-tw/2,y+88-tw/4,tw,tw/2);
+ if(i===revId)revCard(mid,y+88,tw);else if(i===grantaId)grantaCard(mid,y+88,tw);else if(atlas65.naturalWidth)ui.drawImage(atlas65,i%6*432,floor(i/6)*216,432,216,mid-tw/2,y+88-tw/4,tw,tw/2);
  box(l,y+163,w,68,'#111d2ff5');
  text(c.name,l+17,y+185,25,white,'left',true,w-135);
  text(c.motor+'    /    '+c.drive,l+18,y+213,16,'#b6cae0');

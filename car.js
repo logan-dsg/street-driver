@@ -77,6 +77,7 @@ const blueprints=[
 [1.443,.976,.927,.707,-2.014,-.898,.173,1.197,.69,1.468,-1.345,1.012,.369,.073,'diamond','halo','fin','none',3,4]
 ];
 for(let [i,c] of fleet.entries()){
+ if(c.revuelto){Object.assign(c,{height:1.182,belt:.76,back:.91,nose:.67,roof:-.68,screen:1.1,width:1.016,axles:[-1.392*1.081/c.size,1.178*1.081/c.size],radius:.37,tail:.81,head:.58,doors:2,suv:false});continue}
  if(i===grantaId){
   Object.assign(c,{height:1.421,belt:.92,back:.896,nose:.918,rear:-1.324,roof:-1.344/c.size,end:.61,screen:1.067/c.size,cw:.66,axles:[-.9765/c.size,1.4127/c.size],width:.765,radius:.296,crown:.031,face:'granta',lights:'granta',vent:'plain',pipe:'single',cluster:0,doors:4,suv:false,tail:.642,head:.687});
   continue
@@ -464,6 +465,7 @@ function fascia(m,spoiler,c,lod){
  }
 }
 for(let c of fleet){
+ if(c.revuelto)continue
  let h=c.suv?.349:.269;
  c.tips=({none:[],side:[],single:[[-.66,h,.104,.097]],central:[[0,.589,.143,.083]],triple:[-.146,0,.146].map(x=>[x,h,.064,.066]),mid:[-.097,.097].map(x=>[x,h,.09,.064]),high:[-.527,.527].map(x=>[x,.514,.101,.101]),quad:[-.749,-.576,.576,.749].map(x=>[x,h,.076,.076]),rect:[-.67,.67].map(x=>[x,h,.143,.058]),oval:[-.67,.67].map(x=>[x,h,.146,.081])})[c.pipe]||[-.673,.673].map(x=>[x,h,.092,.088])
 }
@@ -600,6 +602,7 @@ function grantaTrim(m,wing,lod,layer,tube){
 fleet[grantaId].tips=[[-.435,.24,.032,.032]];
 const models=new Map();
 function meshFor(id,lod){
+ if(id===revId)return [revBody,null];
  if(id===grantaId)return vazModel();
  let key=id*3+lod;
  let model=models.get(key);
@@ -654,8 +657,8 @@ function drawCar(p,isPlayer,flip=false){
  gl.uniform1f(u.rotorHeat,p.heat);
  gl.uniform4f(u.broken60,p.bumper60||0,p.mirror60||0,p.snow60||0,lamp60(p,1)?1:lamp60(p,-1)?-1:0);
  let inspect=isPlayer&&state==='garage';
- if(inspect&&!c.importedVaz&&hinges68.some(Boolean))inset68(c,pos,r);
- if(inspect&&!c.importedVaz&&hinges68[2])bay68(c,pos,r);
+ if(inspect&&!c.revuelto&&!c.importedVaz&&hinges68.some(Boolean))inset68(c,pos,r);
+ if(inspect&&!c.revuelto&&!c.importedVaz&&hinges68[2])bay68(c,pos,r);
  gl.uniform4fv(u.gate68,inspect?hinges68.map(ease):[0,0,0,0]);
  gl.uniform4f(u.dim68,c.width,c.screen*c.size,min(-.78,c.roof)*c.size,c.height);
  gl.uniform4f(u.style68,isPlayer?cfg.roof68:0,isPlayer?cfg.side68:0,isPlayer?cfg.accent68:0,isPlayer?cfg.mirror68:0);
@@ -664,13 +667,13 @@ function drawCar(p,isPlayer,flip=false){
    if(!taxiSign90){let m=new Mesh();m.box(0,0,0,.58,.17,.24,0xffae16,6);for(let i=-2;i<3;i++)m.box(i*.098,0,0,.051,.084,.26,0x121621);taxiSign90=m.bake()}
    taxiSign90(add(pos,trans(r,[0,c.height+.077,0])),r)
  }
- body(pos,r);
+ if(c.revuelto)revBody(pos,r,inspect,lod);else body(pos,r);
  if(inspect&&c.importedVaz&&hinges68.some(Boolean))vazInterior()(pos,r);
  gl.uniform4f(u.gate68,0,0,0,0);gl.uniform4f(u.style68,0,0,0,0);gl.uniform1f(u.flash68,0);
- if(isPlayer&&(cfg.kit60||cfg.body80))kit60(c,pos,r);
+ if(!c.revuelto&&isPlayer&&(cfg.kit60||cfg.body80))kit60(c,pos,r);
  gl.uniform4f(u.broken60,0,0,0,0);
  gl.uniform4f(u.dents,0,0,0,0);
- if(!lod){
+ if(!lod&&!c.revuelto){
   let lift=p.wing70||0,flap=p.flap70||0;
   if(chassis70(c).aero&&(isPlayer||cfg.wing||c.id===37)){
    if(!struts70){
@@ -687,18 +690,18 @@ function drawCar(p,isPlayer,flip=false){
  }
  gl.uniform1f(u.vinyl,0);gl.uniform1f(u.damage,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
  gl.uniform1f(u.rim68,isPlayer?cfg.rim68:0);
- if(!c.importedVaz&&(typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
+ if(!c.revuelto&&!c.importedVaz&&(typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
  const wheel=c.importedVaz&&(!isPlayer||!cfg.rims)?vazMesh(1):wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=bodyOrigin(p);
  let firstCenter,firstBasis,n=0;
  for(let side of [-1,1])for(let z of c.axles){
- let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),c.radius+(isPlayer&&p.springs?.length?clamp(-p.springs[(z>0?2:0)+(side>0?1:0)]*.46,-.019,.033):0),z*c.size]));
+ let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),(c.revuelto?(z>0?.333:.358)*1.067:c.radius)+(isPlayer&&p.springs?.length?clamp(-p.springs[(z>0?2:0)+(side>0?1:0)]*.46,-.019,.033):0),z*c.size]));
  let yaw=(side<0?PI:0)+(z>0?clamp(p.steer*(.34+.21*ease((29-abs(p.v))/23))-p.slip*.73,-.56,.56):0);
  if(isPlayer&&c.importedVaz&&z>0&&!reflectPass&&cfg.quality>=2&&perfManager.level<3&&dist<11){
   brakeHardware()(center,compose(rr,rot(yaw,0,cfg.camber*.035)))
  }
- let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*(p.spin*.357/c.radius+(isPlayer&&(c.drive==="AWD"||(c.drive==="FWD")===(z>0))?p.driveSpin||0:0)))));
- if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
- if(c.track)for(let j=0;j<3;j++)tr[j]*=.61;
+ let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*(p.spin*.357/(c.revuelto?(z>0?.355:.382):c.radius)+(isPlayer&&(c.drive==="AWD"||(c.drive==="FWD")===(z>0))?p.driveSpin||0:0)))));
+ if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}if(c.revuelto&&(!isPlayer||!cfg.rims)){revMesh(z>0?6:5)(center,tr);continue}for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
+ if(c.track&&!c.revuelto)for(let j=0;j<3;j++)tr[j]*=.61;
  if(!n){firstCenter=center;firstBasis=tr}
  else{
   const a=(n-1)*16;
@@ -710,7 +713,7 @@ function drawCar(p,isPlayer,flip=false){
  }
  n++
  }
- wheel.instances35(firstCenter,firstBasis,extraWheels35,n);
+ if(n)wheel.instances35(firstCenter,firstBasis,extraWheels35,n);
  }gl.uniform1f(u.rim68,0);gl.uniform1f(u.rotorHeat,0);
 }
 

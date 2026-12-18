@@ -7,7 +7,7 @@ env.assert=require('assert/strict');env.data=data;env.window=env;env.Path2D=requ
 for(let [,f] of fs.readFileSync('index.html','utf8').matchAll(/src="([\w]+\.js)/g))vm.runInContext(fs.readFileSync(f,'utf8'),env,{filename:f});
 vm.runInContext(`
 W=1280;H=720;home();skip66();let oldWeather=cfg.highWeather;
-for(const page of [1,3]){openPage20(page);assert.deepEqual(filtered20().map(car=>car.id),[grantaId]);rendering(1/60)}home();
+for(const page of [1,3]){openPage20(page);assert.deepEqual(filtered20().map(car=>car.id),page===1?[grantaId]:[grantaId,revId]);rendering(1/60)}home();
 for(let m of ['home','modes','opacity','options','career']){
  state=m;careerPage=4;rendering(1/60)
 }

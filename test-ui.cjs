@@ -8,15 +8,15 @@ const env={Path2D:require("@napi-rs/canvas").Path2D,TAU:Math.PI*2,assert,ui,Imag
 vm.runInNewContext(`
 const {min,max,abs,floor,sqrt}=Math,H=720,wrap=(x,n)=>(x+n)%n,clamp=(x,a,b)=>min(b,max(a,x)),cfg={model:7,rgb:[0,0,0]},noop=()=>{},save=()=>true,home=noop,open64=noop,change=noop,garagePreset=noop,section66=noop,tone=noop,press66=()=>ui.save(),height22=()=>360;
 let W=1200,state='career',zoomLevel=1;
-`+u.slice(0,u.indexOf('const keyMap'))+u.slice(u.indexOf('const fmt='),u.indexOf('function icon('))+u.slice(u.indexOf('function tap('),u.indexOf('function btn('))+get('fleet').replace('const onSale=id=>id===grantaId','const onSale=id=>true')+get('career')+get('progress')+get('home2')+get('lounge')+`
+`+u.slice(0,u.indexOf('const keyMap'))+u.slice(u.indexOf('const fmt='),u.indexOf('function icon('))+u.slice(u.indexOf('function tap('),u.indexOf('function btn('))+get('fleet')+get('revuelto')+get('career')+get('progress')+get('home2')+get('lounge')+`
 const draw=(fn,n)=>{buttons=[];box(0,0,W,H,'#364359');fn(62);if(n)snap(n);for(const b of buttons)assert(b.x>=0&&b.y>=0&&b.x+b.w<=W+1&&b.y+b.h<=H+1)};
 draw(streetHome,'home25');openPage20(1);draw(showroom20,'owned25');assert.equal(buttons.filter(b=>b.y===579&&b.h===111&&b.w!==251).length,1);
-openPage20(3);cfg.cash=500000;const car=stock20[2];browser20.id=car.id;
+openPage20(3);cfg.cash=2000000;const car=price20(revId);browser20.id=car.id;
 draw(showroom20,'dealer25');
 const at=(x,y)=>buttons.find(b=>b.x<=x&&b.x+b.w>x&&b.y<=y&&b.y+b.h>y).fn;
 at(990,372)();draw(showroom20,'compare25');at(970,140)();
-draw(showroom20);at(1020,620)();draw(showroom20,'buy25');at(360,550)();assert.equal(cfg.cash,500000);
-draw(showroom20);at(1020,620)();draw(showroom20);const buy=at(750,550);buy();buy();assert.equal(cfg.cash,500000-car.cost);assert.equal(garage.car,car.id);
+draw(showroom20);at(1020,620)();draw(showroom20,'buy25');at(360,550)();assert.equal(cfg.cash,2000000);
+draw(showroom20);at(1020,620)();draw(showroom20);const buy=at(750,550);buy();buy();assert.equal(cfg.cash,2000000-car.cost);assert.equal(garage.car,car.id);
 openPage20(3);draw(showroom20);browser20.sheet={key:'make',values:makes20,page:0};draw(showroom20,'filter25');at(540,225)();assert(filtered20().every(c=>c.make===makes20[1]));
 reset25();for(const v of fleet){browser20.id=v.id;draw(showroom20)}
 let winner=true,newBest=false,passes=0,time=30.7;

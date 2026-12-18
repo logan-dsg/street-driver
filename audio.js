@@ -90,8 +90,8 @@ function sound(){
  if(lastMotor!==c.name||lastSwap60!==c.motor)timbre(c);
  let load=count>0?Number(!!input.gas):p.load,u=abs(p.v),r=p.rpm/c.redline;
  let hz=ev?21+p.rpm/73:p.rpm/120*(1+.008*sin(t*35)+.004*sin(t*61));
- if(!ev)hz*=({V8:.94,V10:1.075,V12:1.13,V6:1.025,B6:.96}[c.motor]||1);
- const voice=ev?.44:c.motor==='V10'?1.19:c.motor==='V8'?.78:c.motor==='V6'?1.04:1;
+ if(c.revuelto&&!cfg.swap60)hz=p.rpm/120;else if(!ev)hz*=({V8:.94,V10:1.075,V12:1.13,V6:1.025,B6:.96}[c.motor]||1);
+ const voice=c.revuelto&&!cfg.swap60?1.32:ev?.44:c.motor==='V10'?1.19:c.motor==='V8'?.78:c.motor==='V6'?1.04:1;
  let cut=p.shift>.063?.39:1;
  for(let i=0;i<2;i++)bank[i].frequency.setTargetAtTime(hz*(1+i*.004),t,.018);
  filter.frequency.setTargetAtTime(voice*(410+r*1050+load*1920+p.jet*1040)*(cfg.cam===3?.59:1),t,.043);
@@ -130,7 +130,7 @@ function sound(){
  burst(492,.58,.22,130);tone(161,.136,.31,'triangle',49)
  }
  volume(turbo,p.jet*.57+(cfg.air60===1?.19*r*load:0),.024);turbo.filter.frequency.setTargetAtTime(1430+2040*p.jet+710*r,t,.06);
- bank[2].frequency.setTargetAtTime(335+910*r+530*p.jet,t,.075);volume(whine,(cfg.air60===2?.051*load:0)+p.jet*.057+r*load*(ev?.051:.018));
+ bank[2].frequency.setTargetAtTime(335+910*r+530*p.jet,t,.075);volume(whine,(cfg.air60===2?.051*load:0)+p.jet*.057+r*load*(ev?.051:c.revuelto?.037:.018));
  wasLoad=load>=.45;wasBoost=p.boost;wasShift=p.shift>.067
 }
 
