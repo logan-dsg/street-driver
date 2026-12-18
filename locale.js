@@ -241,3 +241,23 @@ for(let row of `Гараж и тюнинг|Garage & tuning|Гараж ва та�
 Без трафика|No traffic|Бе нақлиёт`.split('\n')){
  let [ru,en,tj]=row.split('|');words[ru]=[ru,en,tj]
 }
+for(const label of `Настроить заезд|Set up drive|Танзими сафар
+Свободный город|City drive|Сайри шаҳр
+Душанбе · Свободная езда|Dushanbe · Free roam|Душанбе · Сайри озод
+Душанбе → Худжанд · 12 км|Dushanbe → Khujand · 12 km|Душанбе → Хуҷанд · 12 км
+Карьера|Career|Карйера
+Онлайн · вдвоём|Online · 2 players|Онлайн · 2 бозигар
+Драг · 402 м|Drag · 402 m|Драг · 402 м
+Драг · 804 м|Drag · 804 m|Драг · 804 м
+Радар|Speed trap|Радар
+Погоня|Chase|Таъқиб
+Без лимита|Unlimited|Бе маҳдудият
+Один круг|One lap|Як давр
+Три соперника|Three rivals|Се рақиб
+Очки за занос|Drift points|Холҳои дрифт
+Короткий спринт|Short sprint|Спринти кӯтоҳ
+Длинный спринт|Long sprint|Спринти дароз
+Скорость на 1 км|Speed at 1 km|Суръат дар 1 км
+Продержись 60 с|Survive 60 s|60 сония тоб овар`.split('\n')){
+ const row=label.split('|');words[row[0]]=row
+}

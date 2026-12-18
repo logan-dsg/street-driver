@@ -19,19 +19,6 @@ function action64(x,y,w,h,label,fn,hot=false,id=''){
  ui.restore(); tap(x,y,w,h,fn)
 }
 function home64(x){streetHome(x)}
-function modes64(x){
- box(0,0,W,H,'#060d1d94');backTitle('Выбор режима',x);
- const cols=(W-2*x-32)/3;
- let sets=[
- ['Кольцо',...modes.slice(0,4).map((s,i)=>[s,()=>start(i)])],
- ['Открытая дорога',['Бесконечное шоссе',()=>open64('route')],['Свободный город',()=>start(9)],['Онлайн · вдвоём',()=>lobby61()],['Карьера · контракты',()=>openPage20(0)],[checkpoint()?'Journey · с '+(checkpoint()*2.4).toFixed(1)+' км':'Journey · Душанбе → Худжанд',()=>start(4,null,true)]],
- ['Испытания',['Драг · 402 м',()=>start(5)],['Драг · 804 м',()=>start(6)],['Радар · 1 км',()=>start(7)],['Погоня · 60 с',()=>start(8)]]];
- sets.forEach(([name,...list],i)=>{
- let l=x+i*(cols+16);
- text(name,l+4,183,28);line(l,216,l+cols,216,border64);line(l,216,l+65,216,orange,4);
- list.forEach(([s,fn],j)=>btn(l,230+90*j,cols,78,s,fn,i===1&&!j))
- })
-}
 function rows64(){
  const c=(s,k,a,after)=>({s,a,v:+(cfg[k]??1),set:v=>{cfg[k]=typeof cfg[k]==='boolean'?!!v:v;if(after)after();if(k.startsWith("touch")||k==="buttonSize")save()}}),
  t=(s,k)=>({s,on:!!cfg[k],fn:()=>cfg[k]=!cfg[k]}),

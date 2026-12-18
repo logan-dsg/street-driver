@@ -36,10 +36,15 @@ function press(key){
 window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
  if(state==='profile62'&&e.key!=='Escape'){e.preventDefault();key62(e.key==='Enter'?'ok':e.key==='Backspace'?'←':e.key);return}
  if(e.repeat)return;
+ if(state==='modes'&&e.code.startsWith('Arrow')){
+  e.preventDefault();pad.active=true;
+  moveFocus(Number(e.code==='ArrowRight')-Number(e.code==='ArrowLeft'),Number(e.code==='ArrowDown')-Number(e.code==='ArrowUp'));
+  return
+ }
  if(state==='lan'&&duo){if(e.key==='Enter'||e.key==='Backspace'||/^\d$/.test(e.key)){digit61(e.key==='Enter'?'Войти':e.key==='Backspace'?'←':e.key);return}}
  initAudio();keyState[e.code]=true;
  if(e.code==='Escape'||e.code==='KeyP')backGame();
- if(e.code==='Enter'){if(state==='home')change('modes');else if(state==='modes')start(0);else if(state==='pause')resume();else if(state==='finish')restartCareerRace()}
+ if(e.code==='Enter'){if(state==='home')change('modes');else if(state==='modes'){const item=padFocus();if(item?.state==='modes')item.fn();else open64('route')}else if(state==='pause')resume();else if(state==='finish')restartCareerRace()}
  if(state==='play'){if(e.code==='KeyZ')switch34(player,-1);if(e.code==='KeyX')switch34(player,2);if(e.code==='KeyB')switch34(player,1);if(e.code==='KeyH')horn34();if(e.code==='KeyF')signal60();if(e.code==='KeyE')manualShift=1;if(e.code==='KeyQ')manualShift=-1;if(e.code==='KeyC')press('cam');if(e.code==='KeyR')press('reset')}
 };
 window.onkeyup=e=>{delete keyState[e.code];if(e.code==='KeyH')releaseSignal()};
