@@ -77,7 +77,7 @@ const blueprints=[
 [1.443,.976,.927,.707,-2.014,-.898,.173,1.197,.69,1.468,-1.345,1.012,.369,.073,'diamond','halo','fin','none',3,4]
 ];
 for(let [i,c] of fleet.entries()){
- if(c.revuelto){Object.assign(c,{height:1.182,belt:.76,back:.91,nose:.67,roof:-.68,screen:1.1,width:1.016,axles:[-1.392*1.081/c.size,1.178*1.081/c.size],radius:.37,tail:.81,head:.58,doors:2,suv:false});continue}
+ if(c.revuelto){Object.assign(c,{height:1.182,cluster:1,belt:.76,back:.91,nose:.67,roof:-.68,screen:1.1,width:1.016,axles:[-1.392*1.081/c.size,1.178*1.081/c.size],radius:.37,tail:.81,head:.58,doors:2,suv:false});continue}
  if(i===grantaId){
   Object.assign(c,{height:1.421,belt:.92,back:.896,nose:.918,rear:-1.324,roof:-1.344/c.size,end:.61,screen:1.067/c.size,cw:.66,axles:[-.9765/c.size,1.4127/c.size],width:.765,radius:.296,crown:.031,face:'granta',lights:'granta',vent:'plain',pipe:'single',cluster:0,doors:4,suv:false,tail:.642,head:.687});
   continue

@@ -114,7 +114,7 @@ let interiorCache=null,mirrorW=0,mirrorH=0,lastDisplay='';
 const trimColors=[0xff6238,0xffba27,0x5caeff,0x36e6cd];
 function makeInterior(c){
  let sleeve=new Mesh(),m=new Mesh(),wheel=new Mesh(),blade=new Mesh(),rain=new Mesh(),sport=c.cluster===1,ev=c.cluster===3,suv=c.suv;
- let leather=0x2c303a,coal=0x14171e,edge=0x494d59,metal=0x77808e,shade=0x090b0f,accent=trimColors[c.cluster];
+ let leather=0x2c303a,coal=0x14171e,edge=0x494d59,metal=0x77808e,shade=0x090b0f,accent=(trimColors[c.cluster]??trimColors[0]);
  let left=-.49,right=.49+c.width*.79,top=suv?.342:sport?.233:.279;
  const box=(...a)=>m.box(...a),rod=(a,b,w,h,color,k=0)=>beam(m,a,b,w,h,color,k);
  function face(x,y,z,w,h,mat,uv,slant=0){
@@ -287,7 +287,7 @@ function refreshDials(p,c){
  let key=[c.id,speed,gear,Math.round(rpm*100),p.boost,p.brake,p.skid,Math.round(p.nos*100),floor(time*8),cfg.profile].join('/');
  if(lastDisplay===key)return;
  lastDisplay=key;
- const g=panelCanvas.getContext('2d'),accent='#'+trimColors[c.cluster].toString(16).padStart(6,'0');
+ const g=panelCanvas.getContext('2d'),accent='#'+(trimColors[c.cluster]??trimColors[0]).toString(16).padStart(6,'0');
  function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
  function label(s,x,y,size,color='#f5fbff',maxWidth=620){
  g.font='bold '+size+'px Inter, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=color;g.fillText(s,x,y,maxWidth)
@@ -369,8 +369,9 @@ function wheelAngle(p){return -clamp(p.steer,-1,1)*1.69}
 function driverInterior(dusk){
  let p=player,c=spec(),s=cockpitShader,u=s.u;
  if(interiorCache?.id!==c.id||interiorCache?.mirror!==cfg.rearMirror){
+ const nextInterior=makeInterior(c);
  if(interiorCache){for(let key of ['sleeve','body','wheel','blade','rain'])interiorCache[key].dispose()}
- interiorCache=makeInterior(c)
+ interiorCache=nextInterior
  }
  refreshDials(p,c);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.p);
