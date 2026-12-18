@@ -43,7 +43,7 @@ function rows64(){
  ['Улучшения',f('Детали','В мастерскую',()=>openPage20(2)),
  ...(progress.ice?[f('Ледник','Нанести',()=>{cfg.custom=true;cfg.rgb=[98,222,255];cfg.coat=4;save()})]:[]),
  ...(progress.gold?[f('Золотые диски','Поставить',()=>{cfg.rims=4;cfg.rim68=2;save()})]:[])],
- ['Осмотр',...['Левая дверь','Правая дверь','Капот','Багажник'].map((s,i)=>({s,on:open68[i],fn:()=>{open68[i]=!open68[i];if(open68[i])garagePreset([1.23,-1.23,2.45,.58][i]-.84)}})),f('Все панели','Закрыть',()=>open68.fill(false))],
+ ['Осмотр',...['Левая дверь','Правая дверь','Капот','Багажник'].map((s,i)=>({s,on:open68[i],fn:()=>{open68[i]=!open68[i];if(open68[i])focusPanel([1.23,-1.23,2.45,.58][i]-.84)}})),f('Все панели','Закрыть',()=>open68.fill(false))],
  ['Детали',c('Крыша','roof68',['Кузов','Чёрная','Акцент']),c('Полосы сбоку','side68',['Нет','Одна','Двойные']),c('Акцент','accent68',['Графит','Белый','Красный','Голубой']),t('Цвет зеркал','mirror68'),c('Цвет дисков','rim68',['Заводской','Чёрный','Золото','Серебро','Красный']),c('Колея','track68',['Штатная','+ 44 мм','+ 88 мм','+ 132 мм'])]
  ];
  return [
@@ -142,7 +142,7 @@ function dashboard64(x){
  text(spec().name,start+17,585,27,white,'left',true,available*.55);
  text(spec().drive+'   /   '+Math.round(spec().limit*3.6)+' км/ч',r-16,585,18,ice64,'right',false,available*.39);
  let z=(available-12)/4;
- ['Спереди','Сбоку','Сзади',zoomLevel===1?'×1.0':zoomLevel===.82?'×1.2':'×1.5'].forEach((v,i)=>action64(start+6+i*z,611,z-5,67,v,()=>{if(i===3)zoomLevel=zoomLevel===1?.82:zoomLevel===.82?.68:1;else garagePreset([PI,PI/2,0][i]-.84)}))
+ ['Спереди','Сбоку','Сзади',zoomLevel===1?'×1.0':zoomLevel===.82?'×1.2':'×1.5'].forEach((v,i)=>action64(start+6+i*z,611,z-5,67,v,()=>{if(i===3)zoomLevel=zoomLevel===1?.82:zoomLevel===.82?.68:1;else focusPanel([PI,PI/2,0][i]-.84)}))
  }else{
  let side=clamp(w*.321,306,480),l=r-side,ww=w-side-21;
  rows.forEach((o,i)=>{rowEnter66(i);row64(o,x,219+i*(rows.length>7?59:rows.length>6?67:79),ww,rows.length>7?54:rows.length>6?60:71);ui.restore()});

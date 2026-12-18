@@ -17,7 +17,26 @@ function resetDriveLook(){
  lookYaw=lookLift=0;backLook=false;roadReturn.active=false;
  if(state==='play')drag=null
 }
+let inspectionMove=null;
+function focusPanel(yaw){
+ const arc=delta(yaw-orbit);
+ const duration=.46+.53*abs(arc)/PI;
+ // Retain angular velocity on a second tap, braking before reversing.
+ const velocity=inspectionMove?.velocity||0;
+ inspectionMove={start:orbit,arc,lift:garageLift,elapsed:0,duration,velocity,tangent:clamp(velocity*duration,-3,3)};
+ garageHome=yaw;studioReturn.active=false
+}
+function advanceInspection(dt){
+ const move=inspectionMove;
+ if(!move)return;
+ const t=min(1,(move.elapsed+=dt)/move.duration),k=t*t*(3-2*t);
+ orbit=move.start+move.arc*k+move.tangent*t*(1-t)*(1-t);
+ move.velocity=(6*t*(1-t)*move.arc+move.tangent*(1-t)*(1-3*t))/move.duration;
+ garageLift=move.lift*(1-k);
+ if(t===1){garageHome=orbit;inspectionMove=null}
+}
 function garagePreset(yaw){
+ inspectionMove=null;
  garageHome=orbit=yaw;garageLift=0;studioReturn.active=false
 }
 function orbitBy(dx,dy){
@@ -30,6 +49,7 @@ function orbitBy(dx,dy){
  if(!race&&!isInspecting())return;
  const ret=race?roadReturn:studioReturn;
  if(state==='home')homeIdle=-1.5;
+ if(state==='garage')inspectionMove=null;
  if(race){
   lookYaw=delta(lookYaw+dx);lookLift=clamp(lookLift+dy,-4.4,4.3)
  }else{
@@ -53,6 +73,7 @@ function advanceHomeOrbit(dt){
  orbit=delta(orbit+TAU/36*dt*ease(homeIdle/1.2))
 }
 function updateLook(dt){
+ if(state!=='garage')inspectionMove=null;
  if(state==='home')advanceHomeOrbit(dt);
  else homeIdle=0;
  const race=state==='play';
@@ -63,6 +84,7 @@ function updateLook(dt){
   orbitBy(pad.look*dt*(race?3.82:2.98),pad.lift*dt*4.5);
   return
  }
+ if(inspectionMove){advanceInspection(dt);return}
  if(state==='photo')return;
  const ret=race?roadReturn:studioReturn;
  if(!ret.active)return;
