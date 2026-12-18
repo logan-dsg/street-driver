@@ -49,6 +49,12 @@ function effects(dt,p){
   particle(road(z,half63(z)+1.7,.2),[.35,1.73,.28],1.15,3)
  }
  smokeWait-=dt;
+ if(p.scraping>5&&cfg.particles&&time>=(p.sparkAt||0)){
+  p.sparkAt=time+(perfManager.level>2?.095:.045);
+  const dir=Math.sign(p.v)||1,side=(rnd()-.5)*1.1;
+  const at=add(road(p.s,p.x,.055),trans(rot(angle(p.s)+p.yaw),[side,0,-dir*.62]));
+  for(let i=0;i<min(4,cfg.particles+1);i++)particle(at,trans(rot(angle(p.s)+p.yaw),[rnd()*3-1.5,.7+rnd()*2,p.v*.18-dir*rnd()*4]),.13+rnd()*.18,1)
+ }
  if(wx.snow>.13&&!p.off62&&!p.tumbling&&cfg.particles&&time>(p.coldAt||0)){
   p.coldAt=time+.12;
   particle(local(p,-.52,.24,-2.12),trans(frameFor(p),[.05,.46,-1.3]),.58,3)

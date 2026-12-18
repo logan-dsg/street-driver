@@ -121,8 +121,8 @@ function sound(){
  volume(roadWash,muted*min(.29,u*.0049)*(.39+.61*wet));
  roadWash.filter.frequency.setTargetAtTime(540+wet*1310+u*8,t,.09);
  volume(wind,muted*min(.42,u*.004+.075*abs(p.wake80||0)+.14*(p.jet||0)+max(0,u-46)*.002)*(1-.58*(p.draft63||0)));
- volume(skid,(p.skid?.09+.47*ease(abs(p.slip)/.55)+.07*(p.hand69||0):p.brake&&u>9?.089:0)*(1-.51*wet));
- skid.filter.frequency.setTargetAtTime(870+u*11+sin(t*24)*84,t,.025);
+ volume(skid,p.scraping?min(.38,p.scraping*.014):p.tumbling?0:(p.skid?.09+.47*ease(abs(p.slip)/.55)+.07*(p.hand69||0):p.brake&&u>9?.089:0)*(1-.51*wet));
+ skid.filter.frequency.setTargetAtTime(p.scraping?440+min(950,p.scraping*19):870+u*11+sin(t*24)*84,t,.025);
  if(p.boost&&!wasBoost){burst(3900,.51,.68,520);tone(137,.56,.52,'sine',39);tone(435,.46,.079,'sine',1370)}
  if(!p.boost&&wasBoost){burst(2100,.55,.53,640);tone(760,.28,.052,"sine",127)}
  if(!ev&&((p.shift>.067&&!wasShift&&p.gear>1)||wasLoad&&load<.45&&r>.55)){

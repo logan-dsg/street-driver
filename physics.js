@@ -44,14 +44,10 @@ class VehiclePhysics{
   const landing=max(0,v.y-p.riseSpeed);
   if(landing>.4)p.v*=exp(-.04*landing);
   p.riseSpeed=v.y;p.bankSpeed=omega.z;p.nodSpeed=-omega.x;
-  if(abs(v.y)<.22&&p.flightAge>.16&&hypot(omega.x,omega.z)<.34){
-   p.roofTime+=dt;
-   if(abs(p.bank)>1&&cos(p.bank)<.6)p.v=p.sway=0
-  }else p.roofTime=0;
-  if(p.roofTime>(cos(p.bank)<.6?1.4:.09)||p.flightAge>6){
-   p.tumbling=p.rapierFlight=false;p.roofTime=p.bank=p.nod=p.lift=p.riseSpeed=p.nodSpeed=p.bankSpeed=0;
-   p.twist=p.slip=p.spinRate=0;this.flying=null
-  }
+  const settled=abs(v.y)<.22&&p.flightAge>.16&&hypot(omega.x,omega.z)<.34;
+  const contact=b.translation().y<=crashSupport(p,c)+.045;
+  settleRoll(p,c,dt,settled,contact)
+
  }
  body(world){
   const {RigidBodyDesc,ColliderDesc}=this.R;

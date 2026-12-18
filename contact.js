@@ -117,7 +117,7 @@ function settle58(a,dt){
  if(a===player){
   let x=cos(a.yaw)*a.sway*dt,z=-sin(a.yaw)*a.sway*dt;
   if(layout!==2||atCity(a.x+x,a.s+z)){a.x+=x;a.s+=z}else a.sway*=-.16;
-  a.sway*=exp(-dt*(a.lift>.02?.08:2.65-1.1*wet)*(cfg.esp?1:.81));
+  if(!a.tumbling)a.sway*=exp(-dt*(a.lift>.02?.08:2.65-1.1*wet)*(cfg.esp?1:.81));
   return
  }
  // Recover gradually. No snapping to a lane after a hit or lane change.
@@ -247,6 +247,7 @@ function launchImpact(p,dv,side,end){
 }
 function stepImpact(p,c,dt){
  if(!p.tumbling)return;
+ if(p.righting)return rightCar(p,c,dt);
  if(p.rapierFlight&&vehiclePhysics?.flying===p)return vehiclePhysics.updateFlight(p,c,dt);
  const h=c.height*.5,w=c.width*.94;
  p.riseSpeed-=9.81*dt;p.lift+=p.riseSpeed*dt;
@@ -257,16 +258,58 @@ function stepImpact(p,c,dt){
  if(p.lift<=floorY&&p.riseSpeed<=0){
   const impact=max(0,-p.riseSpeed);
   p.lift=max(0,floorY);p.riseSpeed=impact>2?impact*.19:0;
-  p.v*=exp(-dt*2.7-impact*.045);
+  if(impact>.4)p.v*=exp(-impact*.034);
   p.bankSpeed*=exp(-dt*4-impact*.08);
   const rest=Math.round(p.bank/PI)*PI;
   p.bankSpeed-=(p.bank-rest)*38*dt;
   p.nodSpeed+=(-70*p.nod-14*p.nodSpeed)*dt;
   if(impact>1.8)shake=max(shake,min(.8,impact*.08));
-  if(abs(p.bank-rest)<.08&&abs(p.bankSpeed)<.4&&abs(p.nod)<.035&&abs(p.nodSpeed)<.25&&p.riseSpeed===0){
-   p.bank=cos(rest)<0?PI:0;p.nod=p.lift=p.nodSpeed=p.bankSpeed=0;
-   if(cos(rest)<0){p.v=p.sway=0;p.roofTime+=dt;if(p.roofTime<1.4)return}
-   p.tumbling=false;p.bank=p.roofTime=0;p.slip=p.twist=p.spinRate=0
-  }
+  const settled=abs(p.bank-rest)<.08&&abs(p.bankSpeed)<.4&&abs(p.nod)<.035&&abs(p.nodSpeed)<.25&&p.riseSpeed===0;
+  settleRoll(p,c,dt,settled,true)
+ }else p.roofTime=p.scraping=0
+}
+// Conservative road clearance for the rotated hull.
+function crashSupport(p,c){
+ return (c.height*.5*abs(cos(p.bank))+c.width*.93*abs(sin(p.bank)))*abs(cos(p.nod))+2.1*c.size*abs(sin(p.nod))
+}
+function slideBody(p,dt){
+ const speed=hypot(p.v,p.sway);
+ const friction=clamp(.61-.2*wet-.28*wx.snow,.16,.61);
+ const factor=speed?max(0,1-(9.81*friction+.0015*speed*speed)*dt/speed):0;
+ p.v*=factor;p.sway*=factor
+}
+function finishRoll(p){
+ if(vehiclePhysics?.flying===p)vehiclePhysics.flying=null;
+ p.tumbling=p.rapierFlight=false;p.righting=null;
+ p.roofTime=p.bank=p.nod=p.lift=p.riseSpeed=p.nodSpeed=p.bankSpeed=p.scraping=0;
+ p.slip=p.twist=p.spinRate=0
+}
+function settleRoll(p,c,dt,settled,contact){
+ const tipped=cos(p.bank)*cos(p.nod)<.6;
+ p.scraping=contact&&tipped?hypot(p.v,p.sway):0;
+ if(contact&&tipped)slideBody(p,dt);
+ if(!settled){p.roofTime=0;return}
+ if(!tipped){
+  p.roofTime+=dt;
+  if(p.roofTime>=.09)finishRoll(p);
+  return
  }
+ if(input.gas||input.brake||input.hand||input.nitro||input.left||input.right||abs(input.turn||0)>.08){
+  p.roofTime=0;return
+ }
+ p.roofTime+=dt;
+ if(p.roofTime<1.5||hypot(p.v,p.sway)>1.5)return;
+ const roll=delta(p.bank);
+ p.righting={elapsed:0,roll,nod:p.nod,height:p.lift};
+ if(vehiclePhysics?.flying===p)vehiclePhysics.flying=null;
+ p.rapierFlight=false;p.scraping=0
+}
+function rightCar(p,c,dt){
+ const r=p.righting;
+ slideBody(p,dt);
+ const t=min(1,(r.elapsed+=dt)/1.2);
+ const k=t*t*t*(10+t*(-15+6*t));
+ p.bank=r.roll*(1-k);p.nod=r.nod*(1-k);
+ p.lift=max(0,crashSupport(p,c)-c.height*.5,r.height*(1-k));
+ if(t===1)finishRoll(p)
 }
