@@ -142,8 +142,6 @@ void main(){
  int k=int(T.z+.5);if(mirror>0.5&&(k==5||k==13||P.y<driver.y-.06))discard;vec2 uv=T.xy;
  if(k==1||k==2||k==3||k==12){
   vec3 base=k==1?paint:C.rgb;
-  if(k==1&&vinyl>.5&&abs(abs(modelPos.x)-.226)<.099&&modelPos.y>.53)
-    base=vinyl<1.5?vec3(.019,.023,.036):vinyl<2.5?vec3(.99):vec3(.97,.03,.05);
   if(k==1){
  vec3 stripe=style68.z<.5?vec3(.024,.03,.044):style68.z<1.5?vec3(.98):style68.z<2.5?vec3(1.,.16,.04):vec3(.04,.68,1.);
  if(style68.x>.5&&modelPos.y>dim68.w-.104)base=style68.x<1.5?vec3(.018,.023,.031):stripe;
@@ -152,6 +150,13 @@ void main(){
  float band=abs(modelPos.y-.375-.042*modelPos.z);
  if(band<.054||(style68.y>1.5&&abs(band-.086)<.012))base=stripe;
  }
+ }
+ // Keep stripes aligned across all painted panels, including low noses.
+ if(k==1&&vinyl>.5){
+  float edge=abs(abs(modelPos.x)-.226)-.099;
+  float aa=clamp(.5*fwidth(modelPos.x),.0003,.008);
+  vec3 ink=vinyl<1.5?vec3(.019,.023,.036):vinyl<2.5?vec3(.99):vec3(.97,.03,.05);
+  base=mix(base,ink,1.-smoothstep(-aa,aa,edge));
  }
  if(k==1&&storm.x>.08&&studio<.5&&dist<10.){
    vec2 st=vec2(modelPos.x+modelPos.z*.44,modelPos.y+modelPos.z*.84)*41.;
