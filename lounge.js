@@ -200,16 +200,37 @@ function workshop20(x){
  const f=browser20, r=W-x,levels=levels20(),slot=f.part,n=levels[slot],cost=upgradePrice(slot);
  heading20(x,'Мастерская');
  const w=275;
- for(let i=0;i<9;i++)tile20(x,110+i*63,w,56,parts20[i]+'   '+levels[i]+'/5',()=>{f.part=i;careerMessage='';garagePreset([1.05,1,2.35,2.1,.6,.4,-.8,.3,-.55][i])},slot===i,['tyre','brake','engine','turbo','gear','spring','nos','weight','wing'][i]);
+ for(let i=0;i<parts20.length;i++){
+  const y=110+i*63,next=upgradePrice(i,levels[i]),selected=slot===i;
+  tile20(x,y,w,56,'',()=>{f.part=i;careerMessage='';garagePreset([1.05,1,2.35,2.1,.6,.4,-.8,.3,-.55][i])},selected,['tyre','brake','engine','turbo','gear','spring','nos','weight','wing'][i]);
+  text(parts20[i],x+51,y+19,17,white,'left',false,158);
+  text(levels[i]+'/5',x+w-15,y+19,16,white,'right');
+  text(next?money25(next):'Максимум',x+51,y+40,15,selected?white:next>cfg.cash?metal20:mint20,'left',false,193);
+ }
  const a=r-314;
  box(a,110,314,327,panel20,14);
  text(parts20[slot],a+20,147,34,white,'left',true);
  text(['Сцепление','Тормозное усилие','Тяга','Тяга на оборотах','Смена передач','Устойчивость','Мощность нитро','Снижение массы','Прижим на скорости'][slot],a+20,192,18,metal20);
  const effect=[4,5,4,3,8,2,6,2,2][slot];
- text('+'+n*effect+'%   →   +'+min(5,n+1)*effect+'%',a+20,235,30,mint20,'left',true);
+ text('+'+n*effect+'%',a+20,235,30,n===5?mint20:white,'left',true);
+ if(n<5){
+  line(a+92,235,a+116,235,mint20,3);chevron(a+112,235,11,14,1,mint20,3);
+  text('+'+(n+1)*effect+'%',a+134,235,30,mint20,'left',true)
+ }
  bar20(a+20,268,274,n/5);
- text(n===5?'Максимум':cost+' CR   ·   Остаток '+max(0,cfg.cash-cost),a+20,307,17,white);
- if(n<5)tile20(a+15,342,284,72,'Установить',()=>{careerMessage=upgrade20(slot)?'Установлено':window.saveBlocked22?'Ошибка записи':'Недостаточно CR'},true);
+ if(n<5){
+  const enough=cfg.cash>=cost;
+  text(enough?'Останется':'Не хватает',a+20,307,17,metal20);
+  text(money25(abs(cfg.cash-cost)),a+294,307,18,enough?mint20:'#ffb547','right',false,157);
+  if(enough)tile20(a+15,342,284,72,'Установить · '+money25(cost),()=>{
+   if(levels20()[slot]!==n)return;
+   careerMessage=upgrade20(slot,n)?'Установлено · −'+money25(cost):window.saveBlocked22?'Ошибка записи':'Недостаточно CR'
+  },true);
+  else{
+   box(a+15,342,284,72,'#242d3d',10);
+   text('Цена · '+money25(cost),a+157,378,22,white,'center',false,250)
+  }
+ }else text('Максимальный уровень',a+157,340,21,mint20,'center',false,269);
  const style=progress.styles[garage.car]||0;
  tile20(a,455,314,65,'Сборка · '+styles20[style],()=>{progress.styles[garage.car]=(style+1)%5;save()});
  tile20(a,535,314,65,'Внешний вид',()=>{open64('garage');tab64(1)},false,'paint');

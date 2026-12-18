@@ -7,7 +7,7 @@ const paintKeys='paint custom rgb rims lower camber wing tint neon vinyl kit60 b
 const snapshotPaint=()=>Object.fromEntries(paintKeys.map(k=>[k,Array.isArray(cfg[k])?[...cfg[k]]:cfg[k]]));
 const factoryPaint={...snapshotPaint(),stage:0,tyres:0,pads:0,n2:0,swap60:0,air60:0,custom:false,rgb:[255,102,0],paint:6,coat:0,neon:0,rims:0,vinyl:0,body80:0,kit60:0,rim68:0};
 
-const economy={bands:[[0,0],[20000,50000],[60000,120000],[150000,300000],[350000,750000],[800000,2000000]],base:[500,600,750,850,650,550,800,650,900]};
+const economy={upgradeSteps:[2,3,5,7,10],bands:[[0,0],[20000,50000],[60000,120000],[150000,300000],[350000,750000],[800000,2000000]],base:[500,600,750,850,650,550,800,650,900]};
 const stock20=fleet.map(c=>{
  const grade=onSale(c.id)?0:c.id===7?0:c.limit<71?1:c.limit<80?2:c.limit<85?3:c.limit<98?4:5;
  const [low,high]=economy.bands[grade];
@@ -228,11 +228,15 @@ function buy20(id){
  progress.history.unshift('Куплено · '+car.name);
  return select20(id)});
 }
-function upgrade20(i){
+function upgrade20(i,expectedLevel=levels20()[i]){
  const levels=levels20(),cost=upgradePrice(i);
- if(!parts20[i]||levels[i]>=5||cfg.cash<cost)return false;
+ if(!cost||levels[i]!==expectedLevel||cfg.cash<cost)return false;
  return purchase(()=>{cfg.cash-=cost;levels[i]++;return save()});
 }
-function upgradePrice(i){return economy.base[i]*9*[1,3,7,15,28][levels20()[i]]}
+function upgradePrice(i,level=levels20()[i]){
+ if(!Number.isInteger(i)||!Number.isInteger(level))return 0;
+ const price=economy.base[i]*economy.upgradeSteps[level];
+ return Number.isSafeInteger(price)&&price>0?price:0
+}
 save();
 function collectionSize(){return garage.owned.length+Number(!garage.owned.includes(grantaId))}
