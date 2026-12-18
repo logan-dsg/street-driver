@@ -108,7 +108,7 @@ function renderScene20(dt){
  }
  bank90=damp(bank90,!menu&&landscape()&&cfg.cam<2&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
  begin(from,target,fov,dusk,perfManager.scale*([0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]));
- let cars=collectCars([194,120,258][cfg.dist60]);
+ let cars=collectCars(perfManager.compact?145:[194,120,258][cfg.dist60]);
  gl.uniform1f(main.u.studio,inStudio?1:0);
  gl.uniform3f(main.u.pave63,landscape()?(isJourney()?-1:cfg.pave63):0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
  if(inStudio){
@@ -145,7 +145,7 @@ function loop(ms){
  if(!cine66.started)start66();
  let rate=perfManager.tick(ms);
  if(state==='pause'||state==='finish')rate=20;
- else if(state==='home')rate=cfg.eco?30:limits[cfg.fpsCap]||120;
+ else if(state==='home'&&!perfManager.compact)rate=cfg.eco?30:limits[cfg.fpsCap]||120;
  else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
  if(!dueFrame93(ms,rate)){requestAnimationFrame(loop);return}
  let elapsed=(ms-last)*.001;last=ms;let dt=min(.12,max(0,elapsed));

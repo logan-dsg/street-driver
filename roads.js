@@ -182,7 +182,7 @@ function drawRoutes(){
  if(!landscape()&&!routePieces.length)buildRoutes();
  streetLights.length=0;
  let reach=(255+cfg.quality*75)*[1,.68,1.24][cfg.dist60];
- if((typeof perfManager!=="undefined"&&perfManager.level>=4))reach=min(reach,255);
+ if((typeof perfManager!=="undefined"&&perfManager.level>=4))reach=min(reach,perfManager.compact?162:255);
  if(layout===1){
  transport60();let n=floor(player.s/120);
  for(let k=n-5;k<=n+5;k++){

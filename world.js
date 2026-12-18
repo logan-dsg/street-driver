@@ -17,7 +17,7 @@ for(let j=0;j<3;j++){
 }
 const forest=canopy.bake(512);
 function drawTrees(){
- let n=0;for(let p of planting)if(visible(p,6,101+cfg.quality*45)){treeList.set(p,n*4);n++}
+ let n=0;for(let p of planting)if(visible(p,6,perfManager.compact?72:101+cfg.quality*45)){treeList.set(p,n*4);n++}
  if(n)forest(treeList,n)
 }
 function banner(m,x,y,z,w,h,id){
@@ -209,7 +209,7 @@ function drawTown(){
   try{features=buildCity()}finally{seed=saved}
  }
 
- for(let b of chunks)if(visible(b.p,33,296+cfg.quality*70)){b.draw();if(b.fine&&visible(b.p,34,80+cfg.quality*46))b.fine()}
+ for(let b of chunks)if(visible(b.p,33,perfManager.compact?175:296+cfg.quality*70)){b.draw();if(b.fine&&!perfManager.compact&&visible(b.p,34,80+cfg.quality*46))b.fine()}
  drawTrees();features();
- for(let b of blocks)if(visible(b.p,89,226+cfg.quality*99))b.draw();
+ for(let b of blocks)if(visible(b.p,89,perfManager.compact?130:226+cfg.quality*99))b.draw();
 }

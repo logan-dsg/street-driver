@@ -49,7 +49,7 @@ void main(){
 }`);
 function studioScene(dusk,base){
  gl.disable(gl.DEPTH_TEST);setup(showroom,dusk);
- gl.uniform1i(showroom.u.floorImage,6);gl.uniform3fv(showroom.u.base,base);gl.uniform1f(showroom.u.gloss,cfg.quality?1:0);
+ gl.uniform1i(showroom.u.floorImage,6);gl.uniform3fv(showroom.u.base,base);gl.uniform1f(showroom.u.gloss,cfg.quality&&!perfManager.compact?1:0);
  gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.enable(gl.DEPTH_TEST);setup(main,dusk)
 }

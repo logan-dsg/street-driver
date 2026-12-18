@@ -649,7 +649,7 @@ function brakeHardware(){
 }
 function drawCar(p,isPlayer,flip=false){
  let c=vehicle(p),pos=bodyOrigin(p,(p.tumbling?0:p.bounce)-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
- let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
+ let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:typeof perfManager!=="undefined"&&perfManager.compact&&dist>14?2:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
  let u=main.u;gl.uniform1f(u.slot62,tagSlot62(p));gl.uniform1f(u.vinyl,isPlayer?cfg.vinyl:0);gl.uniform1f(u.damage,isPlayer&&visual67()?wear:0);
  gl.uniform1f(u.coat,isPlayer?cfg.coat:0);gl.uniform1f(u.tint,isPlayer?cfg.tint:1);gl.uniform3fv(u.paint,isPlayer&&cfg.custom?cfg.rgb.map(n=>n/255):color(palette[isPlayer?cfg.paint:p.paint]).slice(0,3));gl.uniform1f(u.brake,p.brake?1:0);gl.uniform1f(u.boost,p.boost?1:0);
  let [body,wing]=p.utility63?[commercial63(p.utility63),null]:meshFor(c.id,lod);

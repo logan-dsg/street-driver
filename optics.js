@@ -15,6 +15,7 @@ function optics(cars,ground,dusk){
  gl.uniform1f(u.dampRoad,wet);gl.uniform1f(u.mist,inStudio?0:wx.fog);
  gl.uniform1f(u.mirror,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
 
+ if(perfManager.compact)return;
  if(inStudio?cfg.quality===0:perfManager.level>=6||wet<.1||!cfg.reflect||cfg.quality<1)return;
  if(!inStudio&&state==='play'&&perfManager.level>=1&&perfManager.frame-previousMirrorFrame===1&&previousMirrorCam===cfg.cam){
   gl.uniform1f(u.mirror,-1);return
@@ -53,7 +54,7 @@ gl.useProgram(main.p);gl.uniform1i(main.u.localMap,12);
 function roadProbe(dusk,pose){
  let u=main.u;
  gl.uniform1f(u.useLocal,0);
- if(inStudio||perfManager.level>=4||cfg.quality!==3||!cfg.reflect||cfg.cam===3&&state==='play'||min(view.width,view.height)<128){signature56='';return}
+ if(inStudio||perfManager.compact||perfManager.level>=4||cfg.quality!==3||!cfg.reflect||cfg.cam===3&&state==='play'||min(view.width,view.height)<128){signature56='';return}
  let key=[layout,cfg.land,cfg.span,cfg.highWeather,cfg.weather,cfg.day,Math.round(indoor*4)].join(':');
  let fresh=key!==signature56||hypot(...sub(pose,last56))>30;
  if(!fresh&&perfManager.level&&perfManager.frame%2){gl.uniform1f(u.useLocal,1);return}

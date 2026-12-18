@@ -298,6 +298,18 @@ void main(){
   col*=.72+.28*smoothstep(0.,6.,P.y);
  }else if(k==5){
   float noise=texture(asphalt,uv).r;
+  if(detail30<0.){
+   // One asphalt sample, with a cheap grazing-angle sheen in rain.
+   col=mix(vec3(.19,.19,.225),vec3(.087,.095,.155),dusk)*(.68+.69*noise);
+   if(freeway>.5){
+    float edge=smoothstep(pave63.y-2.26,pave63.y-.34,abs(uv.x*4.));
+    if(pave63.x>1.5)col=vec3(.51,.339,.207)*(.62+noise*.49)*(1.-.64*dusk);
+    col=mix(col,vec3(.8,.875,.94)*(.72+.37*noise)*(1.-dusk*.61),climate.x*edge);
+    col+=vec3(.34,.151,.054)*climate.y*edge;
+   }
+   col+=vec3(.12,.155,.21)*f*f*(.35+.65*dampRoad);
+   col*=1.-.34*tunnelLight;
+  }else{
   float stain=texture(grain,uv*.18).r;
   float lane=abs(fract(uv.x*1.5+.5)-.5);float occ=smoothstep(0.,.13,1.-abs(uv.x*.4));
   float tyre=smoothstep(.095,.18,abs(lane-.225));
@@ -354,6 +366,7 @@ void main(){
   }
   col+=vec3(.21,.21,.18)*max(0.,1.-length(P-driver)/9.)*(.2+.8*dusk);
   col+=speed*vec3(.075,.06,.055)*smoothstep(.48,.95,abs(view.x*cam[0].x+view.z*cam[0].z))*texture(asphalt,uv*vec2(5.,.01)).r;
+  }
  }else if(k==27){
   col=C.rgb*(1.08+.44*dusk+.12*sin(tm*1.6+P.y*.22));
  }else if(k==6||k==7||k==8){
@@ -420,7 +433,7 @@ void main(){
  if(k==28)foliage=mix(leaf.rgb,vec3(1.52,.62,.81)*leaf.g+vec3(.29,.055,.072),smoothstep(.15,.34,leaf.g));
  col=foliage*C.rgb*mix(vec3(1.08,1.0,.95),vec3(.40,.53,.72)+tokyo31*vec3(.44,.33,.36),dusk);
  }
- if(k==5&&dampRoad>.01){
+ if(k==5&&detail30>=0.&&dampRoad>.01){
  vec2 at=gl_FragCoord.xy/viewport;
  float grit=texture(asphalt,uv*2.4).r-.5;
  if(storm.x>.04)grit+=storm.x*(texture(grain,P.xz*.16+tm*.17).r-.5)*.36;

@@ -6,7 +6,7 @@ class PerformanceManager {
   this.reset();
  }
  reset(){
-  this.savedLevel=0;this.resumeTarget=60;this.slowWindows=0;this.last=null;this.n=0;this.level=0;this.good=this.bad=0;
+  this.failedRecovery=false;this.trial=0;this.stalls=0;this.lowHold=0;this.savedLevel=0;this.resumeTarget=60;this.slowWindows=0;this.last=null;this.n=0;this.level=0;this.good=this.bad=0;
   this.target=60;this.ceiling=60;this.frame=0;this.mode='';this.lock=0;
  }
  tick(now){
@@ -24,21 +24,53 @@ class PerformanceManager {
   const mode=(cfg.quality||0)*1024+(cfg.resolution||0)*64+(cfg.fpsCap||0)+(cfg.eco?8:0)+(cfg.auto60?16:0)+((state==='play'||state==='pause'||state==='finish'||state==='replay')?32:0);
   if(mode!==this.mode){
    if(this.mode!=='' && (this.mode&~32)!==(mode&~32)){
-    this.savedLevel=0;this.resumeTarget=60;this.lock=0;
+    this.savedLevel=0;this.resumeTarget=60;this.lock=this.lowHold=this.stalls=this.trial=0;this.failedRecovery=false;
    }else if(this.mode&32){
     this.savedLevel=this.level;this.resumeTarget=this.target;
    }
    this.mode=mode;this.bad=this.good=this.slowWindows=0;
-   this.level=cfg.auto60&&(state==='play'||state==='pause'||state==='finish'||state==='replay')?this.savedLevel:0;
+   this.level=cfg.auto60&&(limitedGPU||this.lowHold||this.failedRecovery)?8:cfg.auto60&&(state==='play'||state==='pause'||state==='finish'||state==='replay')?this.savedLevel:0;
    this.target=Math.min(mode&32?this.resumeTarget:60,this.ceiling);
   }
+  // Three very slow callbacks are enough. These samples are deliberately
+  // excluded from refresh-rate detection, but matter for overload control.
+  if(cfg.auto60&&state!=='pause'&&state!=='finish'){
+   this.stalls=dt>=100?this.stalls+1:0;
+   if(this.stalls>=3){
+    this.overloaded();this.good=0;
+    if(!cfg.fpsCap)this.target=30;
+   }
+  }
+  if(cfg.quality===0)this.level=8;
+  if(this.compact)return 30;
   return cfg.eco?30:limits[cfg.fpsCap]||this.target;
+ }
+ overloaded(){
+  if(this.trial>0)this.failedRecovery=true;
+  this.level=8;this.lowHold=25;this.trial=0;
+ }
+ recover(){
+  if(this.level===8)this.trial=8;
+  this.level--;
  }
  // A stalled frame is not a reliable measurement of display refresh.
  observe(rate){
-  if(state!=='play')return;
+  if(state==='pause'||state==='finish'||cfg.quality===0)return;
+  if(cfg.auto60&&rate<13){this.overloaded();this.good=0;if(!cfg.fpsCap)this.target=30;return}
+  if(this.trial>0){
+   if(rate<24){this.overloaded();return}
+   this.trial--;
+  }
+  if(this.compact&&(limitedGPU||this.failedRecovery))return;
+  if(this.lowHold>0){this.lowHold--;return}
+  if(state!=='play'){
+   if(!cfg.auto60)return;
+   if(rate<21){this.level=Math.min(8,this.level+2);this.good=0}
+   else if(rate>=29&&this.level&&++this.good>=12){this.recover();this.good=0}
+   return
+  }
   if(this.lock>0)this.lock--;
-  const goal=Math.min(this.ceiling,cfg.eco?30:limits[cfg.fpsCap]||this.target);
+  const goal=this.compact?30:Math.min(this.ceiling,cfg.eco?30:limits[cfg.fpsCap]||this.target);
   const severe=cfg.auto60&&rate<goal*.55;
   if(severe){
    this.level=Math.min(8,Math.max(4,this.level+2));
@@ -61,11 +93,12 @@ class PerformanceManager {
   }
   if(this.good>=8){
    this.good=0;
-   if(this.level&&(!this.lock||this.target>30))this.level--;
+   if(this.level&&(!this.lock||this.target>30))this.recover();
    else if(!this.lock&&!cfg.fpsCap&&!cfg.eco&&this.target<this.ceiling)
     this.target=this.ceiling===120&&this.target===60?120:Math.min(this.ceiling,this.target+30);
   }
  }
+ get compact(){return cfg.quality===0||this.level>=8}
  get scale(){return this.level<6?1:this.level===6?.92:this.level===7?.83:.75}
 }
 const perfManager=new PerformanceManager();
