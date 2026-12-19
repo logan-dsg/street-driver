@@ -91,3 +91,67 @@ function speedDisplay(x){
  text(r.steps[i]?(r.steps[i].toFixed(2)+' с'):'—',x+200,y,18,r.steps[i]?white:muted,'right')
  }
 }
+
+// Independent two-axle road model. Like Bullet's vehicle friction in
+// SuperTuxKart, each axle shares one budget for braking and cornering.
+// No Bullet source is copied. Rapier still resolves impacts and rollovers.
+function tireBudget71(limit,demand){return sqrt(max(0,limit*limit-min(demand,.97*limit)**2))}
+function tireForce71(slip,stiff,cap){
+ const force=slip*stiff;
+ return cap>0?force/sqrt(1+(force/cap)**2):0
+}
+function roadTires71(p,c,t,requestedYaw,accel,grip,dt){
+ const v=p.v,u=abs(v),start=p.yaw,dir=Math.sign(v);
+ const out=p.tireMove71??={x:0,z:0};
+ const l=max(1.55,(c.axles[1]-c.axles[0])*c.size);
+ const nose=l*(1-t.front),tail=l*t.front;
+ const dynamic=ease((u-2.2)/6);
+ let lat=p.tireLat71||0,r=p.tireYaw71||0;
+ if(p.tumbling||!dir){
+  lat=damp(lat,0,p.tumbling?3.2:13,dt);
+  r=damp(r,0,15,dt);
+ }else{
+  // Align steering with the existing assisted input and preserve reverse turn.
+  const steer=clamp(Math.atan(l*requestedYaw/(dir*max(u,1.8))),-.53,.53);
+  const speed=max(3.5,u);
+  const frontSlip=dir*steer-Math.atan2(lat+nose*r,speed);
+  const rearSlip=-Math.atan2(lat-tail*r,speed);
+  const loads=p.loads70;
+  const front=clamp(loads?loads[2]+loads[3]:t.front,.16,.84);
+  const rear=1-front;
+  const mu=clamp(.99*sqrt(max(.3,c.grip))*grip,.26,1.65);
+  const hand=clamp(p.hand69||0,0,1);
+  const frontDrive=c.drive==='FWD'?1:c.drive==='AWD'?.49:0;
+  const braking=accel<0,brakeBias=.63;
+  const frontDemand=abs(accel)*(braking?brakeBias:frontDrive);
+  const rearDemand=abs(accel)*(braking?1-brakeBias:1-frontDrive);
+  const frontLimit=9.81*mu*front;
+  const rearLimit=9.81*mu*rear*(1-.63*hand);
+  const frontCap=tireBudget71(frontLimit,frontDemand),rearCap=tireBudget71(rearLimit,rearDemand);
+  const f=tireForce71(frontSlip,84*front*mu,frontCap);
+  const b=tireForce71(rearSlip,89*rear*mu*(1-.58*hand),rearCap);
+  const iz=max(.9,l*l*.28*sqrt(t.inertia));
+  const physical=clamp((f*nose-b*tail)/iz,-9,9);
+  // Damping is weaker with the rear locked. At crawl speed use the stable
+  // steering geometry; at speed preserve body inertia and sideways velocity.
+  const esp=(t.esp===false?0:1)*(1-hand)**2;
+  const loose=ease((abs(lat)/speed-.07)/.15);
+  const yawError=r-requestedYaw;
+  const rescue=esp*clamp(yawError*(2*loose+6*ease((abs(yawError)-.18)/.34)),-5.8,5.8);
+  const nextR=clamp(r+(physical-r*(.64+.17*hand)-rescue)*dt,-2.35,2.35);
+  const nextLat=clamp(lat+(f+b-v*r-esp*loose*lat*2.1)*dt,-max(2,u*.28),max(2,u*.28));
+  r=mix(damp(r,requestedYaw,15,dt),nextR,dynamic);
+  lat=mix(damp(lat,0,14,dt),nextLat,dynamic);
+ }
+ p.tireYaw71=r;p.tireLat71=lat;
+ const rotate=p.tumbling?0:r*dt;
+ const mid=start+rotate*.5;
+ p.yaw=delta(start+rotate);
+ if(!p.tumbling&&u>4){
+  const slipDrag=1.75*ease((abs(lat)/max(u,1)-.055)/.21);
+  p.v=dir*max(0,u-slipDrag*dt)
+ }
+ out.x=dt*(v*sin(mid)+lat*cos(mid));
+ out.z=dt*(v*cos(mid)-lat*sin(mid));
+ return out
+}

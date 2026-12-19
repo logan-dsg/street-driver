@@ -69,7 +69,7 @@ let state='home',mode=0,player,bots=[],time=0,clock=0,lapStart=0,gate=1,notice='
 let stick=null;
 const input={},keyState={},touches=new Map();
 const gates=10,gap=lengthM/gates;
-function entity(s,x,paint){return {s,x,paint,rapierFlight:false,flightAge:0,driveSpin:0,tumbling:false,lift:0,riseSpeed:0,bank:0,bankSpeed:0,nod:0,nodSpeed:0,roofTime:0,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
+function entity(s,x,paint){return {s,x,paint,rapierFlight:false,flightAge:0,driveSpin:0,tireYaw71:0,tireLat71:0,tumbling:false,lift:0,riseSpeed:0,bank:0,bankSpeed:0,nod:0,nodSpeed:0,roofTime:0,temp:0,tread:0,snow60:0,puff60:0,flat:0,bent:0,next60:6,bolt:-9,slowAt:-9,start60:-2,beamAt:-4,bumper60:0,mirror60:0,v:0,wipe:0,sway:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,dentF:0,dentB:0,dentL:0,dentR:0,hazard:0,impactTime:0,heat:0,lastImpact:null,yaw:0,steer:0,slip:0,nos:1,boost:false,brake:false,gear:1,rpm:900,spin:0,tilt:0,roll:0,bounce:0,hit:0,shift:0,skid:false,jet:0,load:0,pedal:0,reverse:0,side:0,cornerRate:0,run:null,springs:null,transfer:0,driftTime:0,cool:0}}
 function clearInput(){if(typeof stopHorn==="function")stopHorn();stick=null;touches.clear();for(let k in keyState)delete keyState[k];for(let k in input)input[k]=false}
 function home(){settle20();ride=null;restore80();contractRun=null;if(mode===4&&layout===1&&player&&distanceBase+player.s>cfg.record){cfg.record=floor(distanceBase+player.s);save()}if(career>=0&&cfg.preCar60!=null){cfg.model=cfg.preCar60;delete cfg.preCar60}save();stopNet();career=-1;layout=0;traffic=[];state='home';player=entity(575,0,cfg.paint);bots=[];time=count=ttl=score=combo=shake=flash=delay=0;clearInput();clearFX()}
 function start(m=mode,contractIndex=null,tour=false){if(pendingPhysics){vehiclePhysics=pendingPhysics;pendingPhysics=null}settle20();restore80();if(tour)prepareJourney();prepareContract(contractIndex);beginRide();
@@ -128,7 +128,7 @@ function drive(dt){
  const c=spec(),u=abs(p.v),dir=p.tumbling?0:input.turn||((input.right?1:0)-(input.left?1:0));
  const hand=!!input.hand&&p.v>6,stop=!!input.brake;
  // Progressive steering rack. Faster on reversal and around centre.
- let tune70=chassis70(c);tune70.inertia*=1-.02*tuning[7];let reverse=dir*p.steer<0;
+ let tune70=chassis70(c);tune70.esp=cfg.esp;tune70.inertia*=1-.02*tuning[7];let reverse=dir*p.steer<0;
  const response=[.77,1,1.21][cfg.profile];
  // Rack response follows axle load and speed. Keep countersteering immediate.
  let slow=1-ease((u-6)/23);
@@ -265,9 +265,8 @@ function drive(dt){
  if(p.tumbling){p.v=before*exp(-.012*dt);yawRate=p.cornerRate=0;p.slip*=exp(-dt*4)}
  // Integrate heading in world space. Only the road coordinate frame turns.
  const rateWorld=yawRate*(1+.12*ease((25-abs(p.v))/13));
- const move=vehiclePhysics?vehiclePhysics.step(p,c,rateWorld,dt,gripRoad):null;
- if(!move)p.yaw=delta(p.yaw+rateWorld*dt);
- const dx=move?move.x:dt*p.v*sin(p.yaw),dz=move?move.z:dt*p.v*cos(p.yaw);
+ const move=roadTires71(p,c,tune70,rateWorld,acc,gripRoad,dt);
+ const dx=move.x,dz=move.z;
  if(layout===2)cityDrive(dt,dx,dz);
  else{
   p.s+=dz/max(.67,1-bend*p.x);
@@ -275,8 +274,8 @@ function drive(dt){
   p.yaw=delta(p.yaw-delta(angle(p.s)-a));
  }
  settle58(p,dt);
- p.skid=abs(p.sway)>3||abs(p.twist)>.19||spinLoss>.15||!cfg.absOn&&stop&&u>15||p.hand69>.36||abs(p.slip)>.145;
- suspension(p,c,dt,(p.v-before)/dt,yawRate*speed);
+ p.skid=abs(p.tireLat71)>2.6||abs(p.sway)>3||abs(p.twist)>.19||spinLoss>.15||!cfg.absOn&&stop&&u>15||p.hand69>.36||abs(p.slip)>.145;
+ suspension(p,c,dt,(p.v-before)/dt,p.tireYaw71*p.v);
  stepImpact(p,c,dt);
  speedTest(p,before,dt);
  if(time>(p.pulse80||0)&&u>9&&(p.skid||p.boost||cfg.pave63===2&&landscape()||p.rpm>c.redline*.93)){
