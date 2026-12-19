@@ -59,14 +59,28 @@ function reward(){
  }else if(mode>0&&mode!==4&&mode!==9)prize=(winner?500:150)+min(600,passes*25);
  cfg.cash+=prize;save()
 }
-function cityDrive(dt,dx,dz){
- let p=player;
- let ns=p.s+dz,nx=p.x+dx;
- if(atCity(nx,ns)&&abs(nx)<589&&abs(ns)<589){journey+=abs(p.v)*dt;p.s=ns;p.x=nx}
- else{
- if(abs(p.v)>3)hit(p,abs(p.v)*.4,Math.sign(p.steer)||1);
- p.v*=-.18
- }
+function cityDrive(dt,dx,dz,countDistance=true){
+ const p=player;
+ const clearance=clamp(spec().width*.92,.55,1.35);
+ const open=(x,z)=>abs(x)<589-clearance&&abs(z)<589-clearance&&atCity(x,z)&&
+  atCity(x+clearance,z)&&atCity(x-clearance,z)&&atCity(x,z+clearance)&&atCity(x,z-clearance);
+ const ox=p.x,oz=p.s;
+ if(open(ox+dx,oz+dz)){p.x+=dx;p.s+=dz;if(countDistance)journey+=hypot(dx,dz);return}
+ // Slide along whichever axis is free, bisecting only the blocked axis.
+ const axis=(xAxis,d)=>{
+  if(!d)return;
+  const x=p.x,z=p.s;
+  if(open(x+(xAxis?d:0),z+(xAxis?0:d))){if(xAxis)p.x+=d;else p.s+=d;return}
+  let low=0,high=1;
+  for(let i=0;i<7;i++){
+   const k=(low+high)*.5;
+   if(open(x+(xAxis?d*k:0),z+(xAxis?0:d*k)))low=k;else high=k
+  }
+  if(xAxis)p.x+=d*low;else p.s+=d*low;
+  if(p.lift<.95)solidHit71(p,xAxis?Math.sign(d):0,xAxis?0:Math.sign(d),.37)
+ };
+ if(abs(dx)>abs(dz)){axis(true,dx);axis(false,dz)}else{axis(false,dz);axis(true,dx)}
+ if(countDistance)journey+=hypot(p.x-ox,p.s-oz)
 }
 function driveExtra(dt){
  let p=player;

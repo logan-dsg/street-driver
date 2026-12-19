@@ -51,3 +51,47 @@ for(const drive of ['RWD','FWD','AWD'])for(const v of [-12,.001,1,2,3,7,22,48,95
  assert(engine.solve(A,B,0,3.95,0,15,0,0)>0);assert(a.v<15&&b.kz>0);
  console.log('PASS: dry/wet braking, steering, low speed, reverse, drift recovery, fixed step, Rapier contact');
 })().catch(e=>{console.error(e);process.exitCode=1})
+
+{
+ const hits=[];
+ const world={...sandbox,layout:1,wet:0,wx:{snow:0},input:{},cfg:{failure60:false,esp:true},time:10,delay:0,vehiclePhysics:null,vehicle:a=>a.car,spec:()=>car,visual67:()=>true,half63:()=>9,hit:(...args)=>hits.push(args),journey:0,wrap:(x,m)=>((x%m)+m)%m,lengthM:800};
+ vm.createContext(world);
+ const contact=fs.readFileSync('contact.js','utf8');
+ const city=fs.readFileSync('expansion.js','utf8');
+ const cityBounds=city.slice(city.indexOf('function atCity'),city.indexOf('function siteDist'));
+ const cityDrive=city.slice(city.indexOf('function cityDrive'),city.indexOf('function driveExtra'));
+ const {collide58,solidHit71,bound58,impactVelocity,launchImpact,contactImpulse71,cityMove}=vm.runInContext(contact+'\n'+cityBounds+'\n'+cityDrive+'\n({collide58,solidHit71,bound58,impactVelocity,launchImpact,contactImpulse71,cityMove:cityDrive})',world);
+ const make=(x,s,v,yaw=0,mass=1500)=>({x,s,v,yaw,car:{...car,mass},slip:0,twist:0,spinRate:0,kx:0,kz:0,ox:0,oz:0,sway:0,tireLat71:0,lift:0,hazard:0,impactTime:0,dentF:0,dentB:0,dentL:0,dentR:0});
+ const energy=(a,b)=>a.car.mass*M.hypot(...impactVelocity(a))**2/2+b.car.mass*M.hypot(...impactVelocity(b))**2/2;
+ let a=world.player=make(0,0,20), b=make(0,4.55,0,0,2150);
+ let before=energy(a,b);collide58(a,b);
+ assert(a.v<20&&b.kz>0&&energy(a,b)<before);
+ assert(Math.abs(a.v*1500+b.kz*2150-30000)<1e-7);
+ assert(Math.abs(a.spinRate)+Math.abs(b.spinRate)<1e-8,'centred bump must not spin');
+ assert(a.lastImpact.dv>0&&a.lastImpact.closing===20);
+ a=world.player=make(0,0,20);b=make(.80,4.45,5);
+ before=energy(a,b);collide58(a,b);
+ assert(a.v<20&&b.kz>0&&Math.abs(a.spinRate)>.15&&Math.abs(b.spinRate)>.15&&energy(a,b)<before,'off-centre contact transfers momentum with twist');
+ a=world.player=make(0,0,20);b=make(0,4.55,21);
+ collide58(a,b);assert(a.v===20&&b.kz===0,'no new impulse on separating vehicles');
+ a=world.player=make(0,0,20);a.tireLat71=3;
+ solidHit71(a,1,0);const [vx,vz]=impactVelocity(a);
+ assert(vx<.01&&vz>18&&vz<=20,'wall scrape keeps motion along wall');
+ a=world.player=make(0,0,20);solidHit71(a,0,1);
+ assert(a.v<0&&a.v>-2&&Math.abs(a.spinRate)<1e-8,'front barrier stops, minor rebound, no spin');
+ a=world.player=make(8.4,0,15);a.tireLat71=2;bound58(a);assert(a.x<8.4&&a.lastImpact.dv>0);
+ world.layout=2;a=world.player=make(9.08,40,20);a.tireLat71=4;
+ cityMove(1/120,.10,.16);
+ assert(a.s>40.15&&a.x<9.15&&impactVelocity(a)[1]>18,'city corner blocks across-wall move without reversing');
+ a=world.player=make(0,0,20);launchImpact(a,8,.7,1.9);assert(!a.tumbling);
+ launchImpact(a,13,0,2);assert(!a.tumbling);
+ launchImpact(a,18,.8,1);assert(a.tumbling&&a.bankSpeed!==0&&a.riseSpeed>0);
+ for(const angle of [-.8,-.3,0,.3,.8]){
+  const kn=1.2,kt=1.3;
+  for(const rub of [-16,-2,0,2,16]){
+   const {j,jt}=contactImpulse71(8,rub,.06,.31,kn,kt,angle);
+   assert(j>0&&Math.abs(jt)<=.31*j+1e-9&&Math.abs(j*kn+jt*angle-8*1.06)<1e-8);
+  }
+ }
+ console.log('PASS: head-on and offset collisions, momentum/energy, separation, wall slide, city barrier, rollover thresholds');
+}

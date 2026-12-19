@@ -140,8 +140,14 @@ function roadTires71(p,c,t,requestedYaw,accel,grip,dt){
   const rescue=esp*clamp(yawError*(2*loose+6*ease((abs(yawError)-.18)/.34)),-5.8,5.8);
   const nextR=clamp(r+(physical-r*(.64+.17*hand)-rescue)*dt,-2.35,2.35);
   const nextLat=clamp(lat+(f+b-v*r-esp*loose*lat*2.1)*dt,-max(2,u*.28),max(2,u*.28));
-  r=mix(damp(r,requestedYaw,15,dt),nextR,dynamic);
+  // Blend only the normal driving response back toward the old steering.
+  // Fade out as deliberate rear slip builds; impacts retain their own momentum.
+  const planted=(1-hand)**2*(1-.76*loose);
+  const assist=planted*(.52+.26*ease((mu-.48)/.48));
+  r=mix(damp(r,requestedYaw,19,dt),nextR,dynamic);
+  r=damp(r,requestedYaw,10*assist,dt);
   lat=mix(damp(lat,0,14,dt),nextLat,dynamic);
+  lat*=exp(-dt*6*assist);
  }
  p.tireYaw71=r;p.tireLat71=lat;
  const rotate=p.tumbling?0:r*dt;

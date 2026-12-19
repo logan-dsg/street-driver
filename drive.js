@@ -284,17 +284,7 @@ function drive(dt){
  if(!p.scraping&&!p.righting)p.spin+=p.v*dt/.357;
  p.wheelSlip=damp(p.wheelSlip||0,p.tumbling?0:max(0,spinLoss)*p.load,12,dt);
  p.driveSpin=wrap((p.driveSpin||0)+dt*p.wheelSlip*34,TAU);
- let edge=half63(p.s)-1.18-abs(sin(p.yaw+p.slip))*1.53*c.size;
- if(layout!==2&&abs(p.x)>edge){
- let side=Math.sign(p.x);p.x=side*edge;
- if(p.tumbling){
-  const nx=sin(p.yaw),ny=cos(p.yaw),normal=nx*p.v+ny*p.sway;
-  if(side*normal>0){p.v-=1.13*normal*nx;p.sway-=1.13*normal*ny}
- }
- let imp=p.tumbling?0:max(0,side*p.v*sin(p.yaw));
- if(p.hit<=0&&u>3&&imp>1.2){p.v*=clamp(.99-.013*imp,.49,.97);hit(p,imp+1,side)}
- if(imp>0)p.v*=exp(-dt*5*sin(p.yaw)**2);p.slip*=exp(-dt*6);p.driftTime=0
- }
+ if(layout!==2)bound58(p);
  for(let [i,b] of bots.entries()){
  aiBase58(b);
  let dist=wrap(b.s-p.s+lengthM/2)-lengthM/2;

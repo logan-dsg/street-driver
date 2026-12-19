@@ -9,7 +9,10 @@ function collisionBody(a){
  return {a,w,l,rx:cos(t),rz:-sin(t),fx:sin(t),fz:cos(t),im:1/mass,ii:3/(mass*(w*w+l*l))}
 }
 function impactVelocity(a){
- if(a===player)return [sin(a.yaw)*a.v+cos(a.yaw)*a.sway,cos(a.yaw)*a.v-sin(a.yaw)*a.sway];
+ if(a===player){
+  const side=a.sway+(a.tireLat71||0);
+  return [sin(a.yaw)*a.v+cos(a.yaw)*side,cos(a.yaw)*a.v-sin(a.yaw)*side]
+ }
  let speed=a.sign?a.v*a.sign:a.v;
  return [sin(a.yaw)*speed+a.kx,cos(a.yaw)*speed+a.kz]
 }
@@ -37,6 +40,17 @@ function collisionPatch(A,B,dx,dz){
  let tangent=clamp((max(tc-half,centre-span)+min(tc+half,centre+span))*.5,tc-half,tc+half);
  let plane=projected58(A,nx,nz)-depth*.5;
  return {depth,nx,nz,ax:nx*plane+tx*tangent,az:nz*plane+tz*tangent}
+}
+// Solve normal and tangent together. If the ideal tangent exceeds the
+// friction cone, clamp it and recalculate the normal at the cone boundary.
+function contactImpulse71(closing,rub,e,mu,kn,kt,knt){
+ const target=(1+e)*closing;
+ const det=max(1e-12,kn*kt-knt*knt);
+ let j=(target*kt-rub*knt)/det,jt=(rub*kn-target*knt)/det;
+ if(j>=0&&abs(jt)<=mu*j)return {j,jt};
+ const slip=Math.sign(rub-knt*target/kn);
+ j=max(0,target/max(kn*.05,kn+mu*slip*knt));
+ return {j,jt:mu*slip*j}
 }
 function offset58(a,x,z){
  a.x+=x;a.s+=z;
@@ -76,25 +90,26 @@ function collide58(a,b){
  let vx=au+az*a.spinRate-bu-bz*b.spinRate,vz=av-ax*a.spinRate-bv+bx*b.spinRate;
  let closing=vx*nx+vz*nz;
  if(closing<=0)return;
- let mag=vehiclePhysics?vehiclePhysics.solve(A,B,dx,dz,au,av,bu,bv):0;
- const rub=vx*nz-vz*nx;
- if(!mag){
- let la=lever(ax,az,nx,nz),lb=lever(bx,bz,nx,nz);
- let e=closing<1?0:.042+.26*exp(-closing/10);
- let j=(1+e)*closing/(inv+A.ii*la*la+B.ii*lb*lb);
- impulse58(A,ax,az,-j*nx,-j*nz);impulse58(B,bx,bz,j*nx,j*nz);
- let tx=nz,tz=-nx,ta=lever(ax,az,tx,tz),tb=lever(bx,bz,tx,tz);
- let jt=clamp((rub-j*(A.ii*la*ta+B.ii*lb*tb))/(inv+A.ii*ta*ta+B.ii*tb*tb),-.37*j,.37*j);
- impulse58(A,ax,az,-jt*tx,-jt*tz);impulse58(B,bx,bz,jt*tx,jt*tz);
- mag=hypot(j,jt);
- }
- let dv=mag*A.im;
+ // Resolve at the clipped contact patch, not at the centre of either car.
+ // Friction is bounded by the normal impulse, preserving a glancing hit.
+ const tx=nz,tz=-nx,rub=vx*tx+vz*tz;
+ const la=lever(ax,az,nx,nz),lb=lever(bx,bz,nx,nz);
+ const ta=lever(ax,az,tx,tz),tb=lever(bx,bz,tx,tz);
+ const e=closing<1.2?0:.075;
+ const {j,jt}=contactImpulse71(closing,rub,e,.32,
+   inv+A.ii*la*la+B.ii*lb*lb,
+   inv+A.ii*ta*ta+B.ii*tb*tb,
+   A.ii*la*ta+B.ii*lb*tb);
+ impulse58(A,ax,az,-j*nx-jt*tx,-j*nz-jt*tz);
+ impulse58(B,bx,bz,j*nx+jt*tx,j*nz+jt*tz);
+ const mag=hypot(j,jt);
+ let dv=j*A.im;
  if(closing<.65&&abs(rub)<4)return;
  let last=contacts58.get(b);
  if(last&&last.a===a&&time-last.t<.32&&mag<last.j*1.8)return;
  contacts58.set(b,{a,t:time,j:mag});
  let [cx,cz]=damage58(A,ax,az,dv);
- damage58(B,bx,bz,mag*B.im);
+ damage58(B,bx,bz,j*B.im);
  if(a!==player)return;
  let severity=dv+.13*min(abs(rub),14)*min(1,dv);
  if(severity<.48)return;
@@ -116,7 +131,8 @@ function settle58(a,dt){
  a.twist=clamp(a.twist+a.spinRate*dt,-1.33,1.33);
  if(a===player){
   let x=cos(a.yaw)*a.sway*dt,z=-sin(a.yaw)*a.sway*dt;
-  if(layout!==2||atCity(a.x+x,a.s+z)){a.x+=x;a.s+=z}else a.sway*=-.16;
+  if(layout===2&&(abs(x)+abs(z)>1e-5))cityDrive(dt,x,z,false);
+  else{a.x+=x;a.s+=z}
   if(!a.tumbling)a.sway*=exp(-dt*(a.lift>.02?.08:2.65-1.1*wet)*(cfg.esp?1:.81));
   return
  }
@@ -128,14 +144,39 @@ function settle58(a,dt){
  a.x+=a.ox;a.s+=a.oz;
  if(abs(a.kx)+abs(a.kz)>1)a.brake=true
 }
+// Fixed obstacle: cancel approach into its face; preserve the velocity
+// along the wall except for a bounded scrape impulse at the contact point.
+function solidHit71(a,nx,nz,scrapeGrip=.26){
+ const b=collisionBody(a);
+ const overlap=b.w*(b.rx*nx+b.rz*nz),along=b.l*(b.fx*nx+b.fz*nz);
+ // A face-on hit uses its centre; at an angle the leading corner carries torque.
+ const px=b.rx*b.w*clamp(overlap/(b.w*.30),-1,1)+b.fx*b.l*clamp(along/(b.l*.30),-1,1);
+ const pz=b.rz*b.w*clamp(overlap/(b.w*.30),-1,1)+b.fz*b.l*clamp(along/(b.l*.30),-1,1);
+ const [u,v]=impactVelocity(a);
+ const tx=nz,tz=-nx,ln=lever(px,pz,nx,nz),lt=lever(px,pz,tx,tz);
+ const closing=u*nx+v*nz+ln*a.spinRate;
+ if(closing<=0)return 0;
+ const rub=u*tx+v*tz+lt*a.spinRate;
+ const {j,jt}=contactImpulse71(closing,rub,closing>2?.06:0,scrapeGrip,
+   b.im+b.ii*ln*ln,b.im+b.ii*lt*lt,b.ii*ln*lt);
+ impulse58(b,px,pz,-j*nx-jt*tx,-j*nz-jt*tz);
+ const dv=j*b.im;
+ if(a!==player||closing<.85||dv<.45)return dv;
+ const cx=px*b.rx+pz*b.rz,cz=px*b.fx+pz*b.fz;
+ if(a.wallHit71!=null&&time-a.wallHit71<.24&&dv<(a.wallForce71||0)*1.65)return dv;
+ a.wallHit71=time;a.wallForce71=dv;
+ a.lastImpact={dv,closing,impulse:hypot(j,jt),x:cx,z:cz,at:time};
+ if(dv>2.5){a.jet=0;a.boost=false;delay=max(delay,.15);a.driftTime=0}
+ hit(a,dv,Math.sign(cx)||Math.sign(nx)||1,cx,cz,abs(rub));
+ return dv
+}
 function bound58(a){
- if(layout===2||abs(a.x)<half63(a.s)-3.35)return;
- let b=collisionBody(a),edge=half63(a.s)-.12-projected58(b,1,0),x=clamp(a.x,-edge,edge);
+ if(layout===2||abs(a.x)<half63(a.s)-3.9)return;
+ const b=collisionBody(a),edge=max(.2,half63(a.s)-.12-projected58(b,1,0)),x=clamp(a.x,-edge,edge);
  if(x===a.x)return;
- let side=Math.sign(a.x);
+ const side=Math.sign(a.x);
  offset58(a,x-a.x,0);
- if(a===player&&a.sway*side>0){if(abs(a.sway)>3)hit(a,abs(a.sway),side);a.sway*=-.18}
- if(a!==player&&a.kx*side>0)a.kx*=-.18
+ if(a.lift<.95)solidHit71(a,side,0,.23)
 }
 function resolveCars58(cars){
  for(let a of cars)collide58(player,a);
@@ -237,11 +278,14 @@ function followPlayer(car,speed,lead,along,across,dt){
 // Vertical centre of mass, angular momentum about the longitudinal axis,
 // and a rectangular support envelope for tyre, side and roof contact.
 function launchImpact(p,dv,side,end){
- if(p.tumbling||dv<10)return;
+ if(p.tumbling)return;
  const c=spec(),lateral=clamp(side/c.width,-1,1);
- p.tumbling=true;p.riseSpeed=min(7,(dv-10)*(.245+.093*abs(lateral)));
- p.bankSpeed=clamp(lateral*(dv-10)*.49,-9,9);
- p.nodSpeed=clamp(end*(dv-10)*.016,-1.65,1.65);
+ // A nudge, scrape or square frontal collision should not launch the car.
+ const threshold=abs(lateral)>.34?12.5:21;
+ if(dv<threshold)return;
+ p.tumbling=true;p.riseSpeed=min(7,(dv-threshold)*(.24+.09*abs(lateral)));
+ p.bankSpeed=clamp(lateral*(dv-threshold)*.53,-9,9);
+ p.nodSpeed=clamp(end*(dv-threshold)*.018,-1.65,1.65);
  p.boost=false;p.jet=0;p.cornerRate=0;
  if(vehiclePhysics)vehiclePhysics.startFlight(p,c)
 }
@@ -282,7 +326,7 @@ function finishRoll(p){
  if(vehiclePhysics?.flying===p)vehiclePhysics.flying=null;
  p.tumbling=p.rapierFlight=false;p.righting=null;
  p.roofTime=p.bank=p.nod=p.lift=p.riseSpeed=p.nodSpeed=p.bankSpeed=p.scraping=0;
- p.slip=p.twist=p.spinRate=0
+ p.slip=p.twist=p.spinRate=p.tireYaw71=p.tireLat71=0
 }
 function settleRoll(p,c,dt,settled,contact){
  const tipped=cos(p.bank)*cos(p.nod)<.6;
