@@ -128,7 +128,7 @@ function drive(dt){
  const c=spec(),u=abs(p.v),dir=p.tumbling?0:input.turn||((input.right?1:0)-(input.left?1:0));
  const hand=!!input.hand&&p.v>6,stop=!!input.brake;
  // Progressive steering rack. Faster on reversal and around centre.
- let tune70=chassis70(c);tune70.esp=cfg.esp;tune70.inertia*=1-.02*tuning[7];let reverse=dir*p.steer<0;
+ let tune70=chassis70(c);tune70.inertia*=1-.02*tuning[7];let reverse=dir*p.steer<0;
  const response=[.77,1,1.21][cfg.profile];
  // Rack response follows axle load and speed. Keep countersteering immediate.
  let slow=1-ease((u-6)/23);
@@ -265,8 +265,9 @@ function drive(dt){
  if(p.tumbling){p.v=before*exp(-.012*dt);yawRate=p.cornerRate=0;p.slip*=exp(-dt*4)}
  // Integrate heading in world space. Only the road coordinate frame turns.
  const rateWorld=yawRate*(1+.12*ease((25-abs(p.v))/13));
- const move=roadTires71(p,c,tune70,rateWorld,acc,gripRoad,dt);
- const dx=move.x,dz=move.z;
+ const move=vehiclePhysics?vehiclePhysics.step(p,c,rateWorld,dt,gripRoad):null;
+ if(!move)p.yaw=delta(p.yaw+rateWorld*dt);
+ const dx=move?move.x:dt*p.v*sin(p.yaw),dz=move?move.z:dt*p.v*cos(p.yaw);
  if(layout===2)cityDrive(dt,dx,dz);
  else{
   p.s+=dz/max(.67,1-bend*p.x);
@@ -274,8 +275,8 @@ function drive(dt){
   p.yaw=delta(p.yaw-delta(angle(p.s)-a));
  }
  settle58(p,dt);
- p.skid=abs(p.tireLat71)>2.6||abs(p.sway)>3||abs(p.twist)>.19||spinLoss>.15||!cfg.absOn&&stop&&u>15||p.hand69>.36||abs(p.slip)>.145;
- suspension(p,c,dt,(p.v-before)/dt,p.tireYaw71*p.v);
+ p.skid=abs(p.sway)>3||abs(p.twist)>.19||spinLoss>.15||!cfg.absOn&&stop&&u>15||p.hand69>.36||abs(p.slip)>.145;
+ suspension(p,c,dt,(p.v-before)/dt,yawRate*speed);
  stepImpact(p,c,dt);
  speedTest(p,before,dt);
  if(time>(p.pulse80||0)&&u>9&&(p.skid||p.boost||cfg.pave63===2&&landscape()||p.rpm>c.redline*.93)){

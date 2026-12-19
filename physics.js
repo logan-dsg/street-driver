@@ -7,9 +7,10 @@ class VehiclePhysics{
  constructor(R){
   this.R=R;
   const world=()=>new R.World({x:0,y:0,z:0});
-  this.contacts=world();
+  this.motion=world();this.contacts=world();
+  this.chassis=this.body(this.motion);
   this.pair=[this.body(this.contacts),this.body(this.contacts)];
-  
+  this.owner=null;this.lateral=0;
  }
  // Simulate vertical translation and free roll/pitch in the local road frame.
  // Reuse the same ground and hull for the next contact.
@@ -60,6 +61,26 @@ class VehiclePhysics{
   Object.assign(slot,{w,h,l,mass});
   slot.box.setHalfExtents({x:w,y:h,z:l});slot.box.setMass(mass);
   slot.body.recomputeMassPropertiesFromColliders()
+ }
+ step(p,c,rate,dt,grip){
+  const slot=this.chassis,b=slot.body;
+  this.configure(slot,c.width,c.height*.5,2.39*c.size,c.mass*(1-.02*levels20()[7]));
+  const yaw=p.yaw;
+  if(this.owner!==p||!time||time<=dt*1.1||p.tumbling||abs(p.v)<.4)this.lateral=0;
+  this.owner=p;
+  const side=this.lateral;
+  b.setTranslation({x:0,y:0,z:0},true);
+  b.setRotation({x:0,y:sin(yaw/2),z:0,w:cos(yaw/2)},true);
+  b.setLinvel({x:p.v*sin(yaw)+side*cos(yaw),y:0,z:p.v*cos(yaw)-side*sin(yaw)},true);
+  b.setAngvel({x:0,y:rate,z:0},true);
+  // Limited lateral tyre impulse. Retain sideways momentum on low grip.
+  const correction=clamp(-side*(1-exp(-dt*max(3,18*grip))),-13*grip*dt,13*grip*dt)*slot.mass;
+  b.applyImpulse({x:correction*cos(yaw),y:0,z:-correction*sin(yaw)},true);
+  this.motion.timestep=dt;this.motion.step();
+  const q=b.rotation(),v=b.linvel();
+  p.yaw=delta(2*atan2(q.y,q.w));
+  this.lateral=clamp(v.x*cos(p.yaw)-v.z*sin(p.yaw),-3.5,3.5);
+  return b.translation()
  }
  solve(A,B,dx,dz,au,av,bu,bv){
   // Elevation is checked in collide58. Extrude the footprint so even a deep
