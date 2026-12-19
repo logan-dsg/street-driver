@@ -136,8 +136,10 @@ function dueFrame93(ms,rate){
  due93+=step*(1+max(0,floor((ms-due93+.65)/step)));
  return true
 }
+// Recovery uses active wall time, independent of FPS caps and crash slow motion.
+let rollClock73=0,rollPlaying73=false;
 document.addEventListener('visibilitychange',()=>{
- last=accum=due93=0;rate93=-1;perfManager.reset();clearInput()
+ rollPlaying73=false;last=accum=due93=0;rate93=-1;perfManager.reset();clearInput()
 });
 function loop(ms){
  if(document.hidden){requestAnimationFrame(loop);return}
@@ -160,8 +162,10 @@ function loop(ms){
  if(state==='replay')replayStep(dt);
  if(state!=='replay'&&state!=='map'&&state!=='pause'&&state!=='finish'&&state!=='photo')clock+=dt;
  if(state==='play'){
+ if(rollPlaying73)rollClock73+=max(0,elapsed);
+ rollPlaying73=true;
  accum+=dt*(slow60>0?.36:1);slow60=max(0,slow60-dt);while(accum>=1/120&&state==='play'){drive(1/120);accum-=1/120}
- }else accum=0;
+ }else{accum=0;rollPlaying73=false}
  perfManager.frame++;rendering(dt);sound();requestAnimationFrame(loop)
 }
 home();requestAnimationFrame(loop);

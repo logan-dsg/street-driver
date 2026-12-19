@@ -95,3 +95,40 @@ for(const drive of ['RWD','FWD','AWD'])for(const v of [-12,.001,1,2,3,7,22,48,95
  }
  console.log('PASS: head-on and offset collisions, momentum/energy, separation, wall slide, city barrier, rollover thresholds');
 }
+
+;(async()=>{
+ const ctx={...sandbox,PI:Math.PI,rollClock73:30,layout:1,wet:0,wx:{snow:0},input:{gas:1,turn:1},shake:0,vehiclePhysics:null};
+ vm.createContext(ctx);
+ const source=fs.readFileSync('contact.js','utf8');
+ const api=vm.runInContext(source+'\n({recoveryDeadline73,stepImpact,settleRoll,finishRoll})',ctx);
+ const c={width:.9,height:1.35,size:1,mass:1300};
+ const build=()=>({bank:2,nod:0,lift:.55,riseSpeed:0,bankSpeed:0,nodSpeed:0,v:13,sway:2,tumbling:true,rightAt73:null,righting:null,roofTime:0});
+ for(const fps of [5,30,60,120]){
+  const p=build();ctx.rollClock73=30;
+  api.recoveryDeadline73(p,c,1/120);assert.equal(p.rightAt73,33);
+  for(let f=1;f<fps*3;f++){
+   ctx.rollClock73=30+f/fps;api.stepImpact(p,c,1/120);
+   assert(p.tumbling,'cannot finish before deadline');
+  }
+  ctx.rollClock73=33;api.stepImpact(p,c,1/120);
+  assert(!p.tumbling&&p.bank===0&&p.nod===0&&p.lift===0&&p.rightAt73===null);
+ }
+ const hop=build();Object.assign(hop,{bank:.04,lift:0,v:18});
+ for(let i=0;i<12;i++)api.settleRoll(hop,c,1/120,true,true);
+ assert(!hop.tumbling&&hop.rightAt73===null,'small jump lands without three-second delay');
+ const R=await import('./rapier.mjs');
+ // The previous suite initializes the shared Wasm module before this microtask.
+ await R.init();
+ const Ph=vm.runInContext(fs.readFileSync('physics.js','utf8')+'\nVehiclePhysics',ctx);
+ const engine=ctx.vehiclePhysics=new Ph(R);
+ let seen=null;
+ const p=build();Object.assign(p,{bank:0,lift:0,bankSpeed:7,riseSpeed:3});
+ engine.startFlight(p,c);
+ for(let i=0;i<700&&p.tumbling;i++){
+  ctx.rollClock73=50+i/120;api.stepImpact(p,c,1/120);
+  if(p.rightAt73!=null&&seen==null)seen=p.rightAt73;
+  if(seen!=null&&ctx.rollClock73<seen-1e-8)assert(p.tumbling);
+ }
+ assert(seen!=null&&!p.tumbling&&Math.abs(ctx.rollClock73-seen)<1/120+1e-6&&engine.flying===null);
+ console.log('PASS: exact 3-second rollover at 5/30/60/120 FPS, held controls, normal jumps, and Rapier flight');
+})().catch(e=>{console.error(e);process.exitCode=1});
