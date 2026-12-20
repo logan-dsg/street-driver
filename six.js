@@ -141,7 +141,7 @@ function travel60(m,k){
  for(let j=0;j<3;j++)for(let i=0;i<15;i++)m.box(14+sin(i*.52),37-j*1.6,57+i*.66,.24,1.62,.72,[0xd51c31,0xffffff,0x12a050][j]);
  m.box(-14,5,31,3.1,10,3.1,0xf6daa3);frustum56(m,-14,10,31,2,.04,4,0xffc13d,12,6)
  }
- if(wrap(k,7)===4){
+ if(wrap(k,7)===4&&!railSite60(k)){
  m.box(0,8.65,60,360,1.36,5,0x444c60);
  for(let d of [-1,1]){m.box(14*d,4.4,60,2.6,8.8,4,0x7a8695);m.box(0,9.5,60+d*1.2,360,.22,.18,0x818698)}
  }
@@ -229,7 +229,56 @@ function altGauge60(x,y,p){
  text('км/ч    '+(p.gear||'R'),x,y+34,14,white,'center');
  box(x-43,y+57,86,6,'#ffffff30',3);box(x-43,y+57,86*p.dialNos,6,'#5de4ff',3)
 }
-let jet60,rail60;
+// One rigid rail frame for both the viaduct and train, including lane
+// tapers, road grade, reflection passes and floating-origin rebases.
+const railHalf60=132,railTop60=10.13,railGauge60=.82,trainHalf60=27.8,railRun60=railHalf60-trainHalf60-5.2;
+let jet60,rail60,railDeck60;
+function railSite60(k){
+ const metres=k*120+60;
+ if(!cfg.tour60||wrap(k,7)!==4||varzob82(metres))return false;
+ // Only Miami has a deliberately reserved viaduct corridor. Other
+ // cities keep their own scenery rather than spawning a floating train.
+ return city60(metres)===4
+}
+function railTravel60(t,k){return railRun60*sin(TAU*t/37+(wrap(k,17)+1)*.79)}
+function makeRailDeck60(m){
+ const deck=0x687280,ledge=0xa3a9b1,pier=0x838a8f;
+ m.box(0,9.44,0,5.93,1.12,2*railHalf60,deck);
+ m.box(0,10.01,0,5.91,.19,2*railHalf60,0x84858b);
+ for(const side of [-1,1]){
+  m.box(side*railGauge60,railTop60-.039,0,.138,.078,2*railHalf60,0xc2c8ca);
+  m.box(side*2.9,10.26,0,.18,.55,2*railHalf60,ledge);
+  m.box(side*2.99,10.44,0,.065,.068,2*railHalf60,0x3a4657);
+  for(const z of [25,55,85,115]){
+   const x=side*z;
+   m.box(0,-5.85,x,2.5,29.4,2.6,pier);
+   m.box(0,8.77,x,4.9,.58,3.7,0x727e87);
+   m.box(0,8.49,x,3.5,.3,2.98,0x5a6770);
+   for(const d of [-1,1])m.box(d*1.2,9.16,x,.52,.23,.66,0x494e56)
+  }
+  m.box(0,10.56,side*(railHalf60-.72),2.6,.98,.55,0x58616e);
+  for(const x of [-.66,.66])m.box(x,10.92,side*(railHalf60-.71),.22,.13,.31,0xff765c,6)
+ }
+}
+function makeTrain60(m){
+ for(let j=0;j<4;j++){
+  const z=(j-1.5)*14;
+  m.box(0,1.58,z,2.83,2.50,13.55,0xb6d0d9);
+  m.box(0,2.89,z,2.53,.27,12.7,0x626e7d);
+  m.box(0,1.87,z,2.89,1.01,12.95,0x243747);
+  m.box(0,1.12,z,2.91,.17,13.44,0xe0653a);
+  for(let i=-3;i<=3;i++)m.box(0,1.92,z+i*1.74,2.906,.64,1.39,0xffd49c,6);
+  for(const bogie of [-4.5,4.5]){
+   m.box(0,.25,z+bogie,1.58,.49,1.32,0x292f36);
+   for(const d of [-1,1])m.box(d*railGauge60,.19,z+bogie,.31,.38,1.06,0x25272d);
+  }
+  if(j===0||j===3){
+   const end=j===0?-1:1;
+   m.box(0,2,z+end*6.79,2.38,1.03,.058,0x204355);
+   for(const d of [-1,1])m.box(d*.89,.95,z+end*6.8,.35,.19,.064,0xffe2b4,6);
+  }
+ }
+}
 function transport60(){
  if(!landscape())return;
  if(!jet60){
@@ -240,19 +289,26 @@ function transport60(){
  m.q([0,8,0],[0,13,0],[s*13,4,0],[s*13,2,0],0xc4d4ec);
  m.box(s*12.9,3,0,.21,.48,.21,s>0?0x32ff8a:0xff3223,6);m.box(s*3,8,0,1.48,3,1.5,0x848eab)
  }
- jet60=m.bake();
- m=new Mesh();
- for(let j=0;j<5;j++){
- m.box(0,0,j*16,3,3,15.75,0xb6d0d9);m.box(0,.54,j*16,3.14,.91,15,0x213141);m.box(0,-.32,j*16,3.14,.23,15.7,0xff4b26,6);
- for(let i=0;i<6;i++)m.box(0,.55,j*16-6.25+i*2.5,3.16,.69,1.87,0xffc791,6)
- }
- rail60=m.bake()
+ jet60=m.bake()
  }
  let k=floor((player.s+distanceBase)/120);
- for(let j=k-1;j<=k+3;j++){
- let z=j*120+60-distanceBase;
- if(!varzob82(z+distanceBase)&&cfg.tour60&&wrap(j,7)===4)rail60(road(z,wrap(time*24,360)-178,11),rot(PI/2+angle(z)));
- if(wrap(j,7)===3)jet60(road(z,wrap(time*31,400)-190,36+sin(time)*2),rot(0,0,-PI/2))
+ for(let j=k-3;j<=k+4;j++){
+  const z=j*120+60-distanceBase;
+  if(railSite60(j)){
+   const center=road(z);
+   if(visible(center,railHalf60,perfManager.compact?170:310)){
+    if(!railDeck60){
+     const deck=new Mesh(),train=new Mesh();
+     makeRailDeck60(deck);makeTrain60(train);
+     railDeck60=deck.bake();rail60=train.bake()
+    }
+    const basis=rot(PI/2+angle(z));
+    const run=railTravel60(time,j);
+    railDeck60(center,basis);
+    rail60(add(center,trans(basis,[0,railTop60,run])),basis)
+   }
+  }
+  if(j>=k-1&&j<=k+3&&wrap(j,7)===3)jet60(road(z,wrap(time*31,400)-190,36+sin(time)*2),rot(0,0,-PI/2))
  }
 }
 // A staggered scan keeps the car-following cost bounded at high density.

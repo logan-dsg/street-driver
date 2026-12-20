@@ -300,8 +300,10 @@ function scenery56(m,side,k,type){
  }
  // Sparse vegetation from the neighbouring biome on the shared verge.
  let oldSeed=seed;
+ const railCrossing=railSite60(k);
  for(let i=0;i<8;i++){
- let z=i*15+7,w=visualWeights31(k*120+z),x=side*(type?17.5:19.8);
+ let z=i*15+7;if(railCrossing&&abs(z-60)<17)continue;
+ const w=visualWeights31(k*120+z),x=side*(type?17.5:19.8);
  for(let id=1;id<=4;id++){
  if(id===type||w[id]<=.055||!visualProp31(k,z+id*.51,side,w[id]*.91))continue;
  if(id===1)fir56(m,x,z,4+6*w[id]);
@@ -337,7 +339,7 @@ function scenery56(m,side,k,type){
    jungle56(m,side*(11.8+rnd()*3),z+4,3.7+rnd()*4)
   }
  }else{
-  for(let i=0;i<(side<0?11:3);i++){const z=6+i*(side<0?10:42);if(visualProp31(k,z,side,visualWeights31(k*120+z)[4]))palm56(m,side*(13+rnd()*7),z,8+rnd()*7)}
+  for(let i=0;i<(side<0?11:3);i++){const z=6+i*(side<0?10:42);if((!railCrossing||abs(z-60)>=17)&&visualProp31(k,z,side,visualWeights31(k*120+z)[4]))palm56(m,side*(13+rnd()*7),z,8+rnd()*7)}
   if(cfg.tour60&&city60(k*120+60)===4)return; // Authored Miami beach and street.
   if(side<0){
    for(let i=0;i<11;i++)jungle56(m,-23,i*11,8+rnd()*12)
@@ -586,10 +588,21 @@ function composeScenery56(m,k){
  if(kind==='miami'){
   // Roadside hotel frontage on the inland side, separate pedestrian beach
   // promenade on the ocean side, with a visible causeway-scale focal point.
+  const trainCrossing=railSite60(k);
   const hotels=[0xf2b8b6,0x80cfc4,0xf1ddb8,0xb4bcdf,0xd3eadb,0xffc99d];
   for(let j=0;j<6;j++){
    const z=10+20*j,a=wrap(k+j,6),c=hotels[a],h=7.8+(a%3)*1.62;
    const x=20.5+(a%2)*1.7;
+   if(trainCrossing&&(j===2||j===3)){
+    // Keep the cross-rail corridor open. The taller hotel bays give
+    // way to a low plaza with retaining walls and benches.
+    B(-21,.03,z,11,.43,16.5,0xdab9a1);
+    for(const d of [-1,1]){
+     B(-21+d*3.05,.48,z,1.35,.55,5.7,c);
+     B(-21+d*3.05,.78,z,1.2,.13,5.45,0x557c6c)
+    }
+    continue
+   }
    B(-x,h*.5,z,10.6,h,17.5,c);
    B(-x,h+.35,z,10.9,.72,18.07,0xffeadd);
    B(-x-1.1,h+1.4,z,6.3,1.53,10.8,c);
@@ -611,6 +624,7 @@ function composeScenery56(m,k){
   }
   for(let j=0;j<7;j++){
    const z=8+j*17,x=13.8+(j%2)*1.34;
+   if(trainCrossing&&abs(z-60)<17)continue;
    palm56(m,x,z,8.1+2.6*sin(j+k)**2);
    B(x,.09,z,1.7,.22,1.9,0xc6a28b);
    if(j%2===0){
