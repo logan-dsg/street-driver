@@ -25,11 +25,12 @@ function highwayTile(j,k=null,type=0){
  let m=new Mesh();
  const touring=k!==null&&cfg.tour60&&!varzob82(k*120+60),tokyo=touring&&city60(k*120+60)===0;
  const miami=touring&&city60(k*120+60)===4;
- const authored=k!==null&&(['city','dushanbe','khujand','autobahn'].includes(vergeProfiles53[vergeRegion53(k*120+60)][0]));
+ const expanded=touring&&extraTour58(),place=expanded?city60(k*120+60):-1;
+ const authored=k!==null&&!expanded&&(['city','dushanbe','khujand','autobahn'].includes(vergeProfiles53[vergeRegion53(k*120+60)][0]));
  if(tokyo){
   const strength=visualWeights31(k*120+60)[5];
   tokyoTile31(m,k,strength)
- }else if(touring&&!miami)travel60(m,k);
+ }else if(touring&&!miami&&!expanded)travel60(m,k);
  if(k===null)stretch(m,-10,10,0,120,0,0xffffff,5);
  if(k===null)stretch(m,-380,380,0,120,-.28,0x4a5057,14);
  for(let side of [-1,1]){
@@ -49,7 +50,7 @@ function highwayTile(j,k=null,type=0){
  if(k!==null)scenery56(m,side,k,type);
  if(type)continue;
  // Raised pedestrian paths, planted verges and pools of light.
- path91(m,side);if(tokyo||authored)continue;
+ path91(m,side);if(tokyo||authored||expanded)continue;
  for(let i=0;i<10;i++){
   let z=5+i*12;
   if(j%3===1&&abs(z-76)<9||k!==null&&!visualProp31(k,z,side,visualWeights31(k*120+z)[0]))continue;
@@ -79,8 +80,8 @@ function highwayTile(j,k=null,type=0){
  }}
  }
  }
- if(type===1&&wrap(k,5)===2)gallery58(m,isJourney()&&(k===62||k===72));
- if(!tokyo&&!type&&j%3===1){
+ if(!expanded&&type===1&&wrap(k,5)===2)gallery58(m,isJourney()&&(k===62||k===72));
+ if(!expanded&&!tokyo&&!type&&j%3===1){
  m.box(0,8.9,76,168,1.47,14,0x464957);
  for(let i=-5;i<=5;i++){
   m.box(i*2,8.095,76,.38,.34,14,0x252e42);
@@ -93,7 +94,7 @@ function highwayTile(j,k=null,type=0){
  m.box(0,10,76+side*6.8,166,.76,.34,0x868d95);
  m.box(0,9.68,76+side*7.12,164,.076,.063,0xffac68,6)
  }}
- if(!tokyo&&!type&&j%2===0){
+ if(!expanded&&!tokyo&&!type&&j%2===0){
  for(let side of [-1,1])m.box(side*10.52,3.9,28,.29,7.8,.3,0x414452);
  m.box(0,7.69,28,21.42,.39,.49,0x4a4e63);
  banner(m,-4.4,7.03,27.67,8.53,2.04,[1,3,8,6,2][j/2]);banner(m,4.4,7.03,27.67,7.67,2.04,0)
@@ -111,9 +112,8 @@ function highwayTile(j,k=null,type=0){
   if(bridge)passBridge82(m,k,bridge);
   if(riverBanks82(k*120)||riverBanks82(k*120+60)||riverBanks82((k+1)*120))water82(m,k);
   passUtilities82(m,k);
-  roadside(m,k,type,tokyo);
-  if(!tokyo&&!miami)vergeDetails53(m,k);
-  composeScenery56(m,k);
+  if(expanded)composeTour58(m,k,place);
+  else{roadside(m,k,type,tokyo);if(!tokyo&&!miami)vergeDetails53(m,k);composeScenery56(m,k)}
   highwayMesh63(m,k)
  }else vergeDetails53(m,j,0);
  return m.bake()

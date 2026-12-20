@@ -41,3 +41,18 @@ const highwayNew=client(true,false),highwayOld=client(false,false);
 highwayOld('duo.peer=123456');sendLegacy(highwayOld,highwayNew);
 assert(highwayNew('duo.live&&!isJourney()'));
 console.log('PASS mixed versions blocked for Journey, regular highway remains compatible');
+
+const tourHost=client(true,false),tourGuest=client(false,false);
+tourHost('Object.assign(cfg,{tour60:true,city60:13,span:3})');
+for(let i=0;i<5;i++){deliver(tourHost,tourGuest);deliver(tourGuest,tourHost)}
+for(const c of [tourHost,tourGuest])assert(c('duo.live&&!isJourney()&&city60(0)===13&&covered58(300)'));
+function beforeWorld(wire){
+ const a=wire.split(',');
+ if(a.length===27&&+a[7]===0)a[14]=Number(a[14])&~1024;
+ return a.join(',');
+}
+const worldHost=client(true,false),legacyGuest=client(false,false);
+worldHost('Object.assign(cfg,{tour60:true,city60:9})');legacyGuest('duo.peer=123456');
+worldHost('recv61(duo,'+JSON.stringify(beforeWorld(legacyGuest('pump61(duo);wire')))+')');
+assert(worldHost('!duo.live&&duo.msg.includes("Для новых локаций")'));
+console.log('PASS new world co-op matches terrain and protects old clients');

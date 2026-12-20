@@ -55,16 +55,17 @@ function program(v,f){
 const cameraGL='uniform vec3 eye; uniform mat3 cam; uniform vec2 lens; uniform float dusk;\n';
 let eye,cam,lens,W,H;
 const quietScenery31=Object.freeze([1,0,0,0,0,0,0]);
-let visualDistance31=NaN,visualFrame31=null;
+let visualDistance31=NaN,visualFrame31=null,skyTint58=null;
+const plainSky58=[0,0,0,0];
 function visualFrameAt31(){
  if(inStudio||!player||!landscape())return quietScenery31;
  const m=player.s+distanceBase;
- if(visualDistance31!==m||!visualFrame31){visualDistance31=m;visualFrame31=visualWeights31(m)}
+ if(visualDistance31!==m||!visualFrame31){visualDistance31=m;visualFrame31=visualWeights31(m);skyTint58=extraTour58()?tourSky58(m):plainSky58}
  return visualFrame31
 }
 function inTokyo32(){return visualFrameAt31()[5]>.5}
 function setup(p,d){
- gl.useProgram(p.p);let u=p.u;const visual=visualFrameAt31();if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0,t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
+ gl.useProgram(p.p);let u=p.u;const visual=visualFrameAt31();if(u.tintTour58)gl.uniform4fv(u.tintTour58,!inStudio&&player&&landscape()?skyTint58||plainSky58:plainSky58);if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0,t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
 }
 let bank90=0;
 function begin(a,b,fov,d=0,scale=1){

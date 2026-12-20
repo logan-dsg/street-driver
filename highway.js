@@ -144,7 +144,8 @@ function lanesHud80(mid){
 let profile82=null;
 function pass82(){
  const journey=typeof isJourney==='function'&&isJourney();
- const span=journey?5760:spans[cfg.span],tour=!!cfg.tour60,start=tour?(cfg.city60||0):cfg.land;
+ if(!journey&&extraTour58())return null;
+ const span=journey?5760:spans[cfg.span],tour=!!cfg.tour60,start=tour?cityStart58():cfg.land;
  if(!span)return null;
  let h=profile82;
  if(h&&h.span===span&&h.tour===tour&&h.start===start&&h.journey===journey)return h;
@@ -175,8 +176,8 @@ function sample82(s,key){
  return key==='loss'?b+floor((s-h.first+h.fade)/h.period)*v[h.len]:b
 }
 const z70=s=>s-sample82(s,'loss');
-const bend63=s=>sample82(s,'dx')+min(2,cfg.bend63)*(1-weight82(s))*(16*sin(s*.0091)+5*sin(.017*s+.9));
-const rise63=s=>sample82(s,'height')*(1+.12*cfg.hill63)+cfg.hill63*(4.2*sin(s*.0121+.7)+1.32*sin(s*.0203));
+const bend63=s=>extraTour58()?tourShape58(s,false):sample82(s,'dx')+min(2,cfg.bend63)*(1-weight82(s))*(16*sin(s*.0091)+5*sin(.017*s+.9));
+const rise63=s=>extraTour58()?tourShape58(s,true):sample82(s,'height')*(1+.12*cfg.hill63)+cfg.hill63*(4.2*sin(s*.0121+.7)+1.32*sin(s*.0203));
 const yaw63=s=>atan2(bend63(s+.5)-bend63(s-.5),z70(s+.5)-z70(s-.5));
 function path63(s){return [bend63(s+distanceBase),rise63(s+distanceBase),z70(s+distanceBase)-z70(distanceBase)]}
 // Tile-local geometry and driving coordinates share an absolute longitudinal parameter.
@@ -211,7 +212,7 @@ function highwayMesh63(m,k){
  }
  if(cfg.events63&&(n>2||!isJourney()))events63(m,k,w);
  const d=m.data,base=k*120;
- if(!cfg.bend63&&!cfg.hill63&&!spans[cfg.span])return;
+ if(!cfg.bend63&&!cfg.hill63&&!spans[cfg.span]&&!extraTour58())return;
  // Exact longitudinal stations are shared by facades, railings and road strips.
  const stations=new Map(),origin=z70(base),tourPass=typeof isJourney==="function"&&isJourney()&&k>=40&&k<60;
  for(let i=0;i<d.length;i+=13){
@@ -249,7 +250,7 @@ function events63(m,k,w){
  }
 }
 function hour63(t){return wrap(cfg.mins63/60+t*[0,1,5,10,30][cfg.rate63]/3600,24)}
-function sun63(t){if(isJourney())return .04+.91*ease(clamp(duo?.live?duo.clock/440:(player.s+distanceBase)/journeyLength,0,1));return cfg.day===4?.02+.96*ease((cos(hour63(t)*TAU/24)+.22)/1.04):[.52-.46*cos((t+17)/36),.02,.42,.98][cfg.day]}
+function sun63(t){if(isJourney())return .04+.91*ease(clamp(duo?.live?duo.clock/440:(player.s+distanceBase)/journeyLength,0,1));if(cfg.day===0&&landscape()&&extraTour58())return tourDusk58(player.s+distanceBase,t);return cfg.day===4?.02+.96*ease((cos(hour63(t)*TAU/24)+.22)/1.04):[.52-.46*cos((t+17)/36),.02,.42,.98][cfg.day]}
 function count63(task=task60,lanes=laneCount63()){
  let n=[1,7].includes(task)?max(28,cfg.density):cfg.density;
  let h=hour63(0);

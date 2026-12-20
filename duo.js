@@ -2,7 +2,7 @@
 // Session-only room. Never commit the host's route preferences to the guest profile.
 let duo=null;
 // Journey terrain revision bit is used only in non-driving frames, where bit 9 was free.
-const journeyRev61=512;
+const journeyRev61=512,worldRev61=1024;
 const route61=['density','trafficSpeed','flow','land','span','highWeather','day','tour60','city60','cap'];
 const now61=()=>performance.now(),id61=()=>100000+crypto.getRandomValues(new Uint32Array(1))[0]%899999;
 function exit61(){
@@ -107,7 +107,7 @@ function pump61(d){
  const p=player,on=d.live;
  let bits=on?(+p.brake|(+p.boost<<1)|(+high60(p)<<2)|((p.signal62===-1?3:p.signal62||0)<<4)|(+!!p.long62<<6)|((state!=='play'||count>0)<<3)):8;
  if(d.host&&d.journey)bits|=128;
- if(!on)bits|=journeyRev61;
+ if(!on)bits|=journeyRev61|worldRev61;
  if(on){
   if(input.horn||keyState.KeyH)bits|=256;
   bits|=min(1023,passes)<<9;
@@ -134,8 +134,9 @@ function recv61(d,msg){
  if(a.length!==27||!a.every(Number.isSafeInteger)||a[0]!==61||a[1]!==+d.code||a[2]===d.id||a[2]<100000||a[2]>999999||d.peer&&a[2]!==d.peer||a[3]&&a[3]!==d.id||a[4]!==+!d.host||a[5]<=d.seen||a[8]<0||a[8]>=fleet.length||a[9]<0||a[9]>7||abs(a[10])>1e9||abs(a[11])>1700||abs(a[12])>15000||abs(a[13])>6500||a[15]<0||a[15]>1e8)return;
  const t=now61();
  if(!d.live&&!a[7]&&(a[14]&journeyRev61))d.journeyRev=true;
+ if(!d.live&&!a[7]&&(a[14]&worldRev61))d.worldRev=true;
  if(!d.live&&!d.host){
- let vals=a.slice(16,26);d.extra63=decode63(a[26]);if(!d.extra63)return;if(vals.some((n,i)=>n<0||n>[40,180,1,4,23,7,4,1,6,300][i])||vals[1]<20)return;
+ let vals=a.slice(16,26);d.extra63=decode63(a[26]);if(!d.extra63)return;if(vals.some((n,i)=>n<0||n>[40,180,1,4,23,7,4,1,13,300][i])||vals[1]<20)return;
  d.route=Object.fromEntries(route61.map((k,i)=>[k,vals[i]]))
  }
  if(!d.live&&d.lan&&d.host&&!a[3])return;
@@ -145,6 +146,8 @@ function recv61(d,msg){
  }
  if(!d.live&&a[3]===d.id){
  if((d.host?d.journey:!!(a[14]&128))&&!d.journeyRev)return fail61(d,'Для Journey обновите игру на обоих устройствах');
+ const newTour=d.host?extraTour58():(d.route?.tour60&&d.route.city60>=7);
+ if(newTour&&!(d.host?d.journey:(a[14]&128))&&!d.worldRev)return fail61(d,'Для новых локаций обновите игру на обоих устройствах');
  d.saved=Object.fromEntries([...route61,...options63].map(k=>[k,cfg[k]]));
  if(!d.host)Object.assign(cfg,d.route,d.extra63);
  if(!d.host){d.journey=!!(a[14]&128);d.round=!!(a[14]&0x80000000)}

@@ -1,14 +1,15 @@
 'use strict';
 let indoor=0,driverPos=zero,blur=0;
 const air=`
-uniform float detail30;uniform vec3 solar60;uniform float tokyo31;
+uniform float detail30;uniform vec3 solar60;uniform float tokyo31;uniform vec4 tintTour58;
 #define sun normalize(vec3(.153+solar60.x,.174-.31*dusk,.973))
 uniform sampler2D grain;uniform vec4 climate,storm;
 vec3 horizon(vec3 rd){
  float warmth=pow(max(0.,dot(rd,sun)),5.);
  vec3 skyLine=mix(mix(vec3(.94,.65,.58),vec3(1.,.819,.58),warmth),mix(vec3(.38,.35,.54),vec3(.90,.44,.40),warmth),dusk);
  vec3 local=climate.x*vec3(.69,.84,.98)+climate.y*vec3(1.,.704,.392)+climate.z*vec3(.63,.82,.752)+climate.w*vec3(.56,.847,.994);
- return mix(skyLine,local/max(dot(climate,vec4(1.)),.0001),dot(climate,vec4(1.))*.82*(1.-.86*dusk));
+ vec3 vanilla=mix(skyLine,local/max(dot(climate,vec4(1.)),.0001),dot(climate,vec4(1.))*.82*(1.-.86*dusk));
+ return mix(vanilla,tintTour58.rgb*(1.-.62*dusk),tintTour58.w*.72);
 }
 vec3 zenith(vec3 rd){
  return mix(horizon(rd),mix(vec3(.14,.31,.54),vec3(.035,.066,.19),dusk),smoothstep(-.04,.52,rd.y));
@@ -33,7 +34,7 @@ void main(){
  m*=.72;
  if(h<m)col=mix(horizon(r),vec3(.12,.145,.26),.22+j*.16);
  }
- if(climate.x>.001||climate.z>.001||climate.y>.001){
+ if(tintTour58.w<.5&&(climate.x>.001||climate.z>.001||climate.y>.001)){
   float f=a*6.283185;
   for(int i=0;i<3;i++){
    float j=float(i),x=f+j*4.;

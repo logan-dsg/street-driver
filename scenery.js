@@ -78,7 +78,7 @@ function routeControls(x){
  let pos=x+636,w=min(550,W-pos-38);
  box(pos,124,w,450,'#091221ed',16,'#ffffff32');
  text(['ПЕЙЗАЖИ','SCENERY','МАНЗАРАҲО'][cfg.lang],pos+23,161,22,white);
- if(cfg.tour60)choice(pos+16,194,w-32,'Старт',places60[cfg.city60||0],d=>cfg.city60=wrap((cfg.city60||0)+d,7));else choice(pos+16,194,w-32,'Старт',zones[cfg.land],d=>cfg.land=wrap(cfg.land+d,5));
+ if(cfg.tour60)choice(pos+16,194,w-32,'Старт',places60[cfg.city60||0],d=>cfg.city60=wrap(cityStart58()+d,places60.length));else choice(pos+16,194,w-32,'Старт',zones[cfg.land],d=>cfg.land=wrap(cfg.land+d,5));
  choice(pos+16,262,w-32,'Смена зон',...cycleVal('span',spans.map(s=>s?(s/1000)+' км':'Фикс.')));
  let n=spans[cfg.span]?5:1;
  for(let i=0;i<n;i++){
@@ -170,6 +170,7 @@ function riverBanks82(s){
  return {a:x,b:x+depth,y:-2.18-2.6*lake,valley,lake,fade}
 }
 function routeWater(s){
+ if(extraTour58()&&landscape()){const edge=tourWater58(s),shift=half63(s-distanceBase)-10;return edge?[[edge[0]-.9+shift,385+shift]]:[]}
  const w=riverBanks82(s);
  if(!w)return [];
  const shift=half63(s-distanceBase)-10;
@@ -252,11 +253,13 @@ function terrainHeight56(x,side,v,w,banks){
 // Use the same cross-section on both sides of a river/lake transition.
 const terrainGrid56=[10.025,12,16,23,29,41,49,71,85,105,149,208,290,398];
 function terrainVergeHeight56(x,side,v,w,banks){
+ if(extraTour58())return worldGround58(v,x,side);
  const h=terrainHeight56(x,side,v,w,banks);
  // The wall footing covers the small clearance above the inner terrain seam.
  return x<=10.03?-.32:x<=12?min(h,.12):h
 }
 function scenery56(m,side,k,type){
+ if(extraTour58())return skyTerrain58(m,side,k);
  // The same height function at the end of one piece and start of the next
  // keeps snow banks, sand and jungle hills continuous as the origin moves.
  const xs=terrainGrid56;
@@ -393,6 +396,7 @@ function gallery58(m,sealed=false){
 function covered58(s){
  if(tunnel(s))return true;
  let metres=distanceBase+s;
+ if(landscape()&&extraTour58())return tourCover58(metres);
  return landscape()&&zoneAt(metres)===1&&wrap(floor(metres/120),5)===2&&abs(wrap(metres,120)-60)<45
 }
 
@@ -401,7 +405,9 @@ function covered58(s){
 function shelter67(s){
  if(!layout)return ease((178-abs(wrap(s)-1020))/115);
  if(!landscape())return 0;
- let m=s+distanceBase,center=300+600*Math.round((m-300)/600);
+ let m=s+distanceBase;
+ if(extraTour58())return tourShelter58(m);
+ const center=300+600*Math.round((m-300)/600);
  if(zoneAt(center)!==1)return 0;
  return ease((105-abs(m-center))/87)
 }

@@ -28,7 +28,7 @@ function rows64(){
  range=(s,k,start,end,step,unit='')=>({...num(s,k,start,end,step,unit),v:Math.round((cfg[k]-start)/step),set:i=>cfg[k]=start+step*i}),
  cam=c('Камера','cam',cams,resetCam),levels=['Выкл','Мало','Средне','Много'];
  if(state==='route')return [
- ['Заезд',c('Режим','run60',runs60),c('Маршрут','tour60',['По регионам','Мировой тур']),cfg.tour60?c('Старт','city60',places60):c('Старт','land',zones),c('Смена локаций','span',spans.map(n=>n?n/1000+' км':'Без смены')),cam],
+ ['Заезд',c('Режим','run60',runs60),c('Маршрут','tour60',['По регионам','Мировой тур']),cfg.tour60?f('Локация старта',places60[cfg.city60]||places60[0],openWorldPicker58):c('Старт','land',zones),c('Смена локаций','span',spans.map(n=>n?n/1000+' км':'Без смены')),cam],
  ['Дорога',c('Количество полос','lanes63',['4','6','8','2','Случайно · 3–8','3']),t('Дорожные работы','events63')],
  ['Трафик',t('Патруль','patrol80'),range('Машин на 680 м','density',0,40,4),range('Скорость потока','trafficSpeed',20,180,10,' км/ч'),c('Движение','flow',['Попутное','Встречное']),c('Транспорт','mix63',['Смешанный','Легковые','Фургоны']),t('Перестроения','smartCars'),t('Час пик по времени старта','rush63')],
  ['Погода',c('Погода на шоссе','highWeather',skyTypes),t('Переменная интенсивность','front63'),t('Грозы','storm60'),t('Боковой ветер','wind60')],
@@ -87,6 +87,7 @@ function row64(o,x,y,w,h){
 function modal64(){
  let m=desk64.modal;
  buttons=[];box(0,0,W,720,'#030812da');
+ if(m.world58){drawWorldPicker58(m);return}
  if(m.items){
  let cols=Math.ceil(m.items.length/6),n=Math.ceil(m.items.length/cols),w=min(W-130,max(525,cols*302)),x=(W-w)/2,y=(720-118-n*82)/2;
  box(x,y,w,118+n*82,'#101d30',18,border64);
@@ -156,10 +157,11 @@ function dashboard64(x){
  line(l+24,341,r-24,341,border64);
  if(roadMenu){
  let total=count63(cfg.run60,[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?places60[cfg.city60]:zones[cfg.land],['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63],skyTypes[cfg.highWeather],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
- details.forEach((s,i)=>text(s,l+24,374+39*i,21,white,'left',false,side-48));
- if(pass82())text('Варзоб через '+(pass82().first/1000).toFixed(1)+' км',l+24,527,17,ice64,'left',false,side-48);
- text(goals60[cfg.run60],l+24,555,18,ice64,'left',false,side-48);
- action64(l+17,587,side-34,80,'НА СТАРТ',()=>start(4),true)
+ details.forEach((s,i)=>text(s,l+24,372+34*i,21,white,'left',false,side-48));
+ const passHint=pass82();if(passHint)text('Варзоб через '+(passHint.first/1000).toFixed(1)+' км',l+24,504,17,ice64,'left',false,side-48);
+ text(goals60[cfg.run60],l+24,531,17,ice64,'left',false,side-48);
+ action64(l+17,553,side-34,39,'Мировой тур · Локации',openWorldPicker58);
+ action64(l+17,599,side-34,68,'НА СТАРТ',()=>start(4),true)
  }else{
  const notes=[
  ['Кнопки, руль или ползунок.','Настрой расположение под палец.'],

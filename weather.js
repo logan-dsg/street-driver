@@ -13,7 +13,9 @@ function atmosphere(p,t){
   rain=.85*front*(1-cold);snow=.87*cold*(1-clear);water=rain+.13*snow;
   fog=.07+.31*front*(1-clear)+.19*snow
  }else{
- if(!level){
+ if(!level&&landscape()&&extraTour58()){
+  [rain,snow,dust,fog,water]=tourWeather58(metres,t,gust);
+ }else if(!level){
   let [city,alps,sand,forest,sea]=zoneMix(metres);
   rain=city*(.34+.29*gust)+forest*(.8+.2*gust)+sea*(.115+.2*gust);
   let valley=weight82(metres);
@@ -34,7 +36,7 @@ function atmosphere(p,t){
  let wave=.5+.5*sin(metres*.0023+t*.033),band=ease((wave-.63)/.37);
  rain*=.73+.27*wave;snow*=.85+.15*wave;dust*=.83+.17*wave;fog=min(1,fog+.27*band);water*=.84+.16*wave
  }
- if(!level&&landscape()&&cfg.front63){
+ if(!level&&landscape()&&cfg.front63&&!extraTour58()){
   const storm=ease((sin(.026*t+.00072*metres)-.24)/.7);
   rain=max(rain*.76,storm*(1-snow)*(1-dust)*.82);
   water=max(rain,water*(.3+.58*storm));fog=min(1,fog+storm*.18)

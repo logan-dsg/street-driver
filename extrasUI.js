@@ -51,6 +51,7 @@ function drivingMap(x){
     const bands=routeWater(row.a);
     if(bands?.length)return bands
    }
+   if(extraTour58())return null;
    // Use the actual rendering shoreline in lane-local coordinates.
    const centre=floor(row.a/120)*120+60,coast=typeof coastLandline56==='function';
    if(coast&&visualWeights31(centre)[4]>.18)return [[row.w+coastLandline56(centre)-10,row.w+388]];

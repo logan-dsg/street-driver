@@ -115,8 +115,8 @@ function damage60(p,severity,side,cx,cz){
  }
 }
 function lamp60(p,d){return (p!==player||visual67())&&p.dentF>.68&&d===(Math.sign(p.lastImpact?.x)||1)}
-const places60=['Токио','Альпы','Дубай','Душанбе','Майами','Автобан','Норвегия'],types60=[0,1,2,0,4,0,1];
-function city60(m){return wrap((cfg.city60||0)+routeIndex82(m),7)}
+const places60=['Токио','Альпы','Дубай','Душанбе','Майами','Автобан','Норвегия','Лас-Вегас','Шотландия','Гонконг','Аризона','Исландия','Амальфи','Роттердам'],types60=[0,1,2,0,4,0,1,2,3,0,2,4,4,0];
+function city60(m){return extraTour58()?tourPart58(m)[0]:wrap(cityStart58()+routeIndex82(m),7)}
 function travel60(m,k){
  let id=city60(k*120+60);
  for(let d of [-1,1]){
