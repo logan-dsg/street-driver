@@ -1,6 +1,6 @@
 'use strict';
 let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
-function resetCam(){cameraBlend=null;lastView=null;resetDriveLook();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
+function resetCam(){cameraBlend=null;lastView=null;resetDriveLook();resetCameraFeel();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
 // Time auxiliary passes independently of display refresh and physics.
 let renderSeconds=0;
 function rendering(dt){
@@ -21,7 +21,8 @@ function speedLens(kmh){
 function renderScene20(dt){
  animate68(dt);arrive66(dt);if(!visual67())clean67(player);
  const p=player,pose=road(p.s,p.x),speed=abs(p.v),menu=['road63','profile62','tune60','home','garage','catalog','modes','records','options','route','shop','paint','driver','effects','opacity','climate','career','lan'].includes(state);
- inStudio=['career','home','garage','shop','paint','catalog'].includes(state);
+ const pausedView=typeof pauseRaceView54==='function'?pauseRaceView54():state==='options'&&prev==='pause';
+ inStudio=!pausedView&&['career','home','garage','shop','paint','catalog'].includes(state);
  const dusk=inStudio?.06:sun63(duo?.live?duo.clock:time);
  sampleWeather(p);
  let target,from,fov,a=angle(p.s);
@@ -31,7 +32,7 @@ function renderScene20(dt){
  photoSlide62();let theta=orbit+a+p.yaw;
  from=add(pose,[-photoZoom*sin(theta),photoHeight,-photoZoom*cos(theta)]);
  target=add(pose,[0,.79,0]);fov=43
- }else if(menu&&!(state==='options'&&prev==='pause')){
+ }else if(menu&&!pausedView){
  let theta=state==='career'?orbit+.83+.08*sin(clock*.4):state==='home'?orbit+.94:['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
  let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=['home','career'].includes(state)?0:inStudio?.162:.118;
  if(state==='career'){
@@ -57,26 +58,33 @@ function renderScene20(dt){
  target=add(focus,trans(rot(a),add([0,spec().height*.54+(state==='home'?-.39:.045)+.46*lift68,0],offset)))
  }else{
  animateRear(dt);
- let far=cfg.cam===1,hood=cfg.cam>=2;
+ let far=cfg.cam===1,cinema=cfg.cam===cinematicCam,hood=!externalCamera(cfg.cam);
  pose[1]+=p.lift*.65;
  const look=clamp(p.cornerRate*.14,-.145,.145)*ease(speed/7);
  p.turnView=damp(p.turnView||0,p.tumbling?0:look,9,dt);
  rev=damp(rev,p.v<-.45?1:0,5,dt);
- let yaw=a+p.yaw+p.slip*.25+p.twist*.255+p.turnView*.56;
- camYaw+=delta(yaw-camYaw)*(1-exp(-dt*(landscape()?6.9:7.9)));const hit=p.lastImpact,age=hit?time-hit.at:99;
+ // A hint of actual travel direction stabilizes the view through lane changes
+ // without following body slip all the way around in a skid.
+ const track=clamp(atan2(p.sway||0,max(7,speed)),-.38,.38)*ease(speed/10);
+ let yaw=a+p.yaw+p.slip*.25+p.twist*.255+p.turnView*.56+(hood||p.tumbling||p.v<0?0:.36*track);
+ camYaw+=delta(yaw-camYaw)*(1-exp(-dt*(hood?(landscape()?6.9:7.9):5.8)));const hit=p.lastImpact,age=hit?time-hit.at:99;
  const pulse=cfg.shakeOn&&age>=0&&age<.48?sin(age*14)*exp(-age*8)*min(1,hit.dv/14):0;
- const inertia=clamp(p.transfer||0,-.4,.4);
- camDistance=damp(camDistance,(p.load||0)*.25+p.jet*.7-.36*p.pedal*min(1,speed/9)+inertia*.35,5,dt);
- const baseLens=cfg.cam===3?68:hood?64:far?62:60;
+ const feel=hood?null:chaseFeel(p,speed,dt);
+ camDistance=feel?.distance||0;
+ const baseLens=cfg.cam===3?68:hood?64:cinema?54:far?62:60;
  const dynamic=cfg.speed63?speedLens(speed*3.6)-60:0;
  const aspect=Math.min(1,1.7778/(W/H||1.7778));
  camFov=damp(camFov,min(84,baseLens+dynamic*(.68+.32*aspect)+(cfg.speed63?p.jet*7:0)),5,dt);
  fov=camFov;
-  let z=far?-8.35:-6.28,dist=z-camDistance+(1-cfg.distance90)*1.22;
+ let z=far?-8.35:cinema?-7.1:-5.46,dist=z-camDistance+(1-cfg.distance90)*1.22;
  let bump=.008*sin(clock*31)*min(speed/25,1)*(cfg.head68?1:0);
  p.driftCam=damp(p.driftCam||0,clamp(p.slip||0,-.6,.6)*min(1,speed/12),4,dt);
- from=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump+p.driftCam,(far?3.64:2.43)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003,dist]));
- target=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump,far?.58:.72,4.75]));
+ const lag=feel?clamp(feel.x-p.x,-.45,.45)*(reduceCameraMotion.matches?.36:1):0;
+ const boomYaw=camYaw+(feel?.side||0);
+ const chaseHeight=(far?3.64:cinema?2.79:2.17)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003;
+ from=add(pose,trans(rot(boomYaw,slope(p.s)*cos(boomYaw-a)),[bump+p.driftCam+lag,chaseHeight,dist]));
+ const lead=cinema?mix(2,1.0,ease(abs(feel.side)/.64)):4.75;
+ target=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump+lag*.20,far?.58:.72,lead]));
  if(hood){
  const mount=viewMount(p);
  const point=(x,y,z)=>add(mount.origin,trans(mount.frame,[x,y,z]));
@@ -109,8 +117,8 @@ function renderScene20(dt){
  from=add(from,offset);target=add(target,mul(offset,.66));
  [from,target,fov]=steadyView(p,from,target,fov,dt);
  }
- bank90=damp(bank90,!menu&&landscape()&&cfg.cam<2&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
- begin(from,target,fov,dusk,perfManager.scale*([0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]));
+ bank90=damp(bank90,!menu&&landscape()&&externalCamera(cfg.cam)&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
+ begin(from,target,fov,dusk,perfManager.renderScale);
  let cars=collectCars(perfManager.compact?145:[194,120,258][cfg.dist60]);
  gl.uniform1f(main.u.studio,inStudio?1:0);
  gl.uniform3f(main.u.pave63,landscape()?(isJourney()?-1:cfg.pave63):0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
@@ -124,11 +132,11 @@ function renderScene20(dt){
     }
   }
  }else if(layout)drawRoutes();else drawTown();
- if(cfg.cam<3||state==='photo'||menu&&!(state==='options'&&prev==='pause'))cars.push(p);
+ if(cfg.cam<3||cfg.cam===cinematicCam||state==='photo'||menu&&!pausedView)cars.push(p);
  for(let v of cars)drawCar(v,v===p);if(!inStudio){air68(dusk);backdrop(dusk)}fxScene(cars,dusk);weatherVolume(dusk);
  finishFrame(menu?0:speed,p.boost&&!menu);
- if(cfg.cam===3&&(!rearPhase||abs(rearYaw)<1.74)&&(state==='play'||state==='pause'||state==='finish'||state==='options'&&prev==='pause'))driverInterior(dusk);drawUI(menu,dusk);
- if(!ready){let load=document.getElementById("loading");if(load&&cine66.active){load.style.pointerEvents="none";load.style.transition="opacity .28s";load.style.opacity="0";setTimeout(()=>load.remove(),320)}else load?.remove();ready=true}
+ if(cfg.cam===3&&(!rearPhase||abs(rearYaw)<1.74)&&(state==='play'||state==='pause'||state==='finish'||pausedView))driverInterior(dusk);drawUI(menu,dusk);
+ if(!ready){let load=document.getElementById("loading");if(load&&window.streetLoad)window.streetLoad.finish(load);else if(load&&cine66.active){load.style.pointerEvents="none";load.style.transition="opacity .28s";load.style.opacity="0";setTimeout(()=>load.remove(),320)}else load?.remove();ready=true}
 }
 let due93=0,rate93=-1,window93=0,frames93=0,slow93=0;
 function dueFrame93(ms,rate){

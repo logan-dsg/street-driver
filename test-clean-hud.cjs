@@ -20,5 +20,47 @@ vm.runInContext(`
    if(dial===0){snap(name);const dig=ui.getImageData(W-max(35,W*.035)-87,192,1,1).data;assert(dig[3]===255)}
   }
  }
- console.log('PASS rendering',width,'circuit/highway/city with all three dials');
+ // Angle wraps over a normal-sized delta rather than swinging around.
+ const fakeCar={};
+ clock=1;
+ const frame=hudMapFrame54(fakeCar,0,PI-.02,.8);
+ clock+=.05;
+ const eased=hudMapFrame54(fakeCar,0,-PI+.03,.4);
+ assert.strictEqual(eased,frame);
+ assert(eased.heading>PI-.02&&eased.heading<PI+.03);
+ assert(eased.scale>.4&&eased.scale<.8);
+ clock+=.35;
+ assert.equal(hudMapFrame54({},0,1,.65).heading,1);
+
+ // Neither the RPM needle interpolation nor transitions write car telemetry.
+ home();start(4);count=0;cfg.dial60=0;
+ const v=player.v,pedal=player.pedal;
+ player.rpm=spec().redline*.22;clock+=.4;gauge(850,184);
+ player.rpm=spec().redline*.93;clock+=1/60;gauge(850,184);
+ assert(rpmNeedle54.rpm>.22&&rpmNeedle54.rpm<.93);
+ assert.equal(player.rpm,spec().redline*.93);
+ assert.equal(player.v,v);assert.equal(player.pedal,pedal);
+ assert.equal(controlPress54(player,'test-hud',false),0);
+ clock+=1/60;const pressed=controlPress54(player,'test-hud',true);
+ assert(pressed>0&&pressed<1);
+ clock+=1/60;const released=controlPress54(player,'test-hud',false);
+ assert(released>0&&released<pressed);
+ 
+ // The coastal biome's water occupies the rendered right shore.
+ cfg.land=4;cfg.tour60=false;cfg.span=3;player.s=370;player.x=0;player.yaw=0;player.v=20;
+ cfg.minimap54=0;hudMapMotion54=null;
+ ui.clearRect(0,0,W,H);drivingMap(35);
+ const px=ui.getImageData(63,35,173,170).data;
+ let blue=0;
+ for(let i=0;i<px.length;i+=4)if(px[i]===38&&px[i+1]===114&&px[i+2]===138&&px[i+3]===255)blue++;
+ assert(blue>50,'coastal water band absent from minimap');
+ snap('coast');
+
+ // The map option hides art; it does not remove driving/input controls.
+ let before=0;
+ hudMapMotion54=null;cfg.minimap54=2;drawUI(false,false);
+ assert.equal(hudMapMotion54,null);before=holds.length;
+ cfg.minimap54=1;drawUI(false,false);
+ assert.equal(hudMapMotion54.heading,0);assert.equal(holds.length,before);
+  console.log('PASS rendering',width,'circuit/highway/city with all three dials');
  `,env);

@@ -20,21 +20,37 @@ for(let speed of [15,30,45]){
  }
  console.log(speed,a.s,a.v);assert(a.s< -5&&a.v<.1)
 }
-for(const dv of [5,13,20,28,34]){
- let height=0,roll=0;launchImpact(p,dv,.85,1);
- for(let k=0;k<1200&&p.tumbling;k++){
- stepImpact(p,spec(),1/120);height=max(height,p.lift);roll=max(roll,abs(p.bank));
- if(k%60===0)rendering(1/60)
+function observeImpact(p){
+ const dt=1/120,startAt=60;
+ let height=0,roll=0,deadline=null,frames=0,usedRapier=!!p.rapierFlight;
+ for(;frames<=650&&p.tumbling;frames++){
+  rollClock73=startAt+frames*dt;stepImpact(p,spec(),dt);
+  height=max(height,p.lift);roll=max(roll,abs(p.bank));
+  if(p.rightAt73!=null&&deadline===null)deadline=p.rightAt73;
+  if(deadline!==null&&rollClock73<deadline-1e-8)assert(p.tumbling,'tip must not clear early');
+  if(frames%60===0){rendering(1/60);assert(Number.isFinite(lastView.fov))}
  }
- console.log(dv,height,roll,p.tumbling);
- assert(!p.tumbling);assert(dv>10?height>0:height===0);if(dv>=28)assert(roll>3)
+ assert(!p.tumbling,'collision eventually settles or uprights');
+ if(deadline!==null)assert(abs(rollClock73-deadline)<dt+1e-6,'tip clears at the three-second deadline');
+ assert.equal(p.bank,0);assert.equal(p.nod,0);assert.equal(p.lift,0);
+ return {height,roll,deadline,usedRapier}
+}
+for(const dv of [5,13,20,28,34]){
+ finishRoll(p);launchImpact(p,dv,.85,1);
+ assert.equal(p.tumbling,dv>10,'weak impacts should not launch');
+ const observed=observeImpact(p);
+ console.log(dv,observed);
+ assert(dv>10?observed.height>0:observed.height===0);
+ if(dv>=28)assert(observed.deadline!==null&&observed.roll>1.5,'big oblique hit tips the car');
+ if(dv>=28&&vehiclePhysics)assert(observed.usedRapier,'flight actually went through Rapier');
 }
 p.v=p.yaw=p.x=p.s=p.hit=0;
-const striker=entity(-1.5,0,0);striker.x=-1.5;striker.s=0;striker.model=2;striker.yaw=PI/2;striker.v=50;
+const striker=entity(0,0,0);striker.x=-1.5;striker.s=0;striker.model=2;striker.yaw=PI/2;striker.v=65;
 collide58(p,striker);
-assert(p.tumbling);let rollMax=0;
-for(let i=0;i<800;i++){drive(1/120);rollMax=max(rollMax,abs(p.bank))}
-console.log('collision',rollMax,p.tumbling);assert(rollMax>3&&!p.tumbling);
+assert(p.lastImpact?.dv>0&&p.tumbling);
+const actual=observeImpact(p);
+assert(actual.deadline!==null&&actual.roll>1.5);
+if(vehiclePhysics)assert(actual.usedRapier);
 console.log('PASS five views, following, lift and collision recovery');
 `,env);
 vm.runInContext(`

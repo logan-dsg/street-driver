@@ -9,14 +9,16 @@ function routeIndex82(m){
  return n-(m<h.first?0:1+floor((m-h.first)/h.period))
 }
 function zoneAt(m){
- if(isJourney())return [0,1,1,1,0][stageAt(m)];
+ if(isJourney())return [0,1,1,1,1,0][stageAt(m)];
  if(varzob82(m))return 1;
  return cfg.tour60?types60[city60(m)]:wrap(cfg.land+routeIndex82(m),5)
 }
 function zoneMix(m){
  const span=spans[cfg.span],w=[0,0,0,0,0];
  if(!span){w[zoneAt(m)]=1;return w}
- const width=min(360,span*.42),edge=Math.round(m/span)*span;
+ const width=min(360,span*.42);
+ let edge=Math.round(m/span)*span;
+ if(isJourney())for(const b of journeyStarts)if(abs(m-b)<width){edge=b;break}
  if(edge<=0||abs(m-edge)>=width){w[zoneAt(m)]=1;return w}
  let t=ease(.5+(m-edge)/(2*width));
  w[zoneAt(edge-1)]+=1-t;w[zoneAt(edge+1)]+=t;
@@ -114,34 +116,105 @@ function cactus56(m,x,z,h){
   frustum56(m,x+side*.58,y+.16,z,.128,.102,h*.31,0x567d42,6)
  }
 }
+// Route-space shoreline is sampled from absolute metres by the renderer and HUD.
+function riverBanks82(s){
+ const valley=weight82(s),lake=isJourney()?ease((s-8190)/320)*ease((9830-s)/330):0;
+ if(valley<.05&&lake<.05)return null;
+ const under=max(ease((130-abs(s-3300))/101),ease((130-abs(s-4740))/101));
+ const x=22.3-15.6*under+2.25*sin(s*.014)+1.25*cos(s*.037);
+ const depth=5.3+2.9*valley+49*lake;
+ return {a:x,b:x+depth,y:-2.18-2.6*lake,valley,lake}
+}
+function routeWater(s){
+ const w=riverBanks82(s);
+ if(!w)return [];
+ const shift=half63(s-distanceBase)-10;
+ return [[w.a+shift,w.b+shift]]
+}
+function mountainBridge82(s){
+ const key=floor(s/120);
+ if(!isJourney()&&!varzob82(s))return 0;
+ return key===27?1:key===39?2:0
+}
+function water82(m,k){
+ for(let z=0;z<120;z+=6){
+  const a=riverBanks82(k*120+z),b=riverBanks82(k*120+z+6);
+  if(!a||!b)continue;
+  m.q([a.a,a.y,z],[a.b,a.y,z],[b.b,b.y,z+6],[b.a,b.y,z+6],0x21879b,23);
+ }
+}
+function passBridge82(m,k,kind){
+ const color=kind===1?0x676c68:0x607f83,cable=0x899aa2,span=kind===1?14:21;
+ for(let z=1.5;z<120;z+=3)m.box(0,-.65,z,21.6,1.2,3,color);
+ for(let side of [-1,1]){
+  const x=side*11.25;
+  for(const z of (kind===1?[16,104]:[60])){
+   m.box(x,(span-4)*.5,z,1.14,span+5,1.45,color);
+   m.box(x,span-.6,z,1.4,.6,1.62,0xd7c9a6)
+  }
+  let point=z=>[x,3.6+10.4*((z-60)/44)**2,z];
+  for(let z=12;z<=109;z+=7){
+   if(kind===1){
+    beam(m,point(z),point(z+7),.14,.13,cable);
+    beam(m,[x,1.08,z],point(z),.081,.078,cable);
+   }else beam(m,[x,1.32,z],[x,span-.6-abs(z-60)*.061,60],.1,.1,cable);
+  }
+ }
+}
+function passUtilities82(m,k){
+ const absolute=k*120;
+ if(!isJourney()&& !varzob82(absolute+60))return;
+ if((isJourney()&&absolute>2150&&absolute<9600||varzob82(absolute+60))&&!mountainBridge82(absolute+60)){
+  const x=13.35,z=80;
+  m.box(x,3.76,z,.23,8,.23,0x584e43);
+  m.box(x,7.46,z,2.8,.16,.21,0x746b60);
+  for(const d of [-1,1])m.box(x+d*1.01,7.61,z,.18,.28,.18,0xd0dfd0);
+  for(const side of [-1,1]){
+   const a=side*1.03+x;
+   const segment=z=>[a,7.72-1.15*sin(PI*(z-80)/120)**2,z];
+   for(let n=0;n<120;n+=24)beam(m,segment(n),segment(n+24),.044,.044,0x55525b);
+  }
+ }
+}
 function scenery56(m,side,k,type){
  // The same height function at the end of one piece and start of the next
  // keeps snow banks, sand and jungle hills continuous as the origin moves.
- let xs=[9.99,12,16,23,33,49,71,105,149,208,290,398];
- function vertex(i,z){
-  let x=xs[i],v=k*120+z,w=zoneMix(v);
+ const waterGrid=!!(riverBanks82(k*120)||riverBanks82(k*120+60)||riverBanks82((k+1)*120));
+ const xs=waterGrid?[9.99,12,16,23,29,41,55,71,85,105,149,208,290,398]:[9.99,12,16,23,33,49,71,105,149,208,290,398];
+ function vertex(x,z,v,w,banks){
   let n=.48+.21*sin(v*.023+side*3+x*.038)+.19*sin(v*.054+x*.11)+.095*cos(v*.121-x*.15)+.085*sin(v*.33+side*x);
   let peak=pow(max(0,x-12),1.03)*(.064+n*.49)+1.25;
   let dune=(.54+.24*sin(v*.043+x*.081)+.22*sin(v*.024-x*.087))*min(16,(x-10)*.31);
   let hill=max(x-19,0)*(.16+.39*n);
   let h=-.31+(w[1]*peak+w[2]*dune+w[3]*hill+w[4]*(side<0?hill:0))*clamp((x-10)/5,0,1);
-  if(weight82(v)>0){
-    let cliff=ease((side*sin(v*PI/600+.6)+.28)*1.9);
-    h=mix(h,-.37+max(0,x-12)*(cliff*(.52+.51*n)-(1-cliff)*.43),ease((x-10)/10)*weight82(v))
+  if(banks){
+   if(side<0){
+    const shoulder=ease((x-10.6)/3),rock=max(0,x-12)*(.79+.34*n);
+    h=mix(h,-.25+shoulder*(rock+2.3*n),banks.valley*.96)
+   }else if(x>11){
+    const flat=-.34+max(0,x-20)*(.14+n*.13);
+    h=mix(h,flat,max(banks.valley,banks.lake));
+    const left=ease((x-banks.a+7)/5.5),right=ease((banks.b+12-x)/8);
+    h=mix(h,banks.y-1.45,left*right)
+   }
   }
   return [side*x,h,z]
  }
- for(let a=0;a<12;a++){
-  let z=a*10,w=zoneMix(k*120+z+5);
+ let prior=null;
+ for(let a=0;a<=12;a++){
+  const z=a*10,v=k*120+z,banks=waterGrid?riverBanks82(v):null,wv=zoneMix(v);
+  const row=xs.map(x=>vertex(x,z,v,wv,banks));
+  if(!prior){prior=row;continue}
+  const mid=v-5,w=zoneMix(mid),valley=weight82(mid),lake=isJourney()&&stageAt(mid)===4;
   for(let i=0;i<xs.length-1;i++){
-   let p=vertex(i,z),q=vertex(i,z+10),r=vertex(i+1,z+10),s=vertex(i+1,z);
+   const p=prior[i],q=row[i],r=row[i+1],s=prior[i+1];
    let c=[0,1,2].map(j=>w[0]*.28+w[1]*[.86,.924,1][j]+w[2]*[1,.711,.38][j]+w[3]*[.175,.39,.206][j]+w[4]*(side>0?[.95,.81,.58][j]:[.24,.46,.29][j]));
-   let valley=weight82(k*120+z+5);
-   if(valley)for(let n=0;n<3;n++)c[n]=mix(c[n],[.38,.52,.30][n],valley*.89);
+   if(valley||lake)for(let n=0;n<3;n++)c[n]=mix(c[n],[.38,.52,.30][n],max(lake?.69:0,valley*.89));
    c.push(1);
-   let material=type===4&&side>0&&i>=3?23:type===1?20:type===2?21:22;
+   let material=type===4&&side>0&&xs[i]>=23?23:type===1?20:type===2?21:22;
    m.q(p,q,r,r,c,material);m.q(p,r,s,s,c,material)
   }
+  prior=row
  }
  // Sparse vegetation from the neighbouring biome on the shared verge.
  let oldSeed=seed;
@@ -157,7 +230,15 @@ function scenery56(m,side,k,type){
  seed=oldSeed;
  if(type===0)return;
  if(type===1){
-  for(let i=0;i<13;i++)fir56(m,side*(13.2+rnd()*8),i*9+3+rnd()*3,5+rnd()*8);
+  const bridge=mountainBridge82(k*120+60);
+  for(let i=0;i<13;i++){
+   const z=i*9+3+rnd()*3,x=13.2+rnd()*8,h=5+rnd()*8,bank=riverBanks82(k*120+z);
+   if(bank&&side>0){
+    if(!bridge&&i%3!==0&&x+h*.19<bank.a)jungle56(m,x,z,h*.79);
+    if(i%3===0)jungle56(m,bank.b+6+rnd()*3,z,h*.87)
+   }else if(!bridge&&bank&&i%2===0)jungle56(m,side*(12.9+rnd()*2),z,h);
+   else if(!bridge)fir56(m,side*x,z,h)
+  }
   for(let i=0;i<5;i++){
    m.box(side*10.47,1.38,12+i*24,.103,2.7,.103,0xff4624,6);
    m.box(side*10.47,2.28,12+i*24,.12,.32,.12,0xffffff,6)
@@ -189,13 +270,14 @@ function scenery56(m,side,k,type){
  }
 }
 // Open-sided avalanche gallery. Match lighting, spray and audio to the mesh.
-function gallery58(m){
- let concrete=0x545f72;
+function gallery58(m,sealed=false){
+ let concrete=sealed?0x474a50:0x545f72;
  // Split at the same three-metre stations as the road. Long chords
  // would cut through the inner lanes on bends and crests.
  for(let z=16.5;z<105;z+=3){
   m.box(0,7.65,z,24,.89,3,concrete);
   m.box(-11.12,3.4,z,1,7.65,3,concrete);
+  if(sealed)m.box(11.12,3.4,z,1,7.65,3,concrete);
   for(let side of [-1,1])m.box(side*10.59,7.17,z,.15,.072,3,0x98deff,6)
  }
  for(let i=0;i<12;i++){
@@ -210,7 +292,15 @@ function gallery58(m){
  }
  for(let side of [-1,1]){
 
-  m.box(0,7.69,60+side*45.11,23.97,.16,.12,0xffbc65,6)
+  const portal=60+side*45.11;
+  m.box(0,7.69,portal,23.97,.16,.12,0xffbc65,6);
+  if(sealed){
+   m.box(0,8.42,portal,27.2,1.13,2.5,0x6d716a);
+   for(const wall of [-1,1]){
+    m.box(wall*12.15,3.85,portal,2.3,7.7,2.3,0x6d716a);
+    for(let j=0;j<3;j++)m.box(wall*(11.9+j*.31),1.5+j*.62,portal+side*1.19,.25,.5,.06,0xffb94a,6);
+   }
+  }
  }
 }
 function covered58(s){

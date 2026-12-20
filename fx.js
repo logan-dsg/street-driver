@@ -9,17 +9,30 @@ class Batch{
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,id,gl.STATIC_DRAW);
  let i=0,o=0;for(let n of [3,3,4,3]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i++,n,gl.FLOAT,false,52,o);o+=n*4}this.n=0
  }
+ vertex(x,y,z,r,g,b,opacity,k,j){
+  const n=this.n,v=this.v;
+  v[n]=x;v[n+1]=y;v[n+2]=z;v[n+4]=1;v[n+6]=r;v[n+7]=g;v[n+8]=b;
+  v[n+9]=opacity;v[n+10]=j===1||j===2?1:0;v[n+11]=j>1?1:0;v[n+12]=k;
+  this.n=n+13
+ }
  quad(a,b,c,d,col,opacity,k=10){
- if(this.n+52>this.v.length)return;
- let cc=color(col),j=0;
- for(let p of [a,b,c,d]){
- let n=this.n,v=this.v;v[n]=p[0];v[n+1]=p[1];v[n+2]=p[2];v[n+4]=1;v[n+6]=cc[0];v[n+7]=cc[1];v[n+8]=cc[2];v[n+9]=opacity;v[n+10]=j===1||j===2?1:0;v[n+11]=j>1?1:0;v[n+12]=k;j++;this.n+=13
+  if(this.n+52>this.v.length)return;
+  const packed=typeof col==='number',r=packed?(col>>16&255)/255:col[0],g=packed?(col>>8&255)/255:col[1],b3=packed?(col&255)/255:col[2];
+  this.vertex(a[0],a[1],a[2],r,g,b3,opacity,k,0);
+  this.vertex(b[0],b[1],b[2],r,g,b3,opacity,k,1);
+  this.vertex(c[0],c[1],c[2],r,g,b3,opacity,k,2);
+  this.vertex(d[0],d[1],d[2],r,g,b3,opacity,k,3);
  }
+ planeAxes(p,ux,uy,uz,vx,vy,vz,col,a,k){
+  if(this.n+52>this.v.length)return;
+  const x=p[0],y=p[1],z=p[2],packed=typeof col==='number',r=packed?(col>>16&255)/255:col[0],g=packed?(col>>8&255)/255:col[1],b=packed?(col&255)/255:col[2];
+  this.vertex(x-ux-vx,y-uy-vy,z-uz-vz,r,g,b,a,k,0);
+  this.vertex(x-vx+ux,y-vy+uy,z-vz+uz,r,g,b,a,k,1);
+  this.vertex(x+ux+vx,y+uy+vy,z+uz+vz,r,g,b,a,k,2);
+  this.vertex(x+vx-ux,y+vy-uy,z+vz-uz,r,g,b,a,k,3)
  }
- plane(p,x,y,c,a,k=10){
- this.quad(sub(sub(p,x),y),add(sub(p,y),x),add(add(p,x),y),sub(add(p,y),x),c,a,k)
- }
- sprite(p,w,h,c,a,k=11){this.plane(p,mul(cam.slice(0,3),w),mul(cam.slice(3,6),h),c,a,k)}
+ plane(p,x,y,c,a,k=10){this.planeAxes(p,x[0],x[1],x[2],y[0],y[1],y[2],c,a,k)}
+ sprite(p,w,h,c,a,k=11){this.planeAxes(p,cam[0]*w,cam[1]*w,cam[2]*w,cam[3]*h,cam[4]*h,cam[5]*h,c,a,k)}
  flush(additive=false){
  if(!this.n)return;
  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
@@ -29,10 +42,14 @@ class Batch{
  gl.disable(gl.BLEND);gl.depthMask(true);this.n=0
  }
 }
-const fx=new Batch(2600),glow=new Batch(1250),particles=Array.from({length:540},()=>({life:0})),marks=Array.from({length:1320},()=>({life:0}));
+const fx=new Batch(2600),glow=new Batch(1250),particles=Array.from({length:540},()=>({life:0,pos:[0,0,0],vel:[0,0,0]})),marks=Array.from({length:1320},()=>({life:0}));
 let ti=0,mi=0,sprayClock=0,smokeWait=0,trail=null,trailX=0,trailS=0,trailYaw=0;
 function clearFX(){smokeWait=sprayClock=0;for(let f of particles)f.life=0;for(let f of marks)f.life=0;trail=null}
-function particle(pos,vel,ttl,kind){Object.assign(particles[ti++%particles.length],{pos,vel,life:ttl,total:ttl,kind})}
+function particle(pos,vel,ttl,kind){
+ const f=particles[ti++%particles.length];
+ for(let j=0;j<3;j++){f.pos[j]=pos[j];f.vel[j]=vel[j]}
+ f.life=f.total=ttl;f.kind=kind
+}
 function local(p,x,y,z){return add(bodyOrigin(p,p.tumbling?0:p.bounce),trans(frameFor(p),[x,y,z]))}
 function emitHit(p,side,severity=12,cx=side*1.02,cz=1.35,scrape=0){
  let factor=clamp((severity+.13*scrape)/19,.02,1),at=local(p,cx,.51,cz);
@@ -42,6 +59,23 @@ function emitHit(p,side,severity=12,cx=side*1.02,cz=1.35,scrape=0){
   particle(at,kick,.1+rnd()*(.13+.46*factor),1)
  }
  if(factor>.45)for(let i=0;i<3+cfg.particles;i++)particle(at,[rnd()*3-1.5,.5+rnd()*2,rnd()*4-2],.3+factor*.48,0)
+}
+// A padded, conservative sphere for the trail quad, calculated once at emission.
+function boundMark53(mark){
+ const a=mark.a,b=mark.b,c=mark.c,d=mark.d;
+ const r=mark.bound??=[0,0,0,0,0];
+ for(let i=0;i<3;i++)r[i]=(Math.min(a[i],b[i],c[i],d[i])+Math.max(a[i],b[i],c[i],d[i]))*.5;
+ r[3]=1.2+Math.max(hypot(r[0]-a[0],r[1]-a[1],r[2]-a[2]),hypot(r[0]-b[0],r[1]-b[1],r[2]-b[2]),hypot(r[0]-c[0],r[1]-c[1],r[2]-c[2]),hypot(r[0]-d[0],r[1]-d[1],r[2]-d[2]));
+ // Store a reference coordinate; highway rebasing shifts the shared vertices.
+ r[4]=a[2];
+}
+function visibleMark53(mark){
+ const bound=mark.bound;if(!bound)return true;
+ const x=bound[0]-eye[0],y=bound[1]-eye[1],z=bound[2]+(mark.a[2]-bound[4])-eye[2],r=bound[3];
+ const f=x*cam[6]+y*cam[7]+z*cam[8];
+ if(f+r<0)return false;
+ return abs(x*cam[0]+y*cam[1]+z*cam[2])*lens[0]<=f+r*(1+lens[0])&&
+        abs(x*cam[3]+y*cam[4]+z*cam[5])*lens[1]<=f+r*(1+lens[1])
 }
 function effects(dt,p){
  if(landscape()&&cfg.particles>1&&perfManager.level<3&&time>(p.ventAt||0)&&inTokyo32()){
@@ -113,13 +147,13 @@ function effects(dt,p){
   if(trail&&ds*ds+dx*dx<36)for(let j=0;j<4;j+=2){
    const mark=marks[mi++%marks.length];
    mark.a=trail[j];mark.b=trail[j+1];mark.c=ends[j+1];mark.d=ends[j];
-   mark.life=life;mark.shade=shade;mark.alpha=alpha
+   mark.life=life;mark.shade=shade;mark.alpha=alpha;boundMark53(mark)
   }
   trail=ends;trailX=p.x;trailS=p.s;trailYaw=p.yaw
  }
  }else trail=null;
  for(let f of particles)if(f.life>0){
- f.life-=dt;f.pos=add(f.pos,mul(f.vel,dt));if(f.kind>=6||f.kind===1||f.kind===4)f.vel[1]-=13*dt
+ f.life-=dt;for(let j=0;j<3;j++)f.pos[j]+=f.vel[j]*dt;if(f.kind>=6||f.kind===1||f.kind===4)f.vel[1]-=13*dt
  }
  for(let m of marks)if(m.life>0)m.life-=dt
 }
@@ -213,7 +247,7 @@ function fxScene(cars,dusk){
  }
  }
  }
- for(let m of marks)if(m.life>0)fx.quad(m.a,m.b,m.c,m.d,m.shade,m.alpha*min(1,m.life*.7),14);
+ for(let m of marks)if(m.life>0&&visibleMark53(m))fx.quad(m.a,m.b,m.c,m.d,m.shade,m.alpha*min(1,m.life*.7),14);
  for(let p of particles)if(p.life>0){
  let a=p.life/p.total,w=.22+(1-a)*1.24;
  if(p.kind===1){

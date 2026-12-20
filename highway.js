@@ -12,13 +12,25 @@ function boundary80(j){
  let h=Math.imul(routeSeed80^(j*149),0x27d4eb2d);
  return j*1080+(((h^(h>>>13))>>>0)%361-180)
 }
-function section80(s){
+function baseSection80(s){
  let j=max(0,floor(s/1080));
  if(j&&s<boundary80(j))j--;else if(s>=boundary80(j+1))j++;
  let r=s-boundary80(j+1)+1080,a=lanes80(j),b=lanes80(j+1);
  let t=ease((r-720)/360);
  let left=mix(floor(a/2),floor(b/2),t),right=mix(Math.ceil(a/2),Math.ceil(b/2),t);
  return {a,b,left,right,r,t,w:2*(left+right),mid:2*(left-right)}
+}
+// Blend existing shoulders into a mountain carriageway; the same width is
+// consumed by the mesh, traffic merging, minimap and roadside collisions.
+function section80(s){
+ const base=baseSection80(s);
+ if(typeof isJourney!=='function'||!isJourney()||s<=2130||s>=9550)return base;
+ const pinch=ease((s-2130)/360)*ease((9550-s)/360);
+ const left=mix(base.left,1,pinch),right=mix(base.right,1,pinch);
+ if(pinch===1)return {a:2,b:2,left,right,r:0,t:0,w:4,mid:0};
+ const entering=s<2490;
+ return {a:entering?base.a:2,b:entering?2:base.b,left,right,
+   r:entering?720+(s-2130):720+(s-9190),t:entering?pinch:1-pinch,w:2*(left+right),mid:2*(left-right)}
 }
 const laneCount63=(s=player?.s||0)=>variable80()?(()=>{let g=section80(s+distanceBase);return g.t<.5?g.a:g.b})():landscape()?[4,6,8,2,8,3][cfg.lanes63]:4;
 const pitch63=()=>variable80()||laneCount63()>4?4:5;
@@ -131,12 +143,13 @@ function lanesHud80(mid){
 // antisymmetric around the summit. The exit returns to the original centreline.
 let profile82=null;
 function pass82(){
- const span=spans[cfg.span],tour=!!cfg.tour60,start=tour?(cfg.city60||0):cfg.land;
+ const journey=typeof isJourney==='function'&&isJourney();
+ const span=journey?5760:spans[cfg.span],tour=!!cfg.tour60,start=tour?(cfg.city60||0):cfg.land;
  if(!span)return null;
  let h=profile82;
- if(h&&h.span===span&&h.tour===tour&&h.start===start)return h;
- const first=span*((tour?3:0)-start+(start>(tour?3:0)?(tour?7:5):0)+1);
- const period=span*(tour?8:6),fade=min(300,span*.32),len=span+2*fade;
+ if(h&&h.span===span&&h.tour===tour&&h.start===start&&h.journey===journey)return h;
+ const first=journey?2400:span*((tour?3:0)-start+(start>(tour?3:0)?(tour?7:5):0)+1);
+ const period=journey?36000:span*(tour?8:6),fade=min(300,span*.32),len=span+2*fade;
  let dx=new Float64Array(len+1),loss=new Float64Array(len+1),height=new Float64Array(len+1);
  for(let j=0;j<len;j++){
   let u=j+.5-len*.5,w=ease(min(j+.5,len-j-.5)/(fade*2));
@@ -145,7 +158,7 @@ function pass82(){
   loss[j+1]=loss[j]+1-cos(a);
   height[j+1]=ease(min(j+1,len-j-1)/(fade*2))*(14+5*cos(u*.012)+2.2*sin(u*.022))
  }
- return profile82={span,tour,start,first,period,fade,len,dx,loss,height}
+ return profile82={span,tour,start,first,period,fade,len,dx,loss,height,journey}
 }
 function phase82(s,h){return s<h.first-h.fade?-1:wrap(s-h.first+h.fade,h.period)}
 function weight82(s){
@@ -196,7 +209,7 @@ function highwayMesh63(m,k){
      m.q([u-.27*d,2.12+b*.4,z-.05],[u+.04*d,2.12+b*.4,z-.05],[u+.30*d,2.12,z-.05],[u,2.12,z-.05],0xffb526,6)
    }
  }
- if(cfg.events63)events63(m,k,w);
+ if(cfg.events63&&(n>2||!isJourney()))events63(m,k,w);
  const d=m.data,base=k*120;
  if(!cfg.bend63&&!cfg.hill63&&!spans[cfg.span])return;
  // Exact longitudinal stations are shared by facades, railings and road strips.
@@ -236,7 +249,7 @@ function events63(m,k,w){
  }
 }
 function hour63(t){return wrap(cfg.mins63/60+t*[0,1,5,10,30][cfg.rate63]/3600,24)}
-function sun63(t){if(isJourney())return .04+.91*ease((duo?.live?duo.clock/440:(player.s+distanceBase)/12000));return cfg.day===4?.02+.96*ease((cos(hour63(t)*TAU/24)+.22)/1.04):[.52-.46*cos((t+17)/36),.02,.42,.98][cfg.day]}
+function sun63(t){if(isJourney())return .04+.91*ease(clamp(duo?.live?duo.clock/440:(player.s+distanceBase)/journeyLength,0,1));return cfg.day===4?.02+.96*ease((cos(hour63(t)*TAU/24)+.22)/1.04):[.52-.46*cos((t+17)/36),.02,.42,.98][cfg.day]}
 function count63(task=task60,lanes=laneCount63()){
  let n=[1,7].includes(task)?max(28,cfg.density):cfg.density;
  let h=hour63(0);

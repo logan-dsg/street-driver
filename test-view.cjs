@@ -8,25 +8,30 @@ for(let [,f] of fs.readFileSync('index.html','utf8').matchAll(/src="([\w]+\.js)/
 vm.runInContext(`
 home();start(4);count=0;traffic.length=0;
 const p=player;
-for(let id=0;id<5;id++){
+for(let id=0;id<cams.length;id++){
+ finishRoll(p);
  cfg.cam=id;resetCam();for(let i=0;i<90;i++)rendering(1/60);
- if(id>=2){
+ if(id>=2&&id<5){
   drag={x:400,y:300,id:9};
   hud.onpointermove({pointerId:9,clientX:500*width22()/W,clientY:250*height22()/H});
   assert(abs(lookYaw-.45)<.001&&abs(lookLift-.5)<.001)
  }
  rendering(1/60);const yaw=lookYaw,oldFov=lastView.fov;
  launchImpact(p,28,.85,1);
- let peak=0;
- for(let n=0;n<330;n++){
+ let peak=0,deadline=null;
+ for(let n=0;n<400;n++){
   const previous=lastView;
-  stepImpact(p,spec(),1/120);stepImpact(p,spec(),1/120);
+  for(let j=0;j<2;j++){
+   rollClock73=70+(2*n+j)/120;stepImpact(p,spec(),1/120);
+   if(deadline===null&&p.rightAt73!=null)deadline=p.rightAt73;
+   if(deadline!==null&&rollClock73<deadline-1e-8)assert(p.tumbling);
+  }
   rendering(1/60);
   assert.equal(cfg.cam,id);assert.equal(lookYaw,yaw);
   peak=max(peak,hypot(...sub(previous.from,lastView.from)));
   assert(abs(oldFov-lastView.fov)<1)
  }
- console.log('camera',id,peak);assert(peak<.18);assert(!p.tumbling)
+ console.log('camera',id,peak);assert(peak<.18);assert(deadline!==null&&!p.tumbling)
 }
 for(let n=0;n<6;n++){
  const a=entity(-120,0,0);a.serial62=n;a.model=2;a.v=24;

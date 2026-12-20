@@ -5,7 +5,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 5.2 Preview';
+document.title='Street Driver 5.3 Preview';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 // Avoid multisampling the entire back buffer on memory-constrained devices.
 const limitedGPU=(navigator.deviceMemory>0&&navigator.deviceMemory<=2)||
@@ -61,7 +61,7 @@ function setup(p,d){
 let bank90=0;
 function begin(a,b,fov,d=0,scale=1){
  const aspect=width22()/height22();
- const limit=perfManager.compact?min(360,704/aspect):perfManager.level>=6?min(540,1080/aspect):1080;
+ const limit=perfManager.pixelHeightLimit(aspect);
  let h=max(1,Math.round(min(limit,min(1080,height22()*devicePixelRatio)*scale))),w=max(1,Math.round(h*aspect));
  if(view.width!==w||view.height!==h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
  H=720;W=max(1200,H*width22()/height22());

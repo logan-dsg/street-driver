@@ -16,89 +16,184 @@ function optionList(x,y,w,rows){
 }
 function careerMenu(x){drawCareer(x)}
 function drivingMap(x){
- let p=player;
- const mx=x+109,my=120,R=87;
- circ(mx,my,R,'#09131ecf');
+ const p=player,mx=x+109,my=120,R=87;
+ const world=layout===1&&landscape(),origin=p.s+(layout===1?distanceBase:0);
+ const guide=world?yaw63(origin):0,heading=guide+p.yaw;
+ const ownHeading=(cfg.minimap54??0)!==1;
+ const scale=layout===1?.76/(1+min(1.25,abs(p.v)/57)):.37/(1+min(.62,abs(p.v)/80));
+ const map=hudMapFrame54(p,layout,ownHeading?heading:0,scale);
+ const c=cos(map.heading),s=sin(map.heading),k=map.scale;
+ const bx=world?bend63(origin):0,bz=world?z70(origin):origin;
+ const playerX=layout===1?bx+cos(guide)*p.x:p.x,playerZ=layout===1?bz-sin(guide)*p.x:p.s;
+ const anchorY=my+(ownHeading?20:0);
+ const mapX=(x,z)=>mx+((x-playerX)*c-(z-playerZ)*s)*k;
+ const mapY=(x,z)=>anchorY-((x-playerX)*s+(z-playerZ)*c)*k;
+ const land=['#19242e','#26312f','#3a322a','#23382f','#343b30'];
+ circ(mx,my,R,world?land[zoneAt(origin)]||land[0]:land[0]);
  ui.save();ui.beginPath();ui.arc(mx,my,R-3,0,TAU);ui.clip();
- if(layout!==1){ui.translate(mx,my);ui.scale(.78,.78);ui.translate(-mx,-my)}
+ ui.lineCap='round';ui.lineJoin='round';
  if(layout===1){
- const scale=.84/(1+min(1.3,abs(p.v)/55)),origin=p.s+distanceBase;
- const yaw=landscape()?yaw63(origin):0,bx=landscape()?bend63(origin):0;
- const bz=landscape()?z70(origin):0,cyaw=cos(yaw),syaw=sin(yaw);
- function center(d){
-  if(!landscape())return x+109;
-  const curve=(bend63(origin+d)-bx)*cyaw-(z70(origin+d)-bz)*syaw;
-  return x+109+60*Math.tanh(curve/45)
- }
- ui.save();ui.beginPath();ui.rect(x,34,218,173);ui.clip();
- let last,prevWidth;
- const step=perfManager.level>=3?8:4;
- for(let y=207;y>=35;y-=step){
-  const d=(151-y)/scale,c=center(d),w=half63(p.s+d)*2.65;
-  if(last!=null){
-   line(last,y+step,c,y,'#273440',w+prevWidth);
-   for(let side of [-1,1])line(last+side*prevWidth,y+step,c+side*w,y,'#f8bb69',1.8);
-   line(last,y+step,c,y,'#f6a66c',2.5)
+  const reach=(R+28)/k,lo=origin-reach,hi=origin+reach,n=perfManager.level>=3?18:30;
+  // Exact lateral road edges and world-space centreline, the same parameters
+  // sampled by highwayMesh63 and road(), without compressing hard curves.
+  const stations=[];
+  for(let i=0;i<=n;i++){
+   const a=lo+(hi-lo)*i/n,b=world?yaw63(a):0;
+   stations.push({a,x:world?bend63(a):0,z:world?z70(a):a,c:cos(b),s:sin(b),w:half63(a-distanceBase)});
   }
-  last=c;prevWidth=w
- }
- if(landscape()){
-  const first=floor((origin-56/scale)/120),lastTile=floor((origin+116/scale)/120);
-  for(let k=first;k<=lastTile;k++){
-   const d=120*k-origin;
-   if(cfg.events63&&wrap(k,11)===4){
-    for(let j=9;j<=105;j+=12){
-     const xx=center(d+j)+2.65*(half63(p.s+d+j)-1),yy=151-(d+j)*scale;
-     line(xx-3,yy+2,xx+3,yy-2,'#ff9d42',3)
-    }
+  function project(row,d){
+   const x=row.x+row.c*d,z=row.z-row.s*d;
+   return [mapX(x,z),mapY(x,z)]
+  }
+  function waterAt(row){
+   if(!world)return null;
+   if(typeof routeWater==='function'){
+    const bands=routeWater(row.a);
+    if(bands?.length)return bands
    }
-   if(!isJourney()||k<0||k>100)continue;
-   if(k%20===0&&k>0){
-    const xx=center(d),yy=151-d*scale,w=half63(p.s+d)*2.65;
-    line(xx-w,yy,xx+w,yy,k===100?white:mint20,3);
-    for(let j=-w;j<w;j+=9)line(xx+j,yy,xx+j+4,yy,'#111923',3)
-   }
-   if(k%20===19){
-    const xx=center(d+62)+2.65*half63(p.s+d+62)+10,yy=151-(d+62)*scale;
-    box(xx-7,yy-9,14,18,'#12694f',3);
-    text('АЗС',xx,yy,9,white,'center',false,14)
+   // scenery56 assigns water material from source x=23 on the right bank
+   // of coastal tiles; highwayMesh63 adjusts that edge for lane width.
+   return zoneAt(floor(row.a/120)*120+60)===4?[[row.w+13,row.w+388]]:null
+  }
+  function projectBank(row,d){
+   // Decorative stations outside the carriageway retain their extra width.
+   const t=clamp(d,-row.w-11,row.w+11),x=row.x+d+t*(row.c-1),z=row.z-t*row.s;
+   return [mapX(x,z),mapY(x,z)]
+  }
+  const bands=stations.map(waterAt);
+  const nBands=bands.reduce((n,row)=>max(n,row?.length??0),0);
+  function paintBand(j,from,to){
+   if(to<=from)return;
+   ui.beginPath();ui.moveTo(...projectBank(stations[from],bands[from][j][0]));
+   for(let i=from+1;i<=to;i++)ui.lineTo(...projectBank(stations[i],bands[i][j][0]));
+   for(let i=to;i>=from;i--)ui.lineTo(...projectBank(stations[i],bands[i][j][1]));
+   ui.closePath();ui.fillStyle='#26728a';ui.fill()
+  }
+  // One polygon per continuous visible bank, so antialiasing cannot expose
+  // hairline gaps at the edges of independently painted sections.
+  for(let j=0;j<nBands;j++){
+   let begin=-1;
+   for(let i=0;i<=stations.length;i++){
+    if(bands[i]?.[j]){if(begin<0)begin=i}
+    else if(begin>=0){paintBand(j,begin,i-1);begin=-1}
    }
   }
- }
- for(const group of [traffic,netCars()])for(const a of group){
-  const d=a.s-p.s,y=151-d*scale;
-  if(y>35&&y<207)circ(center(d)+2.65*a.x,y,group===traffic?4:7,group===traffic?(a.sign===-1?'#ff8055':'#c4d5df'):'#43e6ad')
- }
- if(landscape()){
-  const b=near81(origin);
-  if(b)circ(center(b.s-p.s)+2.65*b.x,151-(b.s-p.s)*scale,5,b.gold?'#ffba45':ice25,white)
- }
- ui.translate(x+109+2.65*p.x,151);ui.rotate(p.yaw);
- line(-6,6,0,-8,orange,4);line(0,-8,6,6,orange,4);ui.restore();
-
+  ui.beginPath();ui.moveTo(...project(stations[0],-stations[0].w));
+  for(const row of stations)ui.lineTo(...project(row,-row.w));
+  for(let i=stations.length-1;i>=0;i--)ui.lineTo(...project(stations[i],stations[i].w));
+  ui.closePath();ui.fillStyle='#101820';ui.fill();
+  function strokeRoad(offset,color,width,from=lo,to=hi){
+   ui.beginPath();let begun=false;
+   for(const row of stations){
+    if(row.a<from||row.a>to)continue;
+    const q=project(row,offset*row.w);
+    if(begun)ui.lineTo(...q);else ui.moveTo(...q);
+    begun=true
+   }
+   ui.strokeStyle=color;ui.lineWidth=width;ui.stroke()
+  }
+  strokeRoad(-1,'#778794',1.2);strokeRoad(1,'#778794',1.2);
+  strokeRoad(0,'#c58152',1);
+  strokeRoad(0,'#ffab70',2.2,origin-4,hi);
+  function mark(a,x,r,color,edge){
+   if(abs(a-origin)>reach)return;
+   const b=world?yaw63(a):0,xx=(world?bend63(a):0)+cos(b)*x,zz=(world?z70(a):a)-sin(b)*x;
+   const px=mapX(xx,zz),py=mapY(xx,zz);
+   if((px-mx)**2+(py-my)**2<(R-2)**2)circ(px,py,r,color,edge)
+  }
+  for(const a of traffic)mark(a.s+distanceBase,a.x,3,a.sign===-1?'#ff8055':'#c4d5df');
+  for(const a of netCars())mark(a.s+distanceBase,a.x,5,'#43e6ad');
+  if(world){
+   const b=near81(origin);
+   if(b)mark(b.m,b.x,4,b.gold?'#ffba45':ice25,white);
+   if(isJourney()){
+    const next=(typeof journeyStarts!=='undefined'?journeyStarts[stageAt(origin)+1]??journeyLength:(stageAt(origin)+1)*stageLength);
+    mark(next,0,6,white,orange);
+   }
+   if(cfg.events63){
+    for(let t=floor(lo/120);t<=floor(hi/120);t++)if(wrap(t,11)===4)mark(t*120+55,half63(t*120+55-distanceBase)-1,3.5,'#ff9d42');
+   }
+  }
  }else{
- let cx=x+109,cy=117;
- for(let i=-5;i<=5;i++){
- line(cx-74,cy+i*14.8,cx+74,cy+i*14.8,'#ffffff39',1.8);line(cx+i*14.8,cy-74,cx+i*14.8,cy+74,'#ffffff39',1.8)
+  for(let i=-5;i<=5;i++){
+   const q=i*120,a=-600,b=600;
+   line(mapX(a,q),mapY(a,q),mapX(b,q),mapY(b,q),'#ffffff39',2);
+   line(mapX(q,a),mapY(q,a),mapX(q,b),mapY(q,b),'#ffffff39',2)
+  }
+  const [,destX,destZ]=sites[point];
+  const xFirst=abs(p.x-Math.round(p.x/120)*120)<abs(p.s-Math.round(p.s/120)*120);
+  const tx=xFirst?p.x:destX,tz=xFirst?destZ:p.s,dx=mapX(destX,destZ),dy=mapY(destX,destZ);
+  line(mx,anchorY,mapX(tx,tz),mapY(tx,tz),'#ff9e61',3);
+  line(mapX(tx,tz),mapY(tx,tz),dx,dy,'#ff9e61',3);
+  circ(dx,dy,5,orange,white);
+  tap(x,33,218,175,()=>change('map'))
  }
- let px=cx+p.x*.123,py=cy-p.s*.123,dx=cx+sites[point][1]*.123,dy=cy-sites[point][2]*.123;
- let vx=abs(p.x-Math.round(p.x/120)*120)<abs(p.s-Math.round(p.s/120)*120);line(px,py,vx?px:dx,vx?dy:py,'#f57836',3);line(vx?px:dx,vx?dy:py,dx,dy,'#f57836',3);circ(dx,dy,5,orange,white);
- ui.save();ui.translate(px,py);ui.rotate(p.yaw);line(0,4,0,-8,white,4);line(-4,-3,0,-8,white,3);line(4,-3,0,-8,white,3);ui.restore();
- tap(x,33,218,175,()=>change('map'))
- }
+ ui.save();ui.translate(mx,anchorY);ui.rotate(heading-map.heading);
+ ui.beginPath();ui.moveTo(0,-9);ui.lineTo(6,7);ui.lineTo(0,4);ui.lineTo(-6,7);ui.closePath();
+ ui.fillStyle=orange;ui.fill();ui.strokeStyle=white;ui.lineWidth=1.15;ui.stroke();ui.restore();
  ui.restore();circ(mx,my,R,null,'#ffffff55',1.5)
 }
+function closeRaceMap54(){
+ if(prev==='pause')change('pause');else resume()
+}
 function bigMap(){
- box(0,0,W,H,'#070d19ed');
+ if(layout===2){cityMap54();return}
+ const x=max(48,W*.045),w=W*.59-x,side=x+w+20,sw=W-side-x;
+ box(0,0,W,H,'#070d19cf');
+ backTitle('Карта маршрута',x);
+ const touring=isJourney(),now=layout?max(0,distanceBase+player.s):wrap(player.s);
+ const length=touring?(typeof journeyLength!=='undefined'?journeyLength:journeyPlaces.length*stageLength):lengthM;
+ const from=touring||!layout?0:max(0,now-420),end=touring||!layout?length:from+1800;
+ const count=touring?160:96;
+ const world=m=>layout?(landscape()?[z70(m),bend63(m)]:[m,0]):[xyz(m)[0],-xyz(m)[2]];
+ let coords=[],left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+ for(let i=0;i<=count;i++){
+  const m=mix(from,end,i/count),v=world(m);coords.push(v);
+  left=min(left,v[0]);right=max(right,v[0]);top=min(top,v[1]);bottom=max(bottom,v[1])
+ }
+ box(x,142,w,505,'#142234d9',18,'#ffffff30');box(side,142,sw,505,'#142234d9',18,'#ffffff30');
+ const scale=min((w-70)/max(1,right-left),423/max(1,bottom-top));
+ const project=([u,v])=>[x+w*.5+(u-(right+left)*.5)*scale,394+(v-(bottom+top)*.5)*scale];
+ for(let k=1;k<7;k++)line(x+20+k*(w-40)/7,174,x+20+k*(w-40)/7,616,'#8491a128',1.1);
+ for(let k=1;k<8;k++)line(x+20,174+k*442/8,x+w-20,174+k*442/8,'#8491a128',1.1);
+ ui.save();ui.lineJoin='round';ui.lineCap='round';
+ ui.beginPath();for(let i=0;i<coords.length;i++){
+  const [u,v]=project(coords[i]);if(i)ui.lineTo(u,v);else ui.moveTo(u,v)
+ }
+ ui.strokeStyle='#090f19';ui.lineWidth=13;ui.stroke();ui.strokeStyle='#f5aa73';ui.lineWidth=5;ui.stroke();
+ if(touring){
+  const starts=typeof journeyStarts!=='undefined'?journeyStarts:journeyPlaces.map((_,i)=>i*stageLength),current=stageAt(now);
+  text('КОНТРОЛЬНЫЕ ТОЧКИ',side+22,180,18,'#ffa575','left',false,sw-44);
+  journeyPlaces.forEach((name,i)=>{
+   const y=228+i*51,mark=starts[i];
+   const [u,v]=project(world(mark));
+   circ(u,v,6,i===current?orange:'#7196ad','#0b1521',2.5);
+   if(i===current)box(side+12,y-22,sw-24,43,'#633a2d',8);
+   text(name,side+25,y,20,i===current?'#ffd1b7':white,'left',false,sw-133);
+   text((mark/1000).toFixed(1)+' км',side+sw-21,y,17,muted,'right')
+  });
+  text('До финиша  '+(max(0,end-now)/1000).toFixed(2)+' км',side+22,598,23,white,'left',false,sw-44)
+ }else{
+  text(layout?'УЧАСТОК ШОССЕ':'КОЛЬЦЕВАЯ ТРАССА',side+24,189,19,'#ffa575','left',false,sw-48);
+  text(layout?(now/1000).toFixed(2)+' км':(lengthM/1000).toFixed(2)+' км',side+24,244,38,white,'left',false,sw-44);
+  text(layout?'Пройдено от старта':'Длина круга',side+24,284,19,muted);
+  if(layout&&landscape())text(zoneLabel(zoneAt(now)),side+24,342,22,white,'left',false,sw-44)
+ }
+ const [px,py]=project(world(clamp(now,from,end)));
+ circ(px,py,10,'#44dff9','#0b1521',3);
+ ui.restore();
+}
+function cityMap54(){
+ box(0,0,W,H,'#070d19da');
  backTitle('Карта города',54);
  let cx=W*.33,cy=401;
  for(let i=-5;i<=5;i++){
  line(cx-255,cy+i*51,cx+255,cy+i*51,'#516072',9);line(cx+i*51,cy-255,cx+i*51,cy+255,'#516072',9)
  }
  sites.forEach(([n,x,z],i)=>{
- let y=105+i*63;
+ let y=113+i*62;
  circ(cx+x*.425,cy-z*.425,14,i===point?orange:'#112544',white);text(''+(i+1),cx+x*.425,cy-z*.425,14,white,'center');
- btn(W*.60,y,W*.35,54,(i+1)+'   '+n,()=>{point=i;resume()},point===i)
+ btn(W*.60,y,W*.35,54,(i+1)+'   '+n,()=>{point=i;closeRaceMap54()},point===i)
  });
  circ(cx+player.x*.425,cy-player.s*.425,8,'#56eff8',white)
 }

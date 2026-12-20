@@ -50,8 +50,8 @@ function courtesy60(a,p){
  if(ttl<=0)say('РЯД ЗАНЯТ',.78)
 }
 function beamUI60(x,y=292){
- let on=high60(player),c=on?'#ffffff':'#8be7ff';
- circ(x+33,y+30,32,on?'#167be3':'#0913258c','#ffffff66',1.8);
+ let on=high60(player),c=on?'#ffd6b8':'#c5dcec';
+ circ(x+33,y+30,28,on?'#ff805656':'#09132565',on?'#ff8056':'#ffffff42',1.4);
  for(let i=-1;i<=1;i++)line(x+14,y+30+i*7,x+31,y+30+i*7,c,2.6);
  ui.beginPath();ui.ellipse(x+36,y+30,16,13,0,-PI/2,PI/2);ui.closePath();ui.strokeStyle=c;ui.lineWidth=2.6;ui.stroke();
  holds.push({id:'beam',x:x-7,y:y-10,w:80,h:80})

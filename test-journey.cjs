@@ -14,12 +14,16 @@ for(let m of ['home','modes','opacity','options','career']){
 start(4,null,true);
 assert(isJourney());assert.equal(zoneLabel(0),'Душанбе');
 for(const [v,f] of [[0,60],[60,63],[120,68],[180,73],[250,78]])assert.equal(speedLens(v),f);
-for(let i=0;i<5;i++){
- distanceBase=i*2400;player.s=48;cfg.dial60=i%3;journeyTick();
+assert.deepEqual(journeyStarts,[0,2400,4800,7200,8400,9600]);
+assert.deepEqual(journeyPlaces,['Душанбе','Варзоб','Такоб','Анзоб','Искандаркуль','Худжанд']);
+progress.routeCheckpoint=4;assert.equal(checkpoint(),5);
+delete progress.routeCheckpoint;
+for(let i=0;i<journeyPlaces.length;i++){
+ distanceBase=journeyStarts[i];player.s=48;cfg.dial60=i%3;journeyTick();
  assert.equal(zoneLabel(0),journeyPlaces[i]);assert.equal(checkpoint(),i);assert.equal(pavementAt(player),i===2?1:0);
  rendering(1/60);assert(Number.isFinite(lastView.fov));assert(Number.isFinite(wx.wet));
  console.log(i,zoneLabel(0),wx.rain,wx.snow);
- if(i===2){home();assert.equal(cfg.highWeather,oldWeather);start(4,null,true);assert.equal(distanceBase,4800)}
+ if(i===2||i===4){home();assert.equal(cfg.highWeather,oldWeather);start(4,null,true);assert.equal(distanceBase,journeyStarts[i]);assert.equal(progress.routeCheckpointMetres,journeyStarts[i])}
 }
 for(let k of [39,40,41,59,60]){
  const mesh=new Mesh();highwayMesh63(mesh,k);
@@ -31,7 +35,16 @@ for(let k of [39,40,41,59,60]){
  assert(n>=160)
 }
 assert.equal(passWear(4822.5),.5);assert.equal(passWear(7177.5),.5);
-distanceBase=12000;player.s=1;journeyTick();assert.equal(state,'finish');assert.equal(checkpoint(),0);
+for(let m of [2600,5200,7400,9000]){
+ const lane=section80(m);assert.equal(lane.left,1);assert.equal(lane.right,1);assert.equal(lane.w,4)
+}
+assert(section80(100).w>4&&section80(10000).w>4);
+for(let m of [3000,4720,8200,8750,9300]){
+ const waters=routeWater(m);assert(waters.length===1&&waters[0][0]>0&&waters[0][1]>waters[0][0]);
+}
+assert(routeWater(8800)[0][1]-routeWater(8800)[0][0]>35);
+assert.equal(mountainBridge82(3300),1);assert.equal(mountainBridge82(4740),2);
+distanceBase=journeyLength;player.s=1;journeyTick();assert.equal(state,'finish');assert.equal(checkpoint(),0);
 restartCareerRace();assert(isJourney());home();start(4);assert(!isJourney());assert.equal(cfg.highWeather,oldWeather);
 cfg.day=3;player.v=26;player.slip=.4;player.skid=true;
 for(let n=0;n<120;n++)driveEconomy(1/120);

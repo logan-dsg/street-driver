@@ -1,17 +1,24 @@
 const fs=require('fs'),assert=require('assert/strict');
 const init=fs.readFileSync('test-release.cjs','utf8').split('vm.runInContext(`')[0];
-const sample=fs.readFileSync('evidence/endurance.txt','utf8').split('\n').filter(s=>s.startsWith('minute ')).map(s=>+s.split(' ').at(-1));
-new Function('require','sample',init+`;env.sample=sample;vm.runInContext(\`
-const cash0=cfg.cash,first=upgradePrice(0);
-const perMinute=sample.at(-1)/sample.length;
-const goals=[first,...[1,2,3,4].map(g=>stock20.find(c=>c.grade===g).cost)];
-const bounds=[[.5,1.5],[15,25],[45,90],[120,240],[300,480]];
-goals.forEach((cr,i)=>{
- const minutes=(cr-cash0)/perMinute;
- assert(minutes>=bounds[i][0]&&minutes<=bounds[i][1]);
-});
-assert.equal(sample.findIndex(v=>v+cash0>=first)+1,1);
+new Function('require',init+`;vm.runInContext(\`
+const cash0=cfg.cash,first=upgradePrice(0),initXP=progress.xp;
+assert.equal(first,1000);
 assert.equal(upgrade20(0),false);assert.equal(cfg.cash,cash0);
+// Replay 60 representative in-game payout ticks. Historical pacing evidence
+// is not in the repository and cannot be reconstructed from a synthetic run.
+home();cfg.flow=0;start(4);count=0;traffic.length=0;
+player.v=35;player.x=1;player.skid=false;
+for(let i=1;i<=60;i++){
+ time=i;driveEconomy(1);
+ assert.equal(cfg.cash,cash0+i*13);
+ assert.equal(progress.xp,initXP+i*2);assert.equal(ride.cr,i*13);
+}
+assert.equal(ride.metres,2100);assert(cfg.cash>=first);
+settle20();
+assert.equal(cfg.cash,cash0+930);assert.equal(progress.runs,1);
+assert.equal(progress.xp,initXP+150);
+assert.equal(JSON.parse(data.sv1).cash,cfg.cash);
+settle20();assert.equal(cfg.cash,cash0+930);assert.equal(progress.runs,1);
 let total=0;cfg.cash=200000;
 const write=localStorage.setItem;
 localStorage.setItem=()=>{throw Error('full')};
@@ -30,5 +37,5 @@ for(let i=0;i<9;i++){
  assert.equal(upgradePrice(i),0);assert(!upgrade20(i))
 }
 assert.equal(total,168750);assert.equal(cfg.cash,200000-total);
-console.log('PASS all 45 upgrades',total,'CR',Math.round((total-cash0)/perMinute),'min');
-\`,env)`)(require,sample)
+console.log('PASS all 45 upgrades',total,'CR','including rollback and settlement');
+\`,env)`)(require)

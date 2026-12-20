@@ -119,9 +119,9 @@ function modes64(x){
  box(0,0,W,H,gradient(0,0,0,H,'#0b121fee','#080d16fc'));
  backTitle('Выбор режима',x);
  const step=checkpoint();
- const distance=step?(step*2.4).toFixed(1):'12';
- const route=step?['Продолжить с ','Resume at ','Идома аз '][cfg.lang||0]+distance+(cfg.lang===1?' km':' км'):'Душанбе → Худжанд · 12 км';
- const cards=[['Бесконечное шоссе','Настроить заезд',()=>open64('route')],['Свободный город','Душанбе · Свободная езда',()=>start(9)],['Journey',route,()=>start(4,null,true)]];
+ const distance=step?(journeyStarts[step]/1000).toFixed(1):String(journeyLength/1000);
+ const route=step?journeyPlaces[step]+' · '+['Продолжить с ','Resume at ','Идома аз '][cfg.lang||0]+distance+(cfg.lang===1?' km':' км'):'Душанбе → Худжанд · 12 км';
+ const cards=[['Бесконечное шоссе','Настроить заезд',()=>open64('route')],['Свободный город','Душанбе · Свободная езда',()=>start(9)],['Journey · Северный маршрут',route,()=>start(4,null,true)]];
  const active=Object.values(buttonDown);
  for(let i=0;i<3;i++){
   const a=x+i*(card+gap),y=129,h=253,down=active.some(b=>b.x===a&&b.y===y);
@@ -134,7 +134,7 @@ function modes64(x){
   text(cards[i][1],a+19,y+225,17,i===2&&step?mint20:'#d1dce8','left',false,card-80);
   circ(a+card-36,y+205,20,i===0?orange:'#ffffff22');
   chevron(a+card-35,y+205,9,14,1,white,3);
-  if(step&&i===2)bar20(a+19,y+157,card-38,step/5,mint20);
+  if(step&&i===2)bar20(a+19,y+157,card-38,journeyStarts[step]/journeyLength,mint20);
   box(a,y,card,h,down?'#ffffff20':'transparent',16,down?white:'#ffffff30');
   ui.restore();tap(a,y,card,h,cards[i][2])
  }

@@ -1,9 +1,9 @@
 const fs=require('fs'),assert=require('assert/strict');
 const init=fs.readFileSync('test-living.cjs','utf8').split('vm.runInContext(`')[0];
-function client(host){
+function client(host,journey=host){
  const run=new Function('require',init+';return (s)=>vm.runInContext(s,env)')(require);
- run(`W=1280;H=720;home();lobby61();let wire='',session=duo;
- Object.assign(duo,{id:${host?123456:654321},code:'321',host:${host},ready:true,created:now61(),journey:${host},dc:{readyState:'open',send:s=>wire=s}})`);
+ run(`globalThis.clearInterval=()=>{};W=1280;H=720;home();lobby61();let wire='',session=duo;
+ Object.assign(duo,{id:${host?123456:654321},code:'321',host:${host},ready:true,created:now61(),journey:${journey},dc:{readyState:'open',send:s=>wire=s}})`);
  return run
 }
 const A=client(true),B=client(false);
@@ -21,3 +21,23 @@ for(const c of [A,B])assert(c('duo.completed&&progress.pairTours===1'));
 A('restartPair(duo)');deliver(B,A);deliver(A,B);
 for(const c of [A,B])assert(c('!duo.arrived&&!duo.peerArrived&&!duo.completed'));
 console.log('PASS two simulated peers, route, signals, counters, restart')
+
+function withoutRevision(wire){
+ const frame=wire.split(',');
+ if(frame.length===27&&+frame[7]===0)frame[14]=Number(frame[14])&~512;
+ return frame.join(',');
+}
+function sendLegacy(a,b){
+ const wire=withoutRevision(a('pump61(duo);wire'));
+ b('recv61(duo,'+JSON.stringify(wire)+')')
+}
+const hostNew=client(true),guestOld=client(false);
+guestOld('duo.peer=123456');sendLegacy(guestOld,hostNew);
+assert(hostNew('!duo.live&&duo.msg.includes("обновите игру")'));
+const hostOld=client(true),guestNew=client(false);
+hostOld('duo.peer=654321');sendLegacy(hostOld,guestNew);
+assert(guestNew('!duo.live&&duo.msg.includes("обновите игру")'));
+const highwayNew=client(true,false),highwayOld=client(false,false);
+highwayOld('duo.peer=123456');sendLegacy(highwayOld,highwayNew);
+assert(highwayNew('duo.live&&!isJourney()'));
+console.log('PASS mixed versions blocked for Journey, regular highway remains compatible');

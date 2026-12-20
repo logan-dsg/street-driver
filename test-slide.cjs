@@ -7,33 +7,36 @@ env.assert=require('assert/strict');env.data=data;env.window=env;env.Path2D=requ
 for(let [,f] of fs.readFileSync('index.html','utf8').matchAll(/src="([\w]+\.js)/g))vm.runInContext(fs.readFileSync(f,'utf8'),env,{filename:f});
 vm.runInContext(`
 home();start(4);count=0;traffic.length=0;
-for(const sign of [-1,1]){
- const p=player,c=spec(),dt=1/120;
- Object.assign(p,{tumbling:true,bank:sign*PI,v:sign*26,sway:2,lift:0,nod:0,roofTime:0});
+function roofCase(p,sign,speed){
+ const dt=1/120,c=spec(),startAt=50;
+ rollClock73=startAt;
+ Object.assign(p,{tumbling:true,bank:sign*PI,v:sign*speed,sway:2,lift:0,nod:0,roofTime:0,rightAt73:null,righting:null});
  if(vehiclePhysics){
   vehiclePhysics.startFlight(p,c);
-  vehiclePhysics.hull.body.setRotation({x:0,y:0,z:sign,w:0},true)
+  vehiclePhysics.hull.body.setRotation({x:0,y:0,z:sign,w:0},true);
  }
- input.gas=1;
- for(let i=0;i<120;i++)stepImpact(p,c,dt);
- assert(abs(p.v)>14&&abs(p.v)<26&&p.sway>0);
- for(let i=0;i<2400;i++)stepImpact(p,c,dt);
- assert(p.tumbling&&!p.righting&&p.v===0);
+ input.gas=1;input.left=false;
+ stepImpact(p,c,dt);
+ assert.equal(p.rightAt73,startAt+3,'timer starts when overturned with gas held');
+ let peak=0;
+ for(let k=1;k<=360;k++){
+  rollClock73=startAt+k*dt;
+  const previous=p.bank;
+  stepImpact(p,c,dt);peak=max(peak,p.lift);
+  assert(Number.isFinite(p.bank)&&p.lift>=0);
+  if(k===120)assert(abs(p.v)>speed*.5&&abs(p.v)<speed&&p.sway>0);
+  if(k===300){assert(p.righting,'visible righting before the deadline');assert(abs(delta(p.bank-previous))<.1)}
+  assert.equal(p.tumbling,k<360,'no premature or late recovery');
+ }
+ assert.equal(input.gas,1);assert(peak>.23);
+ assert.equal(p.bank,0);assert.equal(p.nod,0);assert.equal(p.lift,0);assert.equal(p.rightAt73,null);
+ if(vehiclePhysics)assert.equal(vehiclePhysics.flying,null);
  input.gas=0;
- for(let i=0;i<150;i++)stepImpact(p,c,dt);
- assert(!p.righting);input.left=true;stepImpact(p,c,dt);input.left=false;
- let ticks=0,peak=0;
- while(p.tumbling&&ticks<450){
-  let prev=p.bank;stepImpact(p,c,dt);ticks++;
-  assert(abs(delta(p.bank-prev))<.06&&p.lift>=0);peak=max(peak,p.lift)
- }
- assert(!p.tumbling&&ticks>=320&&peak>.23&&p.lift===0);
- console.log('PASS roof slide and recovery',sign,ticks,peak)
+ console.log('PASS roof slide and 3-second recovery without steering input',sign,speed)
+}
+for(const sign of [-1,1]){
+ home();start(4);count=0;traffic.length=0;roofCase(player,sign,26)
 }
 home();cfg.cash=2000000;assert(buy20(revId));cfg.flow=0;cfg.bend63=0;cfg.hill63=0;start(4);count=0;traffic.length=0;
-Object.assign(player,{tumbling:true,v:35,bank:PI});
-if(vehiclePhysics){vehiclePhysics.startFlight(player,spec());vehiclePhysics.hull.body.setRotation({x:0,y:0,z:1,w:0},true)}
-for(let i=0;i<120;i++)drive(1/120);
-console.log("Revuelto after 1s",player.s,player.v);assert(player.s>25&&player.v>18&&player.v<35&&player.tumbling);
-for(let i=0;i<2400&&player.tumbling;i++)drive(1/120);assert(!player.tumbling);
+roofCase(player,1,35);
 `,env)

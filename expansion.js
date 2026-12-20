@@ -22,7 +22,7 @@ function beginExtra(){
  layout=mode===9?2:mode>=4?1:0;
  distanceBase=passes=peak=hits=prize=escapeTime=journey=wear=manualShift=0;winner=true;traffic=[];lookYaw=0;backLook=false;
  if(mode===4||mode===9)count=0;
- if(isJourney()&&!duo){routeSeed80=734;distanceBase=checkpoint()*stageLength}
+ if(isJourney()&&!duo){routeSeed80=734;distanceBase=journeyStarts[checkpoint()]}
  if(layout===1)player.x=mode===10?(net.id<net.peer?-2.5:2.5):mode===5||mode===6?-2.5:pitch63()/2;
  if([4,7,8].includes(mode)){
  if(mode===4&&laneCount63()===3)player.x=0;

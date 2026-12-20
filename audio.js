@@ -2,10 +2,30 @@
 let ac,master,exhaustNoise,bank,limiter,skid,wind,turbo,intake,whine,bodyTone,highTone,filter,throat,roadWash,subVoice;
 let rainfall59,gust59,overtake58,induction56,rumble56;
 let lastSwap60='',lastMotor='',wasBoost=false,wasShift=false,wasLoad=false;
+let engineBus54,ambientBus54,musicBus54,musicNext54=0,musicBeat54=0;
+const musicRoots54=[45,41,48,43],musicNotes54=[0,7,12,14,12,7,3,7];
+function stepMusic54(t){
+ const gain=clamp((cfg.musicVol54??0)/10,0,1);
+ const live=cfg.sound&&!document.hidden&&gain>0&&['play','home','pause','options'].includes(state);
+ volume(musicBus54,live?gain:0,.14);
+ if(!live){musicNext54=t+.16;return}
+ if(musicNext54<t)musicNext54=t;
+ if(musicNext54>t+.04)return;
+ const beat=musicBeat54++%32,root=musicRoots54[Math.floor(beat/8)],at=musicNext54;musicNext54+=.35;
+ function note(semitone,amp,seconds,type){
+  const source=ac.createOscillator(),envelope=ac.createGain();
+  source.type=type;source.frequency.value=440*2**((semitone-69)/12);
+  envelope.gain.setValueAtTime(.0001,at);envelope.gain.exponentialRampToValueAtTime(amp,at+.06);
+  envelope.gain.exponentialRampToValueAtTime(.0001,at+seconds);
+  source.connect(envelope);envelope.connect(musicBus54);source.start(at);source.stop(at+seconds+.02)
+ }
+ note(root+12+musicNotes54[beat%8],beat%2?.013:.023,.48,'sine');
+ if(beat%4===0)note(root-12,.035,1.3,'triangle')
+}
 function volume(g,n,t=.044){g.gain.setTargetAtTime(n,ac.currentTime,t)}
 function channel(dest=master){let g=ac.createGain();g.gain.value=0;g.connect(dest);return g}
-function hiss(f,q){
- let g=channel(),s=ac.createBufferSource(),b=ac.createBiquadFilter();
+function hiss(f,q,dest){
+ let g=channel(dest),s=ac.createBufferSource(),b=ac.createBiquadFilter();
  s.buffer=exhaustNoise;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;
  s.connect(b);b.connect(g);s.start();g.filter=b;return g
 }
@@ -17,15 +37,17 @@ function initAudio(){
  master.connect(limiter);limiter.connect(ac.destination);
  let echo=ac.createDelay(),gain=ac.createGain();echo.delayTime.value=.16;gain.gain.value=.21;
  limiter.connect(echo);echo.connect(gain);gain.connect(limiter);;window.tunnelGain=gain;master.gain.value=cfg.sound?.81:0;
+ engineBus54=channel();ambientBus54=channel();musicBus54=channel();
+ engineBus54.gain.value=ambientBus54.gain.value=1;
  exhaustNoise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
  let d=exhaustNoise.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- rainfall59=hiss(2860,.69);gust59=hiss(262,.83);
- overtake58=hiss(575,1.67);induction56=hiss(900,2.1);rumble56=hiss(120,.82);
- roadWash=hiss(2450,.52);subVoice=channel();skid=hiss(1410,3.3);wind=hiss(360,.84);turbo=hiss(3270,.73);intake=hiss(647,1.17);
- filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.3;filter.connect(master);
+ rainfall59=hiss(2860,.69,ambientBus54);gust59=hiss(262,.83,ambientBus54);
+ overtake58=hiss(575,1.67,ambientBus54);induction56=hiss(900,2.1,engineBus54);rumble56=hiss(120,.82,engineBus54);
+ roadWash=hiss(2450,.52,ambientBus54);subVoice=channel(engineBus54);skid=hiss(1410,3.3,ambientBus54);wind=hiss(360,.84,ambientBus54);turbo=hiss(3270,.73,engineBus54);intake=hiss(647,1.17,engineBus54);
+ filter=ac.createBiquadFilter();filter.type='lowpass';filter.Q.value=.3;filter.connect(engineBus54);
  throat=ac.createBiquadFilter();throat.type='peaking';throat.frequency.value=183;throat.gain.value=5;throat.Q.value=.83;throat.connect(filter);
- bodyTone=channel(throat);highTone=channel(filter);whine=channel();
+ bodyTone=channel(throat);highTone=channel(filter);whine=channel(engineBus54);
  bank=[bodyTone,highTone,whine,subVoice].map(g=>{let o=ac.createOscillator();o.connect(g);o.start();return o})
  }catch(e){ac=null;console.warn(e)}
 }
@@ -50,18 +72,18 @@ function timbre(c){
  }
  lastMotor=c.name;lastSwap60=c.motor
 }
-function tone(hz,sec,v,type='sine',end=hz*1.24){
+function tone(hz,sec,v,type='sine',end=hz*1.24,dest=master){
  if(!ac||!cfg.sound)return;
  let t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
  o.type=type;o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(end,t+sec);
  g.gain.value=.0001;g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+sec);
- o.connect(g);g.connect(master);o.start(t);o.stop(t+sec+.01)
+ o.connect(g);g.connect(dest);o.start(t);o.stop(t+sec+.01)
 }
-function burst(hz,v,len,end){
+function burst(hz,v,len,end,dest=master){
  let s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
  s.buffer=exhaustNoise;s.connect(b);b.type='bandpass';b.Q.value=.74;
  b.frequency.setValueAtTime(hz,t);b.frequency.exponentialRampToValueAtTime(end,t+len);
- b.connect(g);g.connect(master);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ b.connect(g);g.connect(dest);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);
  s.start(t,Math.random());s.stop(t+len)
 }
 function soundHit(k=1,rub=0){
@@ -74,6 +96,9 @@ function soundHit(k=1,rub=0){
 function sound(){
  if(!ac)return;
  let p=player,t=ac.currentTime,play=state==='play'&&!player.off62&&cfg.sound&&!document.hidden,c=spec(),ev=c.motor==='Электро';
+ volume(engineBus54,clamp((cfg.engineVol54??10)/10,0,1),.1);
+ volume(ambientBus54,clamp((cfg.ambientVol54??10)/10,0,1),.1);
+ stepMusic54(t);
  volume(master,cfg.sound&&!document.hidden?.1025*cfg.volume*(cfg.cam===3?.76:1):0);
  if(window.tunnelGain)volume(window.tunnelGain,.012+.235*indoor,.13);
  if(p&&p.off62)p.cranked=false;
@@ -82,10 +107,10 @@ function sound(){
  wasBoost=wasShift=wasLoad=false;return
  }
  if(!ev&&!p.cranked){
-  p.cranked=true;burst(760,.21,.41,1460);tone(54,.38,.18,'sawtooth',175);tone(33,.55,.26,'triangle',73)
+  p.cranked=true;burst(760,.21,.41,1460,engineBus54);tone(54,.38,.18,'sawtooth',175,engineBus54);tone(33,.55,.26,'triangle',73,engineBus54)
  }
- if(p.shift>.067&&!wasShift)burst(1090,.12,.072,180);
- if(!ev&&wasLoad&&p.load<.32&&p.rpm>3000&&count<=0)tone(102,.19,.21,'triangle',37);
+ if(p.shift>.067&&!wasShift)burst(1090,.12,.072,180,engineBus54);
+ if(!ev&&wasLoad&&p.load<.32&&p.rpm>3000&&count<=0)tone(102,.19,.21,'triangle',37,engineBus54);
  passSound58(p,t);if(p.bent&&abs(p.roll)>.032&&time>(p.creak||0)){p.creak=time+1.5;burst(680,.066,.19,221)}
  if(lastMotor!==c.name||lastSwap60!==c.motor)timbre(c);
  let load=count>0?Number(!!input.gas):p.load,u=abs(p.v),r=p.rpm/c.redline;
@@ -114,7 +139,7 @@ function sound(){
  rainfall59.filter.frequency.setTargetAtTime(cabin?1560:3180+310*wx.gust,t,.14);
  if(wx.rain>.05&&t>(p.dropAt||0)){
   p.dropAt=t+.036+Math.random()*.14/wx.rain;
-  burst(1700+Math.random()*1500,wx.rain*(cabin?.085:.034),.034,670)
+  burst(1700+Math.random()*1500,wx.rain*(cabin?.085:.034),.034,670,ambientBus54)
  }
  volume(rainfall59,(cabin?.137:.24)*wx.rain*(.86+.19*wx.gust),.11);
  volume(gust59,(.082+.147*wx.gust)*(wx.dust+.33*wx.snow)*muted,.24);
@@ -123,11 +148,11 @@ function sound(){
  volume(wind,muted*min(.42,u*.004+.075*abs(p.wake80||0)+.14*(p.jet||0)+max(0,u-46)*.002)*(1-.58*(p.draft63||0)));
  volume(skid,p.scraping?min(.38,p.scraping*.014):p.tumbling?0:(p.skid?.09+.47*ease(abs(p.slip)/.55)+.07*(p.hand69||0):p.brake&&u>9?.089:0)*(1-.51*wet));
  skid.filter.frequency.setTargetAtTime(p.scraping?440+min(950,p.scraping*19):870+u*11+sin(t*24)*84,t,.025);
- if(p.boost&&!wasBoost){burst(3900,.51,.68,520);tone(137,.56,.52,'sine',39);tone(435,.46,.079,'sine',1370)}
- if(!p.boost&&wasBoost){burst(2100,.55,.53,640);tone(760,.28,.052,"sine",127)}
+ if(p.boost&&!wasBoost){burst(3900,.51,.68,520,engineBus54);tone(137,.56,.52,'sine',39,engineBus54);tone(435,.46,.079,'sine',1370,engineBus54)}
+ if(!p.boost&&wasBoost){burst(2100,.55,.53,640,engineBus54);tone(760,.28,.052,"sine",127,engineBus54)}
  if(!ev&&((p.shift>.067&&!wasShift&&p.gear>1)||wasLoad&&load<.45&&r>.55)){
- if(wasLoad&&load<.45&&['I6','V6','V8','W16'].includes(c.motor))burst(4620,.43,.43,1030);
- burst(492,.58,.22,130);tone(161,.136,.31,'triangle',49)
+ if(wasLoad&&load<.45&&['I6','V6','V8','W16'].includes(c.motor))burst(4620,.43,.43,1030,engineBus54);
+ burst(492,.58,.22,130,engineBus54);tone(161,.136,.31,'triangle',49,engineBus54)
  }
  volume(turbo,p.jet*.57+(cfg.air60===1?.19*r*load:0),.024);turbo.filter.frequency.setTargetAtTime(1430+2040*p.jet+710*r,t,.06);
  bank[2].frequency.setTargetAtTime(335+910*r+530*p.jet,t,.075);volume(whine,(cfg.air60===2?.051*load:0)+p.jet*.057+r*load*(ev?.051:c.revuelto?.037:.018));

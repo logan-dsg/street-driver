@@ -73,7 +73,7 @@ function highwayTile(j,k=null,type=0){
  }}
  }
  }
- if(type===1&&wrap(k,5)===2)gallery58(m);
+ if(type===1&&wrap(k,5)===2)gallery58(m,isJourney()&&(k===62||k===72));
  if(!tokyo&&!type&&j%3===1){
  m.box(0,8.9,76,168,1.47,14,0x464957);
  for(let i=-5;i<=5;i++){
@@ -101,6 +101,10 @@ function highwayTile(j,k=null,type=0){
   }
  }
  if(k!==null){
+  const bridge=mountainBridge82(k*120+60);
+  if(bridge)passBridge82(m,k,bridge);
+  if(type===1)water82(m,k);
+  passUtilities82(m,k);
   roadside(m,k,type,tokyo);
   highwayMesh63(m,k)
  }return m.bake()

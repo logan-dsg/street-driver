@@ -47,8 +47,11 @@ class PerformanceManager {
    }
   }
   if(cfg.quality===0)this.level=8;
+  if(cfg.eco)return 30;
+  const manual=limits[cfg.fpsCap];
+  if(manual)return manual;
   if(this.compact)return 30;
-  return cfg.eco?30:limits[cfg.fpsCap]||this.target;
+  return this.target;
  }
  overloaded(){
   if(this.trial>0)this.failedRecovery=true;
@@ -104,7 +107,14 @@ class PerformanceManager {
   }
  }
  get compact(){return cfg.quality===0||this.level>=8}
- get scale(){return this.level<6?1:this.level===6?.92:this.level===7?.83:.75}
+ // Fixed resolution percentages win over every automatic quality decision.
+ // The "Auto" option uses a preset baseline when adaptation is off.
+ get adaptiveResolution(){return !!cfg.auto60&&cfg.adaptiveRes53!==false&&!cfg.resolution}
+ get scale(){return !this.adaptiveResolution||this.level<6?1:this.level===6?.92:this.level===7?.83:.75}
+ get renderScale(){return [0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]*this.scale}
+ pixelHeightLimit(aspect){
+  return !this.adaptiveResolution?1080:this.compact?Math.min(360,704/aspect):this.level>=6?Math.min(540,1080/aspect):1080
+ }
 }
 const perfManager=new PerformanceManager();
 const visibleCars=[];
