@@ -88,6 +88,18 @@ function segment(start,end){
  m.box(0,1.43,0,.043,.066,11.9,0x787983);m.at()
  }
  if(i%3===0&&br){m.at(road(s,a*10.3));m.box(0,1.1,0,.23,1.4,.23,0x49495a);m.at()}
+ // Infield verge detail is baked into the same optional circuit detail mesh.
+ if(i===3&&!tn&&!br&&abs(curve(mid))<.012){
+  detail.at(road(mid,a*20.1,.14),rot(angle(mid)));
+  detail.box(0,.2,0,2.3,.40,5.9,0x62717a);
+  detail.box(0,.41,0,2.12,.075,5.74,0x557254);
+  for(let d of [-1,1]){
+   detail.box(0,.57,d*1.59,1.09,.29,1.3,d===a?0xd48054:0xbab76d);
+   detail.box(-a*1.35,.6,d*1.73,.56,.16,1.55,0xad7754);
+   detail.box(-a*1.35,.31,d*1.73,.24,.58,.22,0x45505d);
+  }
+  detail.at()
+ }
  let turn=curve(mid+6);
  if(i%3===0&&turn*a<-.008&&!tn){
  m.at(road(mid,a*10.33),rot(angle(mid)+a*.38));banner(m,0,1.96,0,4.85,1.36,a>0?5:4);m.at()

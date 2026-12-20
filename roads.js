@@ -109,8 +109,10 @@ function highwayTile(j,k=null,type=0){
   if(riverBanks82(k*120)||riverBanks82(k*120+60)||riverBanks82((k+1)*120))water82(m,k);
   passUtilities82(m,k);
   roadside(m,k,type,tokyo);
+  vergeDetails53(m,k);
   highwayMesh63(m,k)
- }return m.bake()
+ }else vergeDetails53(m,j,0);
+ return m.bake()
 }
 function districtTile(j){
  let m=new Mesh();
@@ -124,6 +126,17 @@ function districtTile(j){
  stretch(m,1+k*1.22,1.61+k*1.22,11,14,.033,0xddd9cd);
  stretch(m,11,14,1+k*1.22,1.61+k*1.22,.033,0xddd9cd)
  }}
+ // Small square on the outer pavement, clear of the driveable 10m edges.
+ for(const [x,z] of [[23,20],[97,100]]){
+  const c=j===8?0xc59556:0x677c77;
+  m.box(x,.39,z,5.1,.72,3.0,c);
+  m.box(x,.76,z,4.89,.13,2.77,0x4f684b);
+  for(const d of [-1,1]){
+   m.box(x+d*1.4,.86,z,.64,.19,.57,j%2?0xedb973:0xcd795d);
+   m.box(x+d*3.1,.56,z,.60,.12,2.65,0xb08664);
+   m.box(x+d*3.1,.27,z,.19,.49,.42,0x505860);
+  }
+ }
  if(j===8)return m.bake();
  streetLife(m,j);
  for(let x of [34,83])for(let z of [35,84]){

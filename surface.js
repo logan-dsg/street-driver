@@ -281,8 +281,9 @@ void main(){
    col+=vec3(.78,.46,.29)*pow(max(0.,dot(r,sun)),32.)*w.b*(1.-dusk);
   }
   if(tokyo31>.0){
-   vec3 tint32=mix(vec3(.18,.47,.99),vec3(.98,.16,.54),.5+.5*sin(P.z*.083+P.x*.041));
-   col=mix(col,col*vec3(.59,.79,1.15)+tint32*(.052+.26*w.r+.14*exp(-abs(P.y-5.)*.36)),tokyo31*(.6+.4*dusk));
+   vec3 tint32=mix(vec3(.25,.58,.95),vec3(.94,.22,.49),.5+.5*sin(P.z*.083+P.x*.041));
+   float storefront=1.-smoothstep(4.,19.,P.y);
+   col=mix(col,col*vec3(.75,.90,1.17)+tint32*(.065+.32*w.r+.13*storefront),tokyo31*(.6+.4*dusk));
   }
   if(detail30>.5&&dist<120.){
    vec2 border=min(panel,1.-panel);

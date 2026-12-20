@@ -101,9 +101,6 @@ function roadside(m,k,type,tokyo){
   m.box(15,1.3,42,4.5,2.9,7,0x4fbed0);m.box(15,2.96,42,5.3,.34,8,0xeee3cc);
   for(let z of [34,49]){m.box(15,1.1,z,.08,2.3,.08,0xfefefe);frustum56(m,15,2.2,z,1.9,.15,.8,0xf55b3a,8)}
  }
- if(tokyo&&k%4===1){
-  for(let i=0;i<8;i++)m.box(12.4,2+i*1.25,52,.22,.95,4,i%2?0xf32981:0x39cdff,27)
- }
  if(cfg.events63&&wrap(k*17+routeSeed80,31)===2){
   for(let i=0;i<7;i++)frustum56(m,10.8,0,25+i*7,.41,.08,1.45,0xff6024,6,6);
   m.box(12.1,.84,64,2.1,1.32,4.7,0xd99f28);
