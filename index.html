@@ -1,5 +1,6 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=contain">
 <meta name="theme-color" content="#080e18"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon192.png">
+<link rel="manifest" href="./game.webmanifest"><script src="./install.js?v=1"></script>
 <script>
 (()=>{
  const root=document.documentElement;
@@ -60,7 +61,18 @@
 #driverCode button{flex:1;cursor:pointer;min-height:46px;border:0;border-radius:9px;background:#283144;color:white;font:15px Inter,sans-serif}
 #driverCode button[type=submit]{background:#e94716;flex:1.5}
 #driverCode button:active{filter:brightness(1.25)}
-</style><link rel="manifest" href="./game.webmanifest"><canvas id="view"></canvas><canvas id="hud"></canvas>
+
+#install-game[hidden],.install-action[hidden]{display:none}
+#install-game{position:fixed;z-index:4;left:max(14px,calc((100vw - 100vh * 2.3) / 2 + 14px));top:42%;pointer-events:auto}
+.install-action,#install-close{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid #8190aa66;background:#192435f5;color:#f5f7fa;font:700 14px system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
+.install-action:hover,#install-close:hover{background:#2b3e57}
+#install-help{margin:auto;box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #52657d;border-radius:16px;padding:18px;background:#141923;color:#f5f7fa;font:16px/1.4 system-ui,sans-serif;touch-action:pan-y}
+#install-help::backdrop{background:#040810ba}
+#install-help h2{font-size:20px;margin-bottom:8px}
+#install-help p{color:#d1daea;touch-action:pan-y}
+#install-help form{margin-top:14px}
+@media (orientation: portrait) and (any-pointer: coarse){#install-game:not([hidden]){display:none}#rotate-gate{padding:12px;gap:10px}}
+</style><canvas id="view"></canvas><canvas id="hud"></canvas>
 <dialog id="driverCode" aria-labelledby="codeTitle">
 <form autocomplete="off">
 <label id="codeTitle" for="codeField">Ввести код</label>
@@ -73,6 +85,7 @@
 <strong>Поверни телефон</strong>
 <p id="rotate-status" aria-live="polite">Street Driver работает в горизонтальном режиме.</p>
 <button id="rotate-fullscreen" type="button">Во весь экран</button>
+    <button id="install-portrait" class="install-action" type="button" hidden>Установить игру</button>
 </section>
 <div id="loading"><style>
 #loading{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,#283a50,#0c1624 54%,#070c15);color:white;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
@@ -93,12 +106,18 @@
 }</style>
 <svg viewBox="0 0 108 108"><path fill="#ff6526" d="M12 34H28L42 57L34 69Z"/><path fill="#fafaff" d="M36 34H51L57 47L72 34H94L52 76Z"/><path fill="#ff6526" d="M64 74L88 50H98Z"/></svg>
 <b>STREET <em>DRIVER</em></b><i></i><small>ЗАГРУЗКА ТРАССЫ</small></div>
+<button id="install-game" class="install-action" type="button" hidden>Установить игру</button>
+<dialog id="install-help" aria-labelledby="install-title">
+ <h2 id="install-title">Установить Street Driver</h2>
+ <p id="install-instructions"></p>
+ <form method="dialog"><button id="install-close" autofocus>Понятно</button></form>
+</dialog>
 <script>
 window.addEventListener("error",function(e){
  let load=document.querySelector('#loading');
  if(load){load.style.font="600 4vh sans-serif";load.textContent="Не удалось запустить 3D. Проверьте WebGL 2 и аппаратное ускорение браузера."}
 });
-</script><script>try{window.hadDriverSave=!!localStorage.getItem("sv1")}catch{}</script><script src="engine.js?v=5012"></script><script src="track.js?v=40"></script><script src="probes.js?v=40"></script><script src="tokyo31.js?v=40"></script><script src="surface.js?v=5012"></script><script src="fleet.js?v=505"></script><script src="dynamics.js?v=572"></script><script src="physics.js?v=574"></script><script src="contact.js?v=573"></script><script src="drive.js?v=574"></script><script src="world.js?v=5012"></script><script src="vaz.js?v=5012"></script><script src="compact.js?v=5012"></script><script src="revuelto.js?v=5012"></script><script src="car.js?v=5012"></script><script src="fx.js?v=509"></script><script src="audio.js?v=509"></script><script src="locale.js?v=505"></script><script src="ui.js?v=505"></script><script src="pad.js?v=502"></script><script src="post.js?v=5012"></script><script src="expansion.js?v=572"></script><script src="scenery.js?v=500"></script><script src="roads.js?v=5012"></script><script src="optics.js?v=5012"></script><script src="extrasUI.js?v=501"></script><script src="duo.js?v=501"></script><script src="network.js?v=40"></script><script src="studio.js?v=5012"></script><script src="camera.js?v=5010"></script><script src="light.js?v=434"></script><script src="interior.js?v=508"></script><script src="weather.js?v=5012"></script><script src="six.js?v=500"></script><script src="profile.js?v=433"></script><script src="highway.js?v=501"></script><script src="modes.js?v=505"></script><script src="navigation.js?v=5010"></script><script src="motion.js?v=40"></script><script src="alive.js?v=431"></script><script src="career.js?v=500"></script><script src="home2.js?v=5012"></script><script src="progress.js?v=505"></script><script src="lounge.js?v=505"></script><script src="performance.js?v=5012"></script><script src="journey.js?v=501"></script><script src="race.js?v=573"></script>
+</script><script>try{window.hadDriverSave=!!localStorage.getItem("sv1")}catch{}</script><script src="engine.js?v=5012"></script><script src="track.js?v=40"></script><script src="probes.js?v=40"></script><script src="tokyo31.js?v=40"></script><script src="surface.js?v=5012"></script><script src="fleet.js?v=505"></script><script src="dynamics.js?v=572"></script><script src="physics.js?v=574"></script><script src="contact.js?v=573"></script><script src="drive.js?v=574"></script><script src="world.js?v=5012"></script><script src="vaz.js?v=5012"></script><script src="compact.js?v=5012"></script><script src="revuelto.js?v=5012"></script><script src="car.js?v=5012"></script><script src="fx.js?v=509"></script><script src="audio.js?v=509"></script><script src="locale.js?v=505"></script><script src="ui.js?v=575"></script><script src="pad.js?v=502"></script><script src="post.js?v=5012"></script><script src="expansion.js?v=572"></script><script src="scenery.js?v=500"></script><script src="roads.js?v=5012"></script><script src="optics.js?v=5012"></script><script src="extrasUI.js?v=501"></script><script src="duo.js?v=501"></script><script src="network.js?v=40"></script><script src="studio.js?v=5012"></script><script src="camera.js?v=5010"></script><script src="light.js?v=434"></script><script src="interior.js?v=508"></script><script src="weather.js?v=5012"></script><script src="six.js?v=500"></script><script src="profile.js?v=433"></script><script src="highway.js?v=501"></script><script src="modes.js?v=505"></script><script src="navigation.js?v=5010"></script><script src="motion.js?v=40"></script><script src="alive.js?v=431"></script><script src="career.js?v=500"></script><script src="home2.js?v=5012"></script><script src="progress.js?v=505"></script><script src="lounge.js?v=505"></script><script src="performance.js?v=5012"></script><script src="journey.js?v=501"></script><script src="race.js?v=573"></script>
 
 <script>loadPhysics(()=>import("./rapier.mjs?v=0173"))</script>
 <script type="module" src="./auth.js?v=501"></script>

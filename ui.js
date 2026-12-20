@@ -22,7 +22,7 @@ let backGame=window.backGame=function(){if(state==='opacity'){change('options');
  if(state==='play')pause();else if(state==='pause')resume();else if(state==='options'&&prev==='pause')change('pause');else home();
  return true
 };
-function change(s){prev=state;state=s;transition=performance.now();clearInput();buttonDown={};drag=null}
+function change(s){prev=state;state=s;transition=performance.now();clearInput();buttonDown={};drag=null;window.streetInstall?.showOnHome(s==='home')}
 function pause(){if(trial){endTrial();return}if(state==='play'){change('pause');sound()}}
 function resume(){initAudio();change('play');last=performance.now()}
 window.suspendGame=()=>{pause();clearInput();if(ac)ac.suspend().catch(()=>{})};
