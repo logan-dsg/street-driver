@@ -24,6 +24,50 @@ function zoneMix(m){
  w[zoneAt(edge-1)]+=1-t;w[zoneAt(edge+1)]+=t;
  return w
 }
+// Visual blending is separate from zoneMix(), which is also used for grip.
+function visualRegion31(m){
+ return !isJourney()&&cfg.tour60&&!varzob82(m)?5+city60(m):zoneAt(m)
+}
+function visualTransition31(m){
+ const current=visualRegion31(m),journey=isJourney(),span=spans[cfg.span];
+ if(!journey&&!span)return [current,current,0];
+ const width=journey?440:min(440,span*.45);
+ let edge=0,near=width;
+ function check(e){
+  const delta=abs(m-e);
+  if(e<=0||delta>=near||visualRegion31(e-.25)===visualRegion31(e+.25))return;
+  edge=e;near=delta
+ }
+ if(journey){
+  for(const at of journeyStarts)check(at)
+ }else{
+  const at=Math.round(m/span);
+  check((at-1)*span);check(at*span);check((at+1)*span);
+  const pass=pass82();
+  if(pass){
+   const n=max(0,Math.round((m-pass.first)/pass.period));
+   for(let j=max(0,n-1);j<=n+1;j++){
+    const start=pass.first+j*pass.period;check(start);check(start+pass.span)
+   }
+  }
+ }
+ return edge?[visualRegion31(edge-.25),visualRegion31(edge+.25),ease(.5+(m-edge)/(2*width))]:[current,current,0]
+}
+function visualWeights31(m){
+ const [from,to,t]=visualTransition31(m),w=[0,0,0,0,0,0,0];
+ const add=(id,amount)=>{
+  w[id<5?id:types60[id-5]]+=amount;
+  if(id===5)w[5]+=amount; // Tokyo atmosphere and neon
+  if(id===11)w[6]+=amount; // northern lights
+ };
+ add(from,1-t);add(to,t);
+ return w
+}
+function visualProp31(k,z,side,weight){
+ if(weight>=.999)return true;
+ const h=Math.imul((k*193+Math.round(z*13)+side*491)^370261,1103515245);
+ return weight>.08&&(((h^(h>>>13))>>>0)%1000)*.001<weight
+}
 function landscape(){return mode===4&&layout===1}
 function climateMix(){
  if(!landscape())return [0,0,0,0];
@@ -122,8 +166,8 @@ function riverBanks82(s){
  if(valley<.05&&lake<.05)return null;
  const under=max(ease((130-abs(s-3300))/101),ease((130-abs(s-4740))/101));
  const x=22.3-15.6*under+2.25*sin(s*.014)+1.25*cos(s*.037);
- const depth=5.3+2.9*valley+49*lake;
- return {a:x,b:x+depth,y:-2.18-2.6*lake,valley,lake}
+ const fade=ease((max(valley,lake)-.05)/.27),depth=(5.3+2.9*valley+49*lake)*fade;
+ return {a:x,b:x+depth,y:-2.18-2.6*lake,valley,lake,fade}
 }
 function routeWater(s){
  const w=riverBanks82(s);
@@ -195,33 +239,34 @@ function scenery56(m,side,k,type){
     const flat=-.34+max(0,x-20)*(.14+n*.13);
     h=mix(h,flat,max(banks.valley,banks.lake));
     const left=ease((x-banks.a+7)/5.5),right=ease((banks.b+12-x)/8);
-    h=mix(h,banks.y-1.45,left*right)
+    h=mix(h,banks.y-1.45,left*right*banks.fade)
    }
   }
   return [side*x,h,z]
  }
  let prior=null;
  for(let a=0;a<=12;a++){
-  const z=a*10,v=k*120+z,banks=waterGrid?riverBanks82(v):null,wv=zoneMix(v);
+  const z=a*10,v=k*120+z,banks=waterGrid?riverBanks82(v):null,wv=visualWeights31(v);
   const row=xs.map(x=>vertex(x,z,v,wv,banks));
   if(!prior){prior=row;continue}
-  const mid=v-5,w=zoneMix(mid),valley=weight82(mid),lake=isJourney()&&stageAt(mid)===4;
+  const mid=v-5,w=visualWeights31(mid),valley=weight82(mid),lake=isJourney()?(riverBanks82(mid)?.lake||0):0;
+  const shore=mix(120,23,ease(w[4]));const uv=[w[1],w[2],w[1],w[2]];
   for(let i=0;i<xs.length-1;i++){
    const p=prior[i],q=row[i],r=row[i+1],s=prior[i+1];
    let c=[0,1,2].map(j=>w[0]*.28+w[1]*[.86,.924,1][j]+w[2]*[1,.711,.38][j]+w[3]*[.175,.39,.206][j]+w[4]*(side>0?[.95,.81,.58][j]:[.24,.46,.29][j]));
-   if(valley||lake)for(let n=0;n<3;n++)c[n]=mix(c[n],[.38,.52,.30][n],max(lake?.69:0,valley*.89));
+   if(valley||lake)for(let n=0;n<3;n++)c[n]=mix(c[n],[.38,.52,.30][n],max(lake*.69,valley*.89));
    c.push(1);
-   let material=type===4&&side>0&&xs[i]>=23?23:type===1?20:type===2?21:22;
-   m.q(p,q,r,r,c,material);m.q(p,r,s,s,c,material)
+   const material=side>0&&w[4]>.18&&xs[i]>=shore-.001?23:30;
+   m.q(p,q,r,r,c,material,uv);m.q(p,r,s,s,c,material,uv)
   }
   prior=row
  }
  // Sparse vegetation from the neighbouring biome on the shared verge.
  let oldSeed=seed;
  for(let i=0;i<8;i++){
- let z=i*15+7,w=zoneMix(k*120+z),x=side*(type?17.5:19.8);
+ let z=i*15+7,w=visualWeights31(k*120+z),x=side*(type?17.5:19.8);
  for(let id=1;id<=4;id++){
- if(id===type||w[id]<=.01||rnd()>w[id]*1.7)continue;
+ if(id===type||w[id]<=.055||!visualProp31(k,z+id*.51,side,w[id]*.91))continue;
  if(id===1)fir56(m,x,z,4+6*w[id]);
  else if(id===2)cactus56(m,x,z,2+3*w[id]);
  else palm56(m,x,z,5+6*w[id])
@@ -233,6 +278,7 @@ function scenery56(m,side,k,type){
   const bridge=mountainBridge82(k*120+60);
   for(let i=0;i<13;i++){
    const z=i*9+3+rnd()*3,x=13.2+rnd()*8,h=5+rnd()*8,bank=riverBanks82(k*120+z);
+   if(!visualProp31(k,z,side,visualWeights31(k*120+z)[1]))continue;
    if(bank&&side>0){
     if(!bridge&&i%3!==0&&x+h*.19<bank.a)jungle56(m,x,z,h*.79);
     if(i%3===0)jungle56(m,bank.b+6+rnd()*3,z,h*.87)
@@ -244,16 +290,17 @@ function scenery56(m,side,k,type){
    m.box(side*10.47,2.28,12+i*24,.12,.32,.12,0xffffff,6)
   }
  }else if(type===2){
-  for(let i=0;i<3;i++)mesa56(m,side*(53+rnd()*60),i*40+21,18+rnd()*23,27+rnd()*59);
-  for(let i=0;i<8;i++)cactus56(m,side*(12.6+rnd()*5),i*15+5,2.4+rnd()*3.4)
+  for(let i=0;i<3;i++){const z=i*40+21,w=visualWeights31(k*120+z)[2];if(visualProp31(k,z,side,w))mesa56(m,side*(53+rnd()*60),z,18+rnd()*23,(27+rnd()*59)*(.56+.44*w))}
+  for(let i=0;i<8;i++){const z=i*15+5;if(visualProp31(k,z,side,visualWeights31(k*120+z)[2]))cactus56(m,side*(12.6+rnd()*5),z,2.4+rnd()*3.4)}
  }else if(type===3){
-  for(let i=0;i<19;i++)jungle56(m,side*(19+rnd()*13),i*6+3,14+rnd()*18);
+  for(let i=0;i<19;i++){const z=i*6+3,w=visualWeights31(k*120+z)[3];if(visualProp31(k,z,side,w))jungle56(m,side*(19+rnd()*13),z,(14+rnd()*18)*(.64+.36*w))}
   for(let i=0;i<9;i++){
-   palm56(m,side*(12+rnd()*5),i*13+6,8+rnd()*9);
-   jungle56(m,side*(11.8+rnd()*3),i*13+10,3.7+rnd()*4)
+   const z=i*13+6;if(!visualProp31(k,z,side,visualWeights31(k*120+z)[3]))continue;
+   palm56(m,side*(12+rnd()*5),z,8+rnd()*9);
+   jungle56(m,side*(11.8+rnd()*3),z+4,3.7+rnd()*4)
   }
  }else{
-  for(let i=0;i<(side<0?11:3);i++)palm56(m,side*(13+rnd()*7),6+i*(side<0?10:42),8+rnd()*7);
+  for(let i=0;i<(side<0?11:3);i++){const z=6+i*(side<0?10:42);if(visualProp31(k,z,side,visualWeights31(k*120+z)[4]))palm56(m,side*(13+rnd()*7),z,8+rnd()*7)}
   if(side<0){
    for(let i=0;i<11;i++)jungle56(m,-23,i*11,8+rnd()*12)
   }else{

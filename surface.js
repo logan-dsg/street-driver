@@ -48,7 +48,7 @@ void main(){
    vec3 alpine=mix(rock,vec3(.82,.913,1.)*(.74+.31*crag),snow);
    vec3 hill=mix(alpine,vec3(.072,.28,.23),climate.z);
    hill=mix(hill,vec3(.874,.485,.238),climate.y);
-   col=mix(col,mix(horizon(r),hill*(1.-.47*dusk),.41+.19*j),1.-smoothstep(high-.003,high+.001,h));
+   col=mix(col,mix(horizon(r),hill*(1.-.47*dusk),.41+.19*j),(1.-smoothstep(high-.006,high+.004,h))*smoothstep(0.,.19,climate.x+climate.y+climate.z));
   }
  }
  if(tokyo31>.0){
@@ -56,17 +56,17 @@ void main(){
   vec3 night32=mix(vec3(.125,.163,.34),vec3(1.1,.43,.76),band32*(.46+.64*cloud));
   vec3 west33=vec3(1.,.55,.28)*pow(max(0.,dot(r,normalize(vec3(-.18,.11,1.)))),9.);
   vec3 litCloud33=vec3(.76,.49,.62)*smoothstep(.43,.73,cloud)*smoothstep(.0,.24,h);
-  col=mix(col,night32,.21+.68*dusk)+litCloud33*.29+west33*(.09+.39*(1.-dusk))*band32;
-  col+=vec3(.27,.15,.23)*band32*dusk;
+  col=mix(col,night32,tokyo31*(.21+.68*dusk));
+  col+=tokyo31*(litCloud33*.29+west33*(.09+.39*(1.-dusk))*band32+vec3(.27,.15,.23)*band32*dusk);
  }
- if(tokyo31>.0 && r.z>.68){
+ if(tokyo31>.0 && r.z>.64){
   float x=a*6.283185-.026;
   float ridge=.172-.51*max(abs(x)-.012,0.)/(1.+abs(x)*1.33)+.0014*sin(411.*x);
   float flutes=texture(grain,vec2(x/(.218-min(h,.19))*.56,h*1.6)).r;
   float snow=smoothstep(.116,.126,h+.043*(flutes-.5)+.007*sin(183.*x));
   vec3 fuji=mix(vec3(.14,.24,.40),vec3(.95,.82,.84),snow)*(.74+.48*flutes);
   fuji=mix(vec3(.39,.41,.55),fuji,smoothstep(.015,.13,h));
-  col=mix(col,fuji*(1.-.52*dusk)+vec3(.11,.085,.19)*dusk,(1.-smoothstep(ridge-.001,ridge+.001,h))*(1.-smoothstep(.35,.54,abs(x))));
+  col=mix(col,fuji*(1.-.52*dusk)+vec3(.11,.085,.19)*dusk,(1.-smoothstep(ridge-.001,ridge+.001,h))*(1.-smoothstep(.35,.54,abs(x)))*tokyo31*smoothstep(.64,.76,r.z));
  }
  vec3 clouds=mix(vec3(.55,.614,.688),vec3(.152,.185,.27),dusk);
  clouds*=.66+.55*cloud;
@@ -85,7 +85,7 @@ void main(){
  }
  float shaft=sin(54.*atan(r.x-sun.x,r.y-sun.y)+cloud*7.);
  col+=vec3(.087,.064,.032)*max(0.,shaft)*max(0.,1.-s*1.8)*(1.-dusk);
- if(solar60.z>.5)col+=vec3(.09,.74,.58)*exp(-abs(h-.38-.079*sin(a*40.+skyTime*.25))*10.)*(.65+.32*cos(a*280.))*dusk;
+ if(solar60.z>.001)col+=solar60.z*vec3(.09,.74,.58)*exp(-abs(h-.38-.079*sin(a*40.+skyTime*.25))*10.)*(.65+.32*cos(a*280.))*dusk;
  if(solar60.y>.0){float dx=abs(r.x-.16-.021*sin(h*41.)-.012*sin(h*97.));col+=solar60.y*vec3(.65,.77,1.)*(.62+2.*exp(-dx*410.));}
  result=vec4(col*(1.-.46*dusk*dusk),1.);
 }`);
@@ -282,7 +282,7 @@ void main(){
   }
   if(tokyo31>.0){
    vec3 tint32=mix(vec3(.18,.47,.99),vec3(.98,.16,.54),.5+.5*sin(P.z*.083+P.x*.041));
-   col=mix(col,col*vec3(.59,.79,1.15)+tint32*(.052+.26*w.r+.14*exp(-abs(P.y-5.)*.36)),.6+.4*dusk);
+   col=mix(col,col*vec3(.59,.79,1.15)+tint32*(.052+.26*w.r+.14*exp(-abs(P.y-5.)*.36)),tokyo31*(.6+.4*dusk));
   }
   if(detail30>.5&&dist<120.){
    vec2 border=min(panel,1.-panel);
@@ -347,7 +347,7 @@ void main(){
   if(tokyo31>.0){
    float band=sin(P.z*.47+sign(uv.x)*1.8);
    vec3 neon=mix(vec3(.03,.29,.59),vec3(.65,.025,.31),.5+.5*band);
-   col+=neon*smoothstep(.17,.94,side)*(.36+.64*dusk)*(.32+.64*dampRoad)*(.28+.72*noise)*abs(band);
+   col+=tokyo31*neon*smoothstep(.17,.94,side)*(.36+.64*dusk)*(.32+.64*dampRoad)*(.28+.72*noise)*abs(band);
   }
   if(detail30>.5){
    float grit33=texture(asphalt,uv*vec2(4.,1.75)).r;
@@ -405,18 +405,20 @@ void main(){
   col*=.62+.38*smoothstep(.08,.19,tread);
  }
  if(k==24)col+=vec3(1.,.206,.027)*smoothstep(.15,.82,rotorHeat)*1.75;
- if(k>=20&&k<=22){
+ if((k>=20&&k<=22)||k==30){
+  float rockBlend=k==20?1.:k==30?uv.x:0.;
+  float sandBlend=k==21?1.:k==30?uv.y:0.;
   vec3 normal=gl_FrontFacing?n:-n;
   float l=.53+.37*abs(normal.y)+.18*dot(normal,normalize(vec3(.81,.34,.5)));
   float pat=texture(grain,P.xz*.013+P.y*.015).r;
   l+=.23*(pat-.5)+.095*(texture(grain,P.xz*.08).r-.5);
   col=C.rgb*l;
-  if(k==20){
+  if(rockBlend>.001){
    float stone=1.-smoothstep(.48,.78,abs(normal.y)+.26*(pat-.5));
-   col=mix(col,vec3(.23,.296,.39)*(.74+.44*pat),stone*.79);
-   col+=vec3(.08,.073,.042)*pow(max(0.,dot(view,sun)),6.);
+   col=mix(col,vec3(.23,.296,.39)*(.74+.44*pat),stone*.79*rockBlend);
+   col+=rockBlend*vec3(.08,.073,.042)*pow(max(0.,dot(view,sun)),6.);
   }
-  if(k==21)col*=.95+.05*sin(P.y*5.+pat*3.)+.04*sin(P.y*13.);
+  if(sandBlend>.001)col*=mix(1.,.95+.05*sin(P.y*5.+pat*3.)+.04*sin(P.y*13.),sandBlend);
   col*=mix(vec3(1.07,1.,.97),vec3(.32,.39,.60),dusk);
  }
  if(k==23){
@@ -466,7 +468,7 @@ void main(){
   reflected=mix(vec3(dot(reflected,vec3(.21,.72,.07))),reflected,1.12);
  }else if(tokyo31>.0){
   float streak33=pow(.5+.5*sin(P.z*.31+grit*.36+uv.x*1.5),4.);
-  reflected+=mix(vec3(.14,.54,.89),vec3(1.,.33,.12),step(0.,uv.x))*streak33*smoothstep(.33,1.95,abs(uv.x))*.48;
+  reflected+=tokyo31*mix(vec3(.14,.54,.89),vec3(1.,.33,.12),step(0.,uv.x))*streak33*smoothstep(.33,1.95,abs(uv.x))*.48;
  }
  col=mix(col*(1.-.31*dampRoad),reflected,slick)+rim*vec3(.22,.245,.27);
  col+=vec3(1.,.63,.29)*pow(max(dot(r,sun),0.),73.)*dampRoad*.49*(1.-storm.x*.85);
@@ -493,7 +495,7 @@ void main(){
  airTone=mix(airTone,vec3(.89,.578,.305)*(1.-.57*dusk),storm.z);
  fog=1.-(1.-fog)*exp(-dist*(storm.z*.009+storm.y*.0045));
  if(k!=6&&k!=7&&k!=11&&k!=18&&studio<.5)col*=1.-storm.x*vec3(.215,.151,.094);
- if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),(.32+.53*dusk)*(1.-storm.w));
+ if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),tokyo31*(.32+.53*dusk)*(1.-storm.w));
  col=mix(col,airTone,k==27?fog*.68:fog);
  if(k==1)col=mix(col,vec3(.86,.91,.97)*lit,broken60.z*smoothstep(.31,.89,n.y));
  if(k==2&&dents.x>.52){vec2 v=modelPos.xy-vec2(.24,.93);float crack=abs(sin(atan(v.y,v.x)*7.+length(v)*9.));col+=vec3(.4)*step(crack,.036);}

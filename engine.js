@@ -54,12 +54,21 @@ function program(v,f){
 }
 const cameraGL='uniform vec3 eye; uniform mat3 cam; uniform vec2 lens; uniform float dusk;\n';
 let eye,cam,lens,W,H;
-function inTokyo32(){return !inStudio&&landscape()&&cfg.tour60&&player&&!varzob82(player.s+distanceBase)&&city60(player.s+distanceBase)===0}
+const quietScenery31=Object.freeze([1,0,0,0,0,0,0]);
+let visualDistance31=NaN,visualFrame31=null;
+function visualFrameAt31(){
+ if(inStudio||!player||!landscape())return quietScenery31;
+ const m=player.s+distanceBase;
+ if(visualDistance31!==m||!visualFrame31){visualDistance31=m;visualFrame31=visualWeights31(m)}
+ return visualFrame31
+}
+function inTokyo32(){return visualFrameAt31()[5]>.5}
 function setup(p,d){
- gl.useProgram(p.p);let u=p.u;if(u.tokyo31)gl.uniform1f(u.tokyo31,inTokyo32()?1:0);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0,t>=0&&t<.37?exp(-7*t):0,landscape()&&cfg.tour60&&city60(player.s+distanceBase)===6?1:0)}if(u.climate)gl.uniform4fv(u.climate,climateMix());if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
+ gl.useProgram(p.p);let u=p.u;const visual=visualFrameAt31();if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0,t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
 }
 let bank90=0;
 function begin(a,b,fov,d=0,scale=1){
+ visualDistance31=NaN;
  const aspect=width22()/height22();
  const limit=perfManager.pixelHeightLimit(aspect);
  let h=max(1,Math.round(min(limit,min(1080,height22()*devicePixelRatio)*scale))),w=max(1,Math.round(h*aspect));

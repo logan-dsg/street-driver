@@ -152,7 +152,9 @@ function protectView(p,pose,a,from,target){
  if(excess){
   from=add(from,mul(side,-excess));
   const clearance=hypot(from[0]-pose[0],from[2]-pose[2]);
-  const lift=ease((5.7-clearance)/4.7);
+  // Fade at first contact: the collision envelope must not move the eye
+  // or aim vertically the instant an orbit crosses the road edge.
+  const lift=ease((5.7-clearance)/4.7)*ease(abs(excess)/.85);
   from[1]=mix(from[1],max(from[1],pose[1]+5.33),lift);
   target=add(mul(target,1-lift),mul(add(pose,[0,spec().height*.51,0]),lift))
  }
@@ -173,18 +175,30 @@ function viewMount(p){
  return {origin:road(p.s,p.x,.65*p.lift),
   frame:rot(angle(p.s)+p.yaw+p.slip+clamp(p.twist,-.2,.2),slope(p.s)*cos(p.yaw))};
 }
-function steadyView(p,from,target,fov,dt){
+function cameraCanFollow(old,p,dt){
+ // A floating-origin rebase is not actual motion. A genuine teleport or
+ // route/layout change, however, must not inherit the old view.
+ const scenic=layout===1&&landscape();
+ const absolute=p.s+(layout===1?distanceBase:0);
+ return old&&old.p===p&&old.layout===layout&&old.scenic===scenic&&
+  abs(old.x-p.x)<12&&abs(old.absolute-absolute)<max(20,(abs(p.v)+8)*dt*3)
+}
+function steadyView(p,from,target,fov,dt,liftedAnchor){
  const prev=lastView;
+ const looping=layout===1,scenic=looping&&landscape(),base=looping?distanceBase:0;
+ const absolute=p.s+base;
+ const frameZ=prev&&prev.base===base&&prev.scenic===scenic?prev.frameZ:scenic?z70(base):base;
  const active=p.tumbling||p.impactTime>0||p.hit>0;
- const same=prev&&prev.p===p&&prev.mode===cfg.cam;
+ const same=prev?.mode===cfg.cam&&cameraCanFollow(prev,p,dt);
  const hold=active?.48:same?max(0,prev.hold-dt):0;
  let dir=unit(sub(target,from));
  if(same&&hold>0&&dt>0){
   const blend=ease(hold/.48);
   const k=1-blend*exp(-dt*13);
   const a=angle(p.s)+p.yaw;
-  const advance=clamp((p.s-prev.s)*cos(p.yaw)+(p.x-prev.x)*sin(p.yaw),-abs(p.v*dt),abs(p.v*dt));
-  from=add(mul(from,k),mul(add(prev.from,[advance*sin(a),0,advance*cos(a)]),1-k));
+  const advance=clamp((absolute-prev.absolute)*cos(p.yaw)+(p.x-prev.x)*sin(p.yaw),-abs(p.v*dt),abs(p.v*dt));
+  // Convert the cached eye to the current world frame before blending.
+  from=add(mul(from,k),mul(add(prev.from,[advance*sin(a),0,advance*cos(a)+prev.frameZ-frameZ]),1-k));
   const rate=1-blend*exp(-dt*10);
   const yaw=atan2(prev.dir[0],prev.dir[2]);
   const diff=delta(atan2(dir[0],dir[2])-yaw);
@@ -193,16 +207,27 @@ function steadyView(p,from,target,fov,dt){
   dir=[sin(next)*cos(pitch),sin(pitch),cos(next)*cos(pitch)];
   target=add(from,dir);fov=mix(prev.fov,fov,rate)
  }
- if(cameraBlend&&cameraBlend.old.p===p&&!backLook){
-  const b=cameraBlend,u=clamp((b.age+=dt)/.36,0,1),k=u*u*(3-2*u);
-  from=add(mul(add(road(p.s,p.x),b.offset),1-k),mul(from,k));
-  if(externalCamera(b.old.mode)!==externalCamera(cfg.cam))from[1]+=sin(PI*k)*.85;
-  const y=atan2(b.old.dir[0],b.old.dir[2]),a=y+delta(atan2(dir[0],dir[2])-y)*k;
-  const pitch=Math.asin(clamp(mix(b.old.dir[1],dir[1],k),-.999,.999));
-  dir=[sin(a)*cos(pitch),sin(pitch),cos(a)*cos(pitch)];
-  target=add(from,dir);fov=mix(b.old.fov,fov,k);
-  if(u>=1)cameraBlend=null
+ const b=cameraBlend;
+ if(b&&b.old.p===p&&b.old.layout===layout&&b.old.scenic===scenic&&!backLook){
+  const u=clamp((b.age+=dt)/.36,0,1),k=u*u*(3-2*u);
+  // Only accept normal movement across a blend frame (including rebases).
+  const gap=hypot(absolute-b.absolute,p.x-b.x);
+  b.absolute=absolute;b.x=p.x;
+  if(gap>=max(20,(abs(p.v)+8)*dt*3))cameraBlend=null;
+  else{
+   const anchor=liftedAnchor?[liftedAnchor[0],liftedAnchor[1]-.65*p.lift,liftedAnchor[2]]:road(p.s,p.x);
+   from=add(mul(add(anchor,b.offset),1-k),mul(from,k));
+   if(externalCamera(b.old.mode)!==externalCamera(cfg.cam))from[1]+=sin(PI*k)*.85;
+   const y=atan2(b.old.dir[0],b.old.dir[2]),a=y+delta(atan2(dir[0],dir[2])-y)*k;
+   const pitch=Math.asin(clamp(mix(b.old.dir[1],dir[1],k),-.999,.999));
+   dir=[sin(a)*cos(pitch),sin(pitch),cos(a)*cos(pitch)];
+   target=add(from,dir);fov=mix(b.old.fov,fov,k);
+   if(u>=1)cameraBlend=null
+  }
  }else cameraBlend=null;
- lastView={p,mode:cfg.cam,rear:backLook,from,dir,fov,hold,s:p.s,x:p.x};
+ // For camera switches the eye offset is local to the car, not the origin.
+ const anchor=liftedAnchor||road(p.s,p.x);
+ const offset=[from[0]-anchor[0],from[1]-anchor[1]+(liftedAnchor ? .65*p.lift : 0),from[2]-anchor[2]];
+ lastView={p,mode:cfg.cam,rear:backLook,from,dir,fov,hold,s:p.s,x:p.x,base,absolute,layout,scenic,frameZ,offset};
  return [from,target,fov]
 }

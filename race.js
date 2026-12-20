@@ -114,7 +114,7 @@ function renderScene20(dt){
  const push=pulse*(hit?.z||0)*.047;
  const offset=[cos(camYaw)*sway+sin(camYaw)*push,p.heaveView*.58,-sin(camYaw)*sway+cos(camYaw)*push];
  from=add(from,offset);target=add(target,mul(offset,.66));
- [from,target,fov]=steadyView(p,from,target,fov,dt);
+ [from,target,fov]=steadyView(p,from,target,fov,dt,pose);
  }
  bank90=damp(bank90,!menu&&landscape()&&externalCamera(cfg.cam)&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
  begin(from,target,fov,dusk,perfManager.renderScale);

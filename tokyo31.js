@@ -44,6 +44,17 @@ function landmark31(m,x,z){
  }
  for(let i=0;i<7;i++)m.box(x,73.5+3*i,z,1.45-i*.16,3,1.45-i*.16,i%2?0xfffcef:0xff411b,6)
 }
+// Put low buildings and signs on the outskirts before the dense skyline.
+function tokyoOutskirts31(m,k,strength){
+ for(const side of [-1,1])for(let j=0;j<3;j++){
+  const z=18+j*41,local=visualWeights31(k*120+z)[5];
+  if(!visualProp31(k,z,side,local))continue;
+  const x=side*(29+5*sin(k+j)),h=4+16*ease(local),width=9+6*strength;
+  m.box(x,h*.5,z,width,h,16,0x535767,4);
+  m.box(x,h+.26,z,width+.26,.52,16.3,0x424a57);
+  tokyoSign31(m,x,max(1.5,h*.35),z-8.04,2.2,min(4,h*.36),wrap(k+j,14))
+ }
+}
 function tokyoTile31(m,k){
  const block=(k%7+7)%7;
  if(block===4)station33(m);

@@ -24,7 +24,10 @@ function path91(m,side){
 function highwayTile(j,k=null,type=0){
  let m=new Mesh();
  const touring=k!==null&&cfg.tour60&&!varzob82(k*120+60),tokyo=touring&&city60(k*120+60)===0;
- if(tokyo)tokyoTile31(m,k);else if(touring)travel60(m,k);if(k===null)stretch(m,-10,10,0,120,0,0xffffff,5);
+ if(tokyo){
+  const strength=visualWeights31(k*120+60)[5];
+  if(strength>.96)tokyoTile31(m,k);else tokyoOutskirts31(m,k,strength)
+ }else if(touring)travel60(m,k);if(k===null)stretch(m,-10,10,0,120,0,0xffffff,5);
  if(k===null)stretch(m,-380,380,0,120,-.28,0x4a5057,14);
  for(let side of [-1,1]){
  for(let i=0;i<10;i++){
@@ -36,7 +39,7 @@ function highwayTile(j,k=null,type=0){
  for(let j=0;j<4;j++)m.box(side*9.95,.631,z+j*3+1.5,.043,.086,3,0x303649);
  m.box(side*9.926,.631,z+1,.045,.097,1.7,i%2?0xff7733:0xd5deed,6);
  m.box(side*10.12,1,z+3,.091,.49,.124,0x343749);
- if(i%2===0&&(!type||i===0))lightPole(m,side*10.52,z,side)
+ if(i%2===0&&(i===0||!type&&(k===null||visualProp31(k,z,side,visualWeights31(k*120+z)[0]))))lightPole(m,side*10.52,z,side)
  }
  for(let zz=1.5;zz<120;zz+=3)m.box(side*10.12,1.18,zz,.13,.09,3,0x353749);
  if(k===null)stretch(m,side*9.23,side*9.42,0,120,.023,0xffcc75);
@@ -46,7 +49,7 @@ function highwayTile(j,k=null,type=0){
  path91(m,side);if(tokyo)continue;
  for(let i=0;i<10;i++){
   let z=5+i*12;
-  if(j%3===1&&abs(z-76)<9)continue;
+  if(j%3===1&&abs(z-76)<9||k!==null&&!visualProp31(k,z,side,visualWeights31(k*120+z)[0]))continue;
   let x=side*(13.75+1.4*sin(i*31+j));
   let h=(j>=4&&j<=6?8:6)+sin(i*47+side*j)*1.31;
   m.box(x,.42,z,2.3,.46,2.3,0x585d67);
@@ -61,7 +64,7 @@ function highwayTile(j,k=null,type=0){
   }
  }
  if(j!==4&&j!==5&&j!==6)for(let n=0;n<3;n++){
- let skyline=k===null?1:ease((zoneMix(k*120+n*40+20)[0]-.42)/.58);
+ let skyline=k===null?1:ease((visualWeights31(k*120+n*40+20)[0]-.38)/.62);
  tower(m,side*(36+rnd()*13),n*40+20,22,25,8+skyline*(11+rnd()**2*85),-1);
  tower(m,side*(89+rnd()*65),n*40,38,39,12+skyline*(37+rnd()*120),-1,true);m.at()
  }else{
@@ -103,7 +106,7 @@ function highwayTile(j,k=null,type=0){
  if(k!==null){
   const bridge=mountainBridge82(k*120+60);
   if(bridge)passBridge82(m,k,bridge);
-  if(type===1)water82(m,k);
+  if(riverBanks82(k*120)||riverBanks82(k*120+60)||riverBanks82((k+1)*120))water82(m,k);
   passUtilities82(m,k);
   roadside(m,k,type,tokyo);
   highwayMesh63(m,k)
@@ -194,7 +197,11 @@ function drawRoutes(){
  if(!visible(xyz(z+60),100,reach))continue;
  let tile=landscape()?scenicPiece(k+Math.round(distanceBase/120)):routePieces[wrap(k,10)];
  tile([0,0,landscape()?z70(z+distanceBase)-z70(distanceBase):z]);
- if(!reflectPass)for(let s of [-1,1])for(let i=0;i<(landscape()&&zoneAt(z+distanceBase+60)!==0?1:5);i++)streetLights.push(road(z+24*i,(half63(z+24*i)-3.03)*s,9.54))
+ if(!reflectPass)for(let s of [-1,1])for(let i=0;i<5;i++){
+  const by=z+24*i,absolute=by+distanceBase,city=!landscape()||zoneAt(z+distanceBase+60)===0;
+  if(i===0||city&&(!landscape()||visualProp31(k+Math.round(distanceBase/120),24*i,s,visualWeights31(absolute)[0])))
+   streetLights.push(road(by,(half63(by)-3.03)*s,9.54))
+ }
  }
  if(mode===5||mode===6||mode===7||mode===10)landmarks[mode===5?1:mode===7?3:2]()
  }else{

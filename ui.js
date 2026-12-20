@@ -31,7 +31,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)window.susp
 window.onblur=()=>{pause();clearInput();drag=null;buttonDown={}};
 function press(key){
  if(key==='pause')pause();
- else if(key==='cam'){cfg.cam=(cfg.cam+1)%cams.length;save();const old=lastView;resetCam();if(old&&old.p===player&&!old.rear)cameraBlend={old,offset:sub(old.from,road(old.s,old.x)),age:0};say(cams[cfg.cam],.82)}
+ else if(key==='cam'){cfg.cam=(cfg.cam+1)%cams.length;save();const old=lastView;resetCam();if(!old?.rear&&cameraCanFollow(old,player,.12))cameraBlend={old,offset:old.offset,age:0,absolute:old.absolute,x:old.x};say(cams[cfg.cam],.82)}
  else if(key==='reset')resetCar()
 }
 window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
