@@ -8,7 +8,29 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
 gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,null);
 gl.useProgram(main.p);gl.uniform1i(main.u.reflections,6);
-let previousMirrorFrame=-10,previousMirrorCam=-1;
+// Reuse only consecutive captures of the same view. Invalidate on camera
+// cuts, steering, sudden changes of FOV, resize, respawn or a new race.
+const planar={frame:-2,stamp:-1,owner:null,axes:new Float32Array(9)};
+let probeStamp=-1,probeOwner=null;
+function reusePlanar(ground){
+ const m=planar,frame=perfManager.frame;
+ const consecutive=frame===m.frame+1;
+ m.frame=frame;
+ const interval=1/(perfManager.level>=1?30:abs(player.v)>42?60:30);
+ if(consecutive&&m.owner===player&&m.cam===cfg.cam&&m.q===cfg.quality&&
+    m.w===view.width&&m.h===view.height&&m.layout===layout&&
+    renderSeconds-m.stamp<interval-.0001&&abs(ground-m.y)<.25&&
+    abs(lens[1]-m.zoom)<.012&&abs(eye[0]-m.x)<1.95&&abs(eye[2]-m.z)<1.95&&
+    abs(eye[1]-m.height)<.15){
+   let stable=true;
+   for(let i=0;i<9;i++)if(abs(cam[i]-m.axes[i])>.012){stable=false;break}
+   if(stable)return true
+ }
+ m.owner=player;m.cam=cfg.cam;m.layout=layout;m.q=cfg.quality;
+ m.w=view.width;m.h=view.height;m.y=ground;m.zoom=lens[1];
+ m.x=eye[0];m.z=eye[2];m.height=eye[1];m.axes.set(cam);m.stamp=renderSeconds;
+ return false
+}
 function optics(cars,ground,dusk){
  let u=main.u;
  gl.uniform2f(u.viewport,view.width,view.height);
@@ -17,10 +39,10 @@ function optics(cars,ground,dusk){
 
  if(perfManager.compact)return;
  if(inStudio?cfg.quality===0:perfManager.level>=6||wet<.1||!cfg.reflect||cfg.quality<1)return;
- if(!inStudio&&state==='play'&&perfManager.level>=1&&perfManager.frame-previousMirrorFrame===1&&previousMirrorCam===cfg.cam){
+ if(!inStudio&&state==='play'&&!player.tumbling&&reusePlanar(ground)){
   gl.uniform1f(u.mirror,-1);return
  }
- previousMirrorFrame=inStudio?-10:perfManager.frame;previousMirrorCam=cfg.cam;
+
  let oldEye=eye,oldCam=cam;
  eye=[eye[0],2*ground-eye[1],eye[2]];cam=cam.map((x,i)=>i%3===1?-x:x);
  let w=floor(view.width*(cfg.quality===3?.6:.34)),h=floor(view.height*(cfg.quality===3?.6:.34));
@@ -56,9 +78,10 @@ function roadProbe(dusk,pose){
  gl.uniform1f(u.useLocal,0);
  if(inStudio||perfManager.compact||perfManager.level>=4||cfg.quality!==3||!cfg.reflect||cfg.cam===3&&state==='play'||min(view.width,view.height)<128){signature56='';return}
  let key=[layout,cfg.land,cfg.span,cfg.highWeather,cfg.weather,cfg.day,Math.round(indoor*4)].join(':');
- let fresh=key!==signature56||hypot(...sub(pose,last56))>30;
- if(!fresh&&perfManager.level&&perfManager.frame%2){gl.uniform1f(u.useLocal,1);return}
- signature56=key;last56=pose.slice();
+ let fresh=probeOwner!==player||key!==signature56||hypot(...sub(pose,last56))>30;
+ const faceHz=perfManager.level?30:abs(player.v)>30?60:40;
+ if(!fresh&&renderSeconds-probeStamp<1/faceHz-.0001){gl.uniform1f(u.useLocal,1);return}
+ probeStamp=renderSeconds;probeOwner=player;signature56=key;last56=pose;
  let old=[eye,cam,lens];
  eye=add(pose,[0,1.13,0]);lens=[1,1];
  gl.uniform1f(u.mirror,0);gl.uniform1f(u.shadePower,0);

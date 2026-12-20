@@ -21,19 +21,30 @@ function renderTexture(slot){
 }
 const shadeTarget=renderTexture(8),haloTarget=renderTexture(9);
 gl.useProgram(main.p);gl.uniform1i(main.u.shadeMap,8);
+// The shadow mask uses car-relative coordinates. Keep the car itself
+// full resolution in the main view, showroom and planar reflections.
+let castingMask=false;
+const maskCache={owner:null,stamp:-1};
 function castShadows(cars,pose,dusk){
  const u=main.u;
  const active=!inStudio&&perfManager.level<5&&cfg.quality>0&&cfg.sunShadows;
  gl.uniform1f(u.shadePower,active?.51-.21*dusk:0);
- if(!active)return;
+ if(!active){maskCache.owner=null;return}
  const n=perfManager.level>=2?320:[0,384,768,1024][cfg.quality];
  const t=(1-indoor)*(1-dusk);
  const sweep=cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0;
  gl.uniform2f(u.lightSlope,-(.32+1.92*sweep)*t-.16,-1.91*t-.32);
+ const cache=maskCache;
+ if(state==='play'&&!player.tumbling&&cache.owner===player&&cache.size===n&&
+    cache.model===cfg.model&&cache.count===cars.length&&abs(cache.yaw-player.yaw)<.02&&
+    renderSeconds-cache.stamp<1/30-.0001)return;
+ cache.owner=state==='play'&&!player.tumbling?player:null;cache.size=n;
+ cache.model=cfg.model;cache.count=cars.length;cache.yaw=player.yaw;cache.stamp=renderSeconds;
  shadeTarget.bind(n,n);
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
  gl.disable(gl.DEPTH_TEST);gl.uniform1f(u.casting,1);
- drawCar(player,true);
+ castingMask=true;
+ try{drawCar(player,true)}finally{castingMask=false}
  for(let c of cars)if(hypot(...sub(road(c.s,c.x),pose))<(perfManager.level>=2?13:22))drawCar(c,false);
  gl.uniform1f(u.casting,0);gl.enable(gl.DEPTH_TEST);shadeTarget.end()
 }

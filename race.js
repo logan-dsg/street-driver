@@ -1,7 +1,10 @@
 'use strict';
 let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
 function resetCam(){cameraBlend=null;lastView=null;resetDriveLook();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
+// Time auxiliary passes independently of display refresh and physics.
+let renderSeconds=0;
 function rendering(dt){
+ renderSeconds+=dt;
  const model=cfg.model;
  const preview=state==='career'&&[1,3].includes(careerPage);
  const look=preview&&browser20.id!==model?snapshotPaint():null;
@@ -147,7 +150,7 @@ function loop(ms){
  if(!cine66.started)start66();
  let rate=perfManager.tick(ms);
  if(state==='pause'||state==='finish')rate=20;
- else if(state==='home'&&!perfManager.compact)rate=cfg.eco?30:limits[cfg.fpsCap]||120;
+ else if(state==='home'&&!perfManager.compact)rate=cfg.eco?30:min(60,limits[cfg.fpsCap]||60);
  else if(rate>60&&state!=='play'&&state!=='replay')rate=60;
  if(!dueFrame93(ms,rate)){requestAnimationFrame(loop);return}
  let elapsed=(ms-last)*.001;last=ms;let dt=min(.12,max(0,elapsed));

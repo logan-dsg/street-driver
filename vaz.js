@@ -2,7 +2,7 @@ const vazPalette=[[16777215, 1], [13030621, 3], [1513757, 0], [11252150, 3], [14
 // Converted from the supplied Lada.glb. Local axes: X across, Y up, +Z forward.
 const vazBuffers=[],vazLightBuffers=[];
 function vazMesh(part){
- const lite=typeof perfManager!=="undefined"&&perfManager.compact;
+ const lite=typeof perfManager!=="undefined"&&perfManager.compact||(typeof castingMask!=="undefined"&&castingMask);
  const cache=lite?vazLightBuffers:vazBuffers;
  if(cache[part])return cache[part];
  const source=lite?compactVaz:vazData;

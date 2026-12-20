@@ -649,9 +649,13 @@ function brakeHardware(){
 }
 function drawCar(p,isPlayer,flip=false){
  let c=vehicle(p),pos=bodyOrigin(p,(p.tumbling?0:p.bounce)-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
- let dist=hypot(...sub(pos,eye)),lod=isPlayer?0:typeof perfManager!=="undefined"&&perfManager.compact&&dist>14?2:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
+ let dist=hypot(pos[0]-eye[0],pos[1]-eye[1],pos[2]-eye[2]),lod=isPlayer?0:typeof perfManager!=="undefined"&&perfManager.compact&&dist>14?2:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
  let u=main.u;gl.uniform1f(u.slot62,tagSlot62(p));gl.uniform1f(u.vinyl,isPlayer?cfg.vinyl:0);gl.uniform1f(u.damage,isPlayer&&visual67()?wear:0);
- gl.uniform1f(u.coat,isPlayer?cfg.coat:0);gl.uniform1f(u.tint,isPlayer?cfg.tint:1);gl.uniform3fv(u.paint,isPlayer&&cfg.custom?cfg.rgb.map(n=>n/255):color(palette[isPlayer?cfg.paint:p.paint]).slice(0,3));gl.uniform1f(u.brake,p.brake?1:0);gl.uniform1f(u.boost,p.boost?1:0);
+ gl.uniform1f(u.coat,isPlayer?cfg.coat:0);gl.uniform1f(u.tint,isPlayer?cfg.tint:1);const paintRGB=palette[isPlayer?cfg.paint:p.paint];
+ if(isPlayer&&cfg.custom)gl.uniform3f(u.paint,cfg.rgb[0]/255,cfg.rgb[1]/255,cfg.rgb[2]/255);
+ else if(typeof paintRGB==='number')gl.uniform3f(u.paint,(paintRGB>>16&255)/255,(paintRGB>>8&255)/255,(paintRGB&255)/255);
+ else gl.uniform3fv(u.paint,color(paintRGB).slice(0,3));
+ gl.uniform1f(u.brake,p.brake?1:0);gl.uniform1f(u.boost,p.boost?1:0);
  let [body,wing]=p.utility63?[commercial63(p.utility63),null]:meshFor(c.id,lod);
  gl.uniform4f(u.dents,p.dentF,p.dentB,p.dentL,p.dentR);
  gl.uniform1f(u.rotorHeat,p.heat);
@@ -659,7 +663,7 @@ function drawCar(p,isPlayer,flip=false){
  let inspect=isPlayer&&state==='garage';
  if(inspect&&!c.revuelto&&!c.importedVaz&&hinges68.some(Boolean))inset68(c,pos,r);
  if(inspect&&!c.revuelto&&!c.importedVaz&&hinges68[2])bay68(c,pos,r);
- gl.uniform4fv(u.gate68,inspect?hinges68.map(ease):[0,0,0,0]);
+ if(inspect)gl.uniform4fv(u.gate68,hinges68.map(ease));else gl.uniform4f(u.gate68,0,0,0,0);
  gl.uniform4f(u.dim68,c.width,c.screen*c.size,min(-.78,c.roof)*c.size,c.height);
  gl.uniform4f(u.style68,isPlayer?cfg.roof68:0,isPlayer?cfg.side68:0,isPlayer?cfg.accent68:0,isPlayer?cfg.mirror68:0);
  gl.uniform1f(u.flash68,sin(clock*10)>0?(p.hazard>0?2:p.signal62||p.blink||0):0);

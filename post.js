@@ -9,15 +9,18 @@ void main(){
  float weight=smoothstep(.32,.79,length(d));
  vec2 streak=delta*(max(0.,velocity)*.022+flare*.012)*weight;
  vec2 stepUV=3.8/vec2(textureSize(scene,0));
- vec2 warp=vec2(.0026*sin(345.*uv.y+rainLens.y*7.)*shimmer60*exp(-abs(uv.y-.56)*21.),0.);
+ vec2 warp=shimmer60>0.?vec2(.0026*sin(345.*uv.y+rainLens.y*7.)*shimmer60*exp(-abs(uv.y-.56)*21.),0.):vec2(0.);
  vec3 a=texture(scene,uv+warp).rgb;
+ vec3 light=vec3(0.);
+ if(intensity>0.||velocity<-.5){
  vec3 b=texture(scene,uv-streak*.31-stepUV).rgb;
  vec3 c=texture(scene,uv-streak*.65+stepUV).rgb;
  vec3 e=texture(scene,uv-stepUV*vec2(1.,-1.)).rgb;
  vec3 f=texture(scene,uv+stepUV*vec2(1.,-1.)).rgb;
  if(velocity<-.5)a=mix(a,(b+c+e+f)*.25,smoothstep(.18,.64,length(d))*.88);
- vec3 light=max((b+c+e+f)*.25-.69,vec3(0.));
- if(velocity+flare>0.){
+ light=max((b+c+e+f)*.25-.69,vec3(0.));
+ }
+ if(velocity+flare>0.&&weight>0.){
  vec3 smear=texture(scene,uv-streak*.33).rgb+texture(scene,uv-streak*.66).rgb+texture(scene,uv-streak).rgb;
  a=mix(a,smear/3.,weight*min(1.,velocity+flare)*.71);
  }
