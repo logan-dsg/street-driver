@@ -20,30 +20,30 @@ function draw(){
 }
 const at=(y)=>buttons.filter(b=>b.y===y).sort((a,b)=>a.x-b.x);
 draw();const side=at(553);assert.equal(side.length,1);
-side[0].fn();draw();assert.equal(desk64.modal.page,1);
-assert.equal(desk64.modal.selected,7);assert.equal(cfg.city60,3);
-assert.equal(at(198).length,4);assert.equal(at(376).length,3);
-assert.equal(worldArtCache58.size,7);
-for(const i of [7,8,9,10,11,12,13]){
- const hit=at(i<=10?198:376)[(i-7)%4];hit.fn();draw();
- assert.equal(desk64.modal.selected,i);
+side[0].fn();draw();assert.equal(desk64.modal.selected,7);assert.equal(cfg.city60,3);
+assert.equal(at(140).length,5);assert.equal(at(288).length,5);assert.equal(at(436).length,4);
+assert.equal(at(126).length,0);assert.equal(worldArtCache58.size,14);
+const select=(id)=>{
+ const displayed=[7,8,9,10,11,12,13,0,1,2,3,4,5,6].indexOf(id);
+ at(140+148*floor(displayed/5))[displayed%5].fn();draw();
+ assert.equal(desk64.modal.selected,id);
+};
+for(let id=0;id<14;id++){
+ select(id);
  assert.equal(cfg.city60,3,'Preview cannot replace saved route')
 }
-shot('new');
-at(126)[1].fn();draw();assert.equal(desk64.modal.page,0);assert.equal(at(198).length,4);assert.equal(at(376).length,3);
-assert.equal(worldArtCache58.size,14);
-shot('classic');
-at(198)[1].fn();at(608)[0].fn();
+shot('all');
+select(1);at(608)[0].fn();
 assert.equal(desk64.modal,null);assert.equal(state,'route');assert.equal(cfg.city60,1);assert.equal(cfg.tour60,true);
 assert.equal(cfg.span,priorSpan);assert.equal(progress.routeCheckpoint,priorCheckpoint);
 assert.equal(JSON.parse(data.sv1).city60,1);
 assert.equal(JSON.parse(data.sv1).tour60,true);
-assert.equal(rows64()[0][3].fn,openWorldPicker58,'World Tour start row opens new picker');
-openWorldPicker58();draw();assert.equal(desk64.modal.page,0);
-at(126)[0].fn();draw();at(376)[0].fn();draw();backGame();assert.equal(cfg.city60,1);assert.equal(desk64.modal,null);
-openWorldPicker58();draw();at(126)[0].fn();draw();at(376)[1].fn();draw();at(608)[1].fn();
+assert.equal(rows64()[0][3].fn,openWorldPicker58,'World Tour start row opens unified picker');
+openWorldPicker58();draw();assert.equal(desk64.modal.selected,1);
+select(11);backGame();assert.equal(cfg.city60,1);assert.equal(desk64.modal,null);
+openWorldPicker58();draw();select(12);at(608)[1].fn();
 assert.equal(state,'play');assert.equal(mode,4);assert.equal(cfg.city60,12);assert.equal(cfg.tour60,true);
 assert.equal(progress.routeCheckpoint,priorCheckpoint);
 assert.equal(JSON.parse(data.sv1).city60,12);
-console.log('PASS World Tour menu',width,'fourteen previews, navigation, cancel, persistence, direct live highway start');
+console.log('PASS World Tour menu',width,'fourteen previews in one grid, navigation, cancel, persistence, direct live highway start');
 `,env);

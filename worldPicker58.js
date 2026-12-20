@@ -157,11 +157,9 @@ function worldCardArt58(id){
  worldArtCache58.set(id,cv);return cv
 }
 function openWorldPicker58(){
- const selected=Number.isInteger(cfg.city60)&&worldCards58[cfg.city60]&&places60[cfg.city60]?cfg.city60:0;
- const showNew=!cfg.tour60||selected>=7;
- const choices=[selected<7?selected:0,selected>=7?selected:7];
- const page=showNew&&places60[7]?1:0;
- popup64({world58:true,page,selected:choices[page],choices});
+ const current=Number.isInteger(cfg.city60)&&worldCards58[cfg.city60]&&places60[cfg.city60]?cfg.city60:0;
+ const selected=cfg.tour60?current:(places60[7]?7:current);
+ popup64({world58:true,selected});
 }
 function worldSelect58(id,startNow){
  if(!Number.isInteger(id)||!worldCards58[id]||!places60[id])return false;
@@ -181,30 +179,30 @@ function drawWorldPicker58(m){
  text(label,ix+6,56,16,'#ffae82');
  text(title,ix+6,91,39,white,'left',false,inner-190);
  action64(W-ix-142,50,142,56,t('Назад','Back','Бозгашт'),close64);
- const ids=m.page?[7,8,9,10,11,12,13]:[0,1,2,3,4,5,6];
- const fresh=places60.filter((_,i)=>i>=7&&worldCards58[i]).length;
- const tab=(id)=>{m.page=id;m.selected=places60[m.choices[id]]?m.choices[id]:0;m.error=false};
- action64(ix,126,211,55,t('Новые','New','Нав')+' · '+fresh,()=>tab(1),m.page===1);
- action64(ix+221,126,211,55,t('Знакомые','Classic','Шинос')+' · 7',()=>tab(0),m.page===0);
- text(t('Настройки заезда сохраняются','Keeps current race settings','Танзимоти пойга нигоҳ дошта мешавад'),W-ix-5,155,19,'#b1bfd3','right',false,inner-454);
- const gap=12,card=(inner-3*gap)/4,active=Object.values(buttonDown);
+ // New cards first, then the original locations, without changing route IDs.
+ const all=places60.map((_,i)=>i).filter(i=>worldCards58[i]);
+ const ids=all.filter(i=>i>=7).concat(all.filter(i=>i<7));
+ const cols=5,gap=11,card=(inner-(cols-1)*gap)/cols,active=Object.values(buttonDown);
+ text(t('Все локации','All locations','Ҳамаи ҷойҳо')+' · '+ids.length,ix+6,121,16,'#a7b8cc');
  ids.forEach((id,i)=>{
   const title=places60[id],meta=worldCards58[id];if(!title||!meta)return;
-  const a=ix+i%4*(card+gap),y=198+(i>=4?178:0),h=166,sel=m.selected===id;
+  const a=ix+i%cols*(card+gap),y=140+floor(i/cols)*148,h=137,sel=m.selected===id;
   const down=active.some(b=>b.x===a&&b.y===y);
   press66(a,y,card,h,down);
   ui.save();ui.beginPath();ui.roundRect(a,y,card,h,16);ui.clip();
   const v=worldCardArt58(id),z=max(card/v.width,h/v.height);
   ui.drawImage(v,a+(card-v.width*z)/2,y+(h-v.height*z)*.30,v.width*z,v.height*z);
-  box(a,y+48,card,h-48,gradient(0,y+48,0,y+h,'#0b122000','#0b1320bb','#0b1320fa'));
-  box(a+11,y+11,88,22,'#161d31bc',8);
-  text(m.page?t('НОВАЯ','NEW','НАВ'):t('КЛАССИКА','CLASSIC','ШИНОС'),a+55,y+22,12,'#fbe2d3','center',false,76);
-  text(title,a+14,y+116,24,white,'left',false,card-56);
-  text(meta[1],a+14,y+144,16,'#c8d1df','left',false,card-28);
+  box(a,y+42,card,h-42,gradient(0,y+42,0,y+h,'#0b122000','#0b1320bb','#0b1320fa'));
+  if(id>=7){
+   box(a+10,y+10,58,20,'#161d31d2',7);
+   text(t('НОВАЯ','NEW','НАВ'),a+39,y+20,11,'#fbe2d3','center',false,52)
+  }
+  text(title,a+12,y+94,24,white,'left',false,card-24);
+  text(meta[1],a+12,y+117,15,'#c8d1df','left',false,card-24);
   if(sel){circ(a+card-24,y+24,12,'#ff6b33');strokeWorldCheck58(a+card-24,y+24)}
   ui.restore();
   box(a+1,y+1,card-2,h-2,down?'#ffffff13':'transparent',15,sel?'#ff935c':'#ffffff35');
-  ui.restore();tap(a,y,card,h,()=>{m.selected=id;m.choices[m.page]=id;m.error=false});
+  ui.restore();tap(a,y,card,h,()=>{m.selected=id;m.error=false});
  });
  const chosen=places60[m.selected]||places60[0];
  const by=608,chooseW=172,startW=236,buttonsX=W-ix-chooseW-startW-gap;
