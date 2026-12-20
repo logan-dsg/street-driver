@@ -8,8 +8,9 @@
   if (!game) return;
   const hide = installedThisVisit || isInstalled();
   game.hidden = hide || !onHome;
-  portrait.hidden = hide;
-  game.disabled = portrait.disabled = requesting;
+  if (portrait) portrait.hidden = hide;
+  game.disabled = requesting;
+  if (portrait) portrait.disabled = requesting;
   if (hide && dialog.open) dialog.close();
  };
  window.streetInstall = { showOnHome(show) { onHome = show; refresh(); } };
@@ -57,9 +58,9 @@
   portrait = document.getElementById('install-portrait');
   dialog = document.getElementById('install-help');
   instructions = document.getElementById('install-instructions');
-  for (const button of [game, portrait]) button.addEventListener('click', install);
+  for (const button of [game, portrait]) button?.addEventListener('click', install);
   for (const element of [game, portrait, dialog]) {
-   for (const type of ['keydown', 'keyup']) element.addEventListener(type, event => event.stopPropagation());
+   for (const type of ['keydown', 'keyup']) element?.addEventListener(type, event => event.stopPropagation());
   }
   refresh();
  }, { once: true });

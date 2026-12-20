@@ -10,7 +10,16 @@ function context22(options){try{return view.getContext('webgl2',options)}catch{r
 const limitedGPU=(navigator.deviceMemory>0&&navigator.deviceMemory<=2)||
  (navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4&&matchMedia('(any-pointer: coarse)').matches);
 const gl=context22({alpha:false,antialias:!limitedGPU,depth:true,powerPreference:'high-performance'})||context22({alpha:false,antialias:false,depth:true})||context22({});
-if(!gl){document.body.innerHTML='<main style="max-width:540px;margin:15vh auto;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff693e">Street Driver</h1><p style="margin:24px 0">Браузер не смог запустить WebGL 2. Включите аппаратное ускорение или откройте игру в обновлённом Chrome, Safari или Firefox.</p><a href="./" style="color:#7fe9d4">Повторить запуск</a></main>';throw Error('WebGL2 required')}
+if(!gl){
+ const fallback=document.createElement('template');
+ fallback.innerHTML='<main style="max-width:540px;margin:15vh auto;color:white;font:18px system-ui;padding:24px"><h1 style="color:#ff693e">Street Driver</h1><p style="margin:24px 0">Браузер не смог запустить WebGL 2. Включите аппаратное ускорение или откройте игру в обновлённом Chrome, Safari или Firefox.</p><a href="./" style="color:#7fe9d4">Повторить запуск</a></main>'; 
+ const main=fallback.content.firstElementChild;
+ const install=document.getElementById('install-game');
+ const help=document.getElementById('install-help');
+ if(install){main.append(install);install.classList.add('install-fallback')}
+ document.body.replaceChildren(main,...(help?[help]:[]));
+ throw Error('WebGL2 required');
+}
 view.onwebglcontextlost=e=>{e.preventDefault();window.suspendGame?.();const message=document.createElement('p');message.textContent='Восстанавливаем графику…';message.style.cssText='position:fixed;inset:40% 0 auto;text-align:center;color:white;background:#101827;padding:16px;z-index:9999';document.body.append(message)};view.onwebglcontextrestored=()=>location.reload();
 const {sin,cos,min,max,hypot,abs,sqrt,floor,PI,atan2,exp,pow}=Math,TAU=2*PI;
 const clamp=(x,a,b)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
