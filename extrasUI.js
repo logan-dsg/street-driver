@@ -17,7 +17,10 @@ function optionList(x,y,w,rows){
 function careerMenu(x){drawCareer(x)}
 function drivingMap(x){
  let p=player;
- if(layout===1)box(x,33,218,175,gradient(x,33,x,208,'#060f1d24','#060f1d99'),8);else box(x,33,218,175,panelBg,15);
+ const mx=x+109,my=120,R=87;
+ circ(mx,my,R,'#09131ecf');
+ ui.save();ui.beginPath();ui.arc(mx,my,R-3,0,TAU);ui.clip();
+ if(layout!==1){ui.translate(mx,my);ui.scale(.78,.78);ui.translate(-mx,-my)}
  if(layout===1){
  const scale=.84/(1+min(1.3,abs(p.v)/55)),origin=p.s+distanceBase;
  const yaw=landscape()?yaw63(origin):0,bx=landscape()?bend63(origin):0;
@@ -35,7 +38,7 @@ function drivingMap(x){
   if(last!=null){
    line(last,y+step,c,y,'#273440',w+prevWidth);
    for(let side of [-1,1])line(last+side*prevWidth,y+step,c+side*w,y,'#f8bb69',1.8);
-   line(last,y+step,c,y,'#5ce0fa',2)
+   line(last,y+step,c,y,'#f6a66c',2.5)
   }
   last=c;prevWidth=w
  }
@@ -83,6 +86,7 @@ function drivingMap(x){
  ui.save();ui.translate(px,py);ui.rotate(p.yaw);line(0,4,0,-8,white,4);line(-4,-3,0,-8,white,3);line(4,-3,0,-8,white,3);ui.restore();
  tap(x,33,218,175,()=>change('map'))
  }
+ ui.restore();circ(mx,my,R,null,'#ffffff55',1.5)
 }
 function bigMap(){
  box(0,0,W,H,'#070d19ed');

@@ -142,7 +142,6 @@ function dashboard62(x,p){
  if(p.signal62&&sin(clock*10)>0)for(let d of [-1,1])if(p.signal62===d||p.signal62===2)chevron(cx+d*178,74,17,24,d,'#53ffac',6);
  if(cfg.real62){
  ui.save();
- if(!cfg.dial60&&cfg.cam!==3)ui.translate(W/2-x-144,-480);
  let fill=cfg.energy62;
  box(cx-144,608,288,64,panelBg,12);
  text((p.off62?'ВЫКЛ':ev?'ЗАРЯД':'БАК')+'   '+Math.ceil(fill*100)+'%    /    '+Math.round((p.engine62||.19)*118)+' °C',cx,628,17,white,'center');

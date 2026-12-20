@@ -5,7 +5,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 5.1.1 Preview';
+document.title='Street Driver 5.2 Preview';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 // Avoid multisampling the entire back buffer on memory-constrained devices.
 const limitedGPU=(navigator.deviceMemory>0&&navigator.deviceMemory<=2)||
