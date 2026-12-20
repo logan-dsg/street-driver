@@ -6,6 +6,19 @@ const data={},env={document,console,Image,requestAnimationFrame:noop,performance
 env.assert=require('assert/strict');env.data=data;env.window=env;env.Path2D=require('@napi-rs/canvas').Path2D;vm.createContext(env);
 for(let [,f] of fs.readFileSync('index.html','utf8').matchAll(/src="([\w]+\.js)/g))vm.runInContext(fs.readFileSync(f,'utf8'),env,{filename:f});
 vm.runInContext(`
+assert.equal(cfg.auto60,false);
+const fixed=new PerformanceManager();
+for(const quality of [1,2,3]){
+ cfg.quality=quality;cfg.fpsCap=4;cfg.eco=false;
+ for(const scene of ['home','play','pause','play']){
+  state=scene;
+  for(let i=0;i<60;i++){
+   assert.equal(fixed.tick((fixed.last||0)+220),120);
+   fixed.observe(i<30?4:104);
+   assert.equal(fixed.level,0);assert.equal(fixed.scale,1);assert(!fixed.compact);
+  }
+ }
+}
 cfg.auto60=true;cfg.quality=1;cfg.eco=false;cfg.fpsCap=0;state='home';
 let manager=new PerformanceManager();
 for(let t of [0,200,400,600])manager.tick(t);

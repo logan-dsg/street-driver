@@ -10,6 +10,11 @@ class PerformanceManager {
   this.target=60;this.ceiling=60;this.frame=0;this.mode='';this.lock=0;
  }
  tick(now){
+  // A manually selected quality must never inherit a temporary LOD.
+  if(!cfg.auto60 && cfg.quality!==0){
+   this.level=this.savedLevel=this.lowHold=this.stalls=this.trial=0;
+   this.failedRecovery=false;
+  }
   const dt=now-this.last;
   if(this.last!==null&&dt>4&&dt<100){
    this.samples[this.n++]=dt;

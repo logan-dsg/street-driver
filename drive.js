@@ -24,6 +24,12 @@ try{
  if(disk22&&data.schema!==4)localStorage.setItem('sv1.before4',disk22);
  Object.assign(cfg,data,{schema:4});if(!cfg.opacityMap||typeof cfg.opacityMap!=="object")cfg.opacityMap={};
 }catch{warning22('Не удалось прочитать прогресс. Запись остановлена')}
+// Legacy saves enabled adaptive detail implicitly. Keep the low-end
+// default on constrained hardware, and preserve subsequent explicit choices.
+if(cfg.detailPolicy!==1){
+ cfg.auto60=!!(cfg.auto60 && typeof limitedGPU!=='undefined' && limitedGPU && cfg.quality===1 && !cfg.resolution);
+ cfg.detailPolicy=1;
+}
 window.addEventListener('storage',e=>{
  if((e.key==='sv1'||e.key===null)&&localStorage.getItem('sv1')!==disk22)
   warning22('Прогресс изменён в другой вкладке. Запись остановлена');

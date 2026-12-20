@@ -1,4 +1,4 @@
-const prefs='quality eco auto60 fpsCap resolution positions opacityMap touchMode touchGain touchPlacement buttonSize analog tiltControl volume sound'.split(' ');
+const prefs='quality eco detailPolicy auto60 fpsCap resolution positions opacityMap touchMode touchGain touchPlacement buttonSize analog tiltControl volume sound'.split(' ');
 function check(raw){
  const d=JSON.parse(raw),g=d?.career94,p=d?.progress20;
  if(!p?.id||!Array.isArray(p.history)||!p.stats||!Array.isArray(g?.owned)||!g.owned.includes(g.car)||!fleet[g.car]||!g.parts||!Number.isSafeInteger(d.cash)||d.cash<0)throw Error('invalid');
