@@ -96,7 +96,7 @@ function roadside(m,k,type,tokyo){
  if(type===4&&k%4===2){
   for(let j=0;j<4;j++){
    const pos=[37+j*5,9+2*sin(j),33+j*6];
-   for(let d of [-1,1])beam(m,pos,add(pos,[.84*d,.21,.21]),.07,.14,0xfff6e4,30)
+   for(let d of [-1,1])beam(m,pos,add(pos,[.84*d,.21,.21]),.07,.14,0xfff6e4,34)
   }
   m.box(15,1.3,42,4.5,2.9,7,0x4fbed0);m.box(15,2.96,42,5.3,.34,8,0xeee3cc);
   for(let z of [34,49]){m.box(15,1.1,z,.08,2.3,.08,0xfefefe);frustum56(m,15,2.2,z,1.9,.15,.8,0xf55b3a,8)}

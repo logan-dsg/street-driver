@@ -18,7 +18,9 @@ function rendering(dt){
 function speedLens(kmh){
  return kmh<=60?60+kmh*.05:kmh<=180?63+(kmh-60)/12:73+5*min(1,(kmh-180)/70)
 }
+let orbitViewState='';
 function renderScene20(dt){
+ const enteringOrbitState=orbitViewState!==state;orbitViewState=state;
  animate68(dt);arrive66(dt);if(!visual67())clean67(player);
  const p=player,pose=road(p.s,p.x),speed=abs(p.v),menu=['road63','profile62','tune60','home','garage','catalog','modes','records','options','route','shop','paint','driver','effects','opacity','climate','career','lan'].includes(state);
  const pausedView=typeof pauseRaceView54==='function'?pauseRaceView54():state==='options'&&prev==='pause';
@@ -29,11 +31,15 @@ function renderScene20(dt){
  driverPos=pose;indoor=wx.cover;blur=cfg.speed63?max((p.flow90||0)*.29,(speed-40)/40):0;
  plateTexture();
  if(state==='photo'){
- photoSlide62();let theta=orbit+a+p.yaw;
- from=add(pose,[-photoZoom*sin(theta),photoHeight,-photoZoom*cos(theta)]);
+ photoSlide62();const shot=orbitSpring(photoOrbitView,p,'photo',orbit,photoHeight,dt,enteringOrbitState||!!panAt62);
+ let theta=shot.yaw+a+p.yaw;
+ from=add(pose,[-photoZoom*sin(theta),shot.lift,-photoZoom*cos(theta)]);
  target=add(pose,[0,.79,0]);fov=43
  }else if(menu&&!pausedView){
- let theta=state==='career'?orbit+.83+.08*sin(clock*.4):state==='home'?orbit+.94:['garage','shop','paint','catalog'].includes(state)?orbit+.84:.77+.18*sin(clock*.34);
+ const scene=state==='career'?state+':'+careerPage:state;
+ const inspection=inStudio?orbitSpring(studioOrbitView,p,scene,orbit,garageLift,dt,state==='career'&&!!browser20.reveal):null;
+ const turn=inspection?.yaw??orbit;
+ let theta=state==='career'?turn+.83+.08*sin(clock*.4):state==='home'?turn+.94:['garage','shop','paint','catalog'].includes(state)?turn+.84:.77+.18*sin(clock*.34);
  let dist=(inStudio?(spec().id===21?8.53:8.05)*zoomLevel:7.65)*max(1,spec().size),side=['home','career'].includes(state)?0:inStudio?.162:.118;
  if(state==='career'){
   dist*=1.35;
@@ -44,7 +50,7 @@ function renderScene20(dt){
   }
  }
 
- let y=inStudio?1.93+garageLift:1.78+.19*sin(clock*.389),ar=width22()/height22();
+ let y=inStudio?1.93+inspection.lift:1.78+.19*sin(clock*.389),ar=width22()/height22();
  let lift68=state==="garage"?ease(hinges68[3]):0;dist+=2.1*lift68;y+=.82*lift68;let focus=pose;
  if(cine66.active){
  let k=1-smooth66((cine66.t-.18)/2.58);
@@ -57,7 +63,8 @@ function renderScene20(dt){
  from=add(focus,trans(rot(a),add([x,y,z],offset)));
  target=add(focus,trans(rot(a),add([0,spec().height*.54+(state==='home'?-.39:.045)+.46*lift68,0],offset)))
  }else{
- animateRear(dt);
+ const lookFrame=orbitSpring(roadOrbitView,p,cfg.cam,lookYaw,lookLift,dt);
+ animateRear(dt,lookFrame.yaw,lookFrame.lift);
  let far=cfg.cam===1,hood=!externalCamera(cfg.cam);
  pose[1]+=p.lift*.65;
  const look=clamp(p.cornerRate*.14,-.145,.145)*ease(speed/7);
@@ -98,9 +105,9 @@ function renderScene20(dt){
  from=add(mul(from,1-rev),mul(next,rev));target=add(mul(target,1-rev),mul(pose,rev))
  }
  if(!hood){
- [from,target]=chaseOrbit(p,pose,a,from,target);
+ [from,target]=chaseOrbit(p,pose,a,from,target,rearYaw,rearLift);
  [from,target]=protectView(p,pose,a,from,target)
- }else {if(cfg.cam===3&&!p.tumbling)[from,target]=head68(p,dt,from,target);target=localLook(from,target)}
+ }else {if(cfg.cam===3&&!p.tumbling)[from,target]=head68(p,dt,from,target);target=localLook(from,target,rearYaw,rearLift)}
  if(cfg.speed63){
   fov+=(p.flow90||0)*2.65+(p.air90||0)*1.6;
   if(cfg.shakeOn&&!hood){

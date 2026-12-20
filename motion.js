@@ -3,12 +3,13 @@ const cine66={started:false,active:false,t:0,anchor:575,section:-1000,dialog:-10
 const smooth66=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 const out66=t=>1-(1-clamp(t,0,1))**3;
 function section66(dir=1){cine66.section=performance.now();cine66.dir=dir||1}
-function logo(x,y,size=1){
- ui.save();ui.translate(x,y);ui.scale(size,size);
- for(const [d,c] of [['M12 34H28L42 57L34 69Z',orange],['M36 34H51L57 47L72 34H94L52 76Z',white],['M64 74L88 50H98Z',orange]]){
- ui.fillStyle=c;ui.fill(new Path2D(d))
- }
- ui.restore()
+// Same approved SD road badge as the HTML loading and orientation screens.
+const introBadge66=new Image();
+introBadge66.src='icon192.png?v=sd-road';
+function introLogo66(x,y,size){
+ if(!introBadge66.complete||!introBadge66.naturalWidth)return;
+ ui.save();ui.beginPath();ui.roundRect(x,y,size,size,size*.22);ui.clip();
+ ui.drawImage(introBadge66,x,y,size,size);ui.restore()
 }
 function start66(){
  let m=cine66;m.started=true;
@@ -37,7 +38,7 @@ function introUI66(){
  if(t<.34)box(0,0,W,H,"rgba(7,12,21,"+(.6*(1-smooth66(t/.34)))+")");
  if(t<2.28){
  ui.save();ui.globalAlpha=smooth66(t/.32)*(1-smooth66((t-1.93)/.35));
- logo(51,18,1.04);text('ПРОПУСТИТЬ',W-86,652,17,white,'right');chevron(W-65,652,9,14);ui.restore();return
+ introLogo66(51,27,92);text('ПРОПУСТИТЬ',W-86,652,17,white,'right');chevron(W-65,652,9,14);ui.restore();return
  }
  ui.globalAlpha=smooth66((t-2.28)/.42);menuUI();
  if(t<3.27)buttons=[]

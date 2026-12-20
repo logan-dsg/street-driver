@@ -51,9 +51,10 @@ function drivingMap(x){
     const bands=routeWater(row.a);
     if(bands?.length)return bands
    }
-   // scenery56 assigns water material from source x=23 on the right bank
-   // of coastal tiles; highwayMesh63 adjusts that edge for lane width.
-   return zoneAt(floor(row.a/120)*120+60)===4?[[row.w+13,row.w+388]]:null
+   // Use the actual rendering shoreline in lane-local coordinates.
+   const centre=floor(row.a/120)*120+60,coast=typeof coastLandline56==='function';
+   if(coast&&visualWeights31(centre)[4]>.18)return [[row.w+coastLandline56(centre)-10,row.w+388]];
+   return !coast&&zoneAt(centre)===4?[[row.w+13,row.w+388]]:null
   }
   function projectBank(row,d){
    // Decorative stations outside the carriageway retain their extra width.
@@ -216,19 +217,103 @@ function photoUI(){
  }
 }
 function rumble(ms){if(cfg.vibrate&&window.SV)SV.pulse(ms)}
-let moving=null;
+let moving=null,currentControl58='gas',layoutControls58=[];
+const controlLabels58=Object.freeze({
+ left:'Поворот влево',right:'Поворот вправо',wheel:'Руль',slider:'Ползунок',
+ gas:'Газ',cruise34:'Полгаза',brake:'Тормоз',hand:'Ручник',nitro:'Нитро',beam:'Дальний свет',
+ horn:'Гудок',rear:'Задний обзор',signalLeft:'Левый поворотник',signalRight:'Правый поворотник',
+ hazard:'Аварийка',shiftDown:'Передача −',shiftUp:'Передача +'
+});
+function layoutData58(){
+ if(!cfg.controlLayout58||typeof cfg.controlLayout58!=='object'||Array.isArray(cfg.controlLayout58))cfg.controlLayout58={};
+ return cfg.controlLayout58
+}
+function updateControl58(id,patch){
+ if(!Object.hasOwn(controlLabels58,id))return;
+ const all=layoutData58(),old=controlPreference58(id)||{};
+ all[id]={...old,...patch};
+}
+function editorArea58(){const zoom=.72;return {zoom,left:W*(1-zoom)/2,top:105}}
+function editPoint58(x,y){const a=editorArea58();return [(x-a.left)/a.zoom,(y-a.top)/a.zoom]}
+function startControlEdit58(id,x,y){
+ if(moving)return false;
+ const [sx,sy]=editPoint58(x,y);
+ let t=null,dist=Infinity;
+ for(const g of layoutControls58){
+  const d=Math.hypot(sx-g.cx,sy-g.cy);
+  if(abs(sx-g.cx)<=g.w/2&&abs(sy-g.cy)<=g.h/2&&d<dist){t=g;dist=d}
+ }
+ if(!t)return false;
+ currentControl58=t.id;
+ moving={id,key:t.id,g:t,sx,sy,original:controlPreference58(t.id),changed:false};
+ clearInput();return true
+}
+function moveControlEdit58(x,y){
+ if(!moving)return;
+ const [sx,sy]=editPoint58(x,y),m=moving;
+ if(!m.changed&&Math.hypot(sx-m.sx,sy-m.sy)<5)return;
+ m.changed=true;
+ updateControl58(m.key,{x:clamp((m.g.cx+sx-m.sx)/W,0,1),y:clamp((m.g.cy+sy-m.sy)/H,0,1)})
+}
+function finishControlEdit58(commit){
+ const m=moving;moving=null;
+ if(!m||!m.changed)return;
+ if(commit)save();
+ else if(m.original)layoutData58()[m.key]=m.original;
+ else delete layoutData58()[m.key]
+}
+function cycleControl58(d){
+ if(!layoutControls58.length)return;
+ const i=layoutControls58.findIndex(g=>g.id===currentControl58);
+ currentControl58=layoutControls58[wrap(max(0,i)+d,layoutControls58.length)].id
+}
+function sizeControl58(d){
+ const size=controlPreference58(currentControl58)?.s,old=Number.isFinite(size)?size:1;
+ updateControl58(currentControl58,{s:clamp(Math.round((old+d*.10)*100)/100,.70,1.55)});save()
+}
 function editor(){
+ const x=max(35,W*.035),mid=W/2,preview=editorArea58();
  box(0,0,W,H,'#070d19e5');
- btn(48,46,232,62,'Назад',backGame);
- let x=max(35,W*.035);
- text('СХЕМА УПРАВЛЕНИЯ',W/2,150,33,white,'center');
- text(''+(['Удерживайте стрелки или проведите от одной к другой.','Вращайте обод пальцем. Отпустите для возврата в центр.','Перемещайте ползунок влево и вправо. Отпустите для возврата.'][cfg.touchMode])+'',W/2,212,21,white,'center',false,W-100);
- text('Удерживайте фары или гудок слева. Задний обзор — справа над газом.',W/2,240,20,muted,'center',false,W-100);
- const n=buttons.length;
- quick34(x,player);pedals34(x);buttons.length=n;holds.length=0;
- text('Поворот',steeringCenter(x),439,21,white,'center');
- text('Тормоз',W-x-258,538,17,white,'center');
- text('Газ',W-x-87,694,17,white,'center')
+ action64(40,21,165,57,'Готово',backGame,true);
+ text('РАССТАНОВКА УПРАВЛЕНИЯ',mid,41,28,white,'center',false,W-780);
+ text('Коснись кнопки и перетащи. Скрытые кнопки остаются пунктиром.',mid,79,19,muted,'center',false,W-144);
+ action64(W-330,21,56,57,'‹',()=>cycleControl58(-1));
+ action64(W-265,21,56,57,'›',()=>cycleControl58(1));
+ action64(W-199,21,159,57,['Кнопки','Руль','Ползунок'][cfg.touchMode]||'Кнопки',()=>{finishControlEdit58(true);clearInput();cfg.touchMode=wrap((cfg.touchMode??0)+1,3);save()});
+ ui.save();
+ ui.translate(preview.left,preview.top);ui.scale(preview.zoom,preview.zoom);
+ box(0,0,W,H,'#0d1925ef',15,'#ffffff44');
+ box(0,0,W,102,'#0a121cb0',10);
+ line(0,102,W,102,'#ffffff22',1.7);
+ text('ЗОНА ПРИБОРОВ И МЕНЮ',mid,54,19,muted,'center');
+ // Shared painting code collects hit geometry but never registers or activates
+ // driving actions in the editor.
+ controlPreview58=[];
+ try{quick34(x,player);manualControls58(x,true);pedals34(x);layoutControls58=controlPreview58}
+ finally{controlPreview58=null}
+ let g=layoutControls58.find(t=>t.id===currentControl58);
+ if(!g){g=layoutControls58.find(t=>t.id==='gas')||layoutControls58[0];if(g)currentControl58=g.id}
+ for(const h of layoutControls58){
+  const selected=h===g;
+  if(h.hidden){box(h.x,h.y,h.w,h.h,'#070d19dd',12);ui.setLineDash([8,6])}
+  if(h.hidden||selected)box(h.x+1,h.y+1,h.w-2,h.h-2,'transparent',11,selected?'#ff9866':'#728098');
+  ui.setLineDash([]);
+  if(h.hidden)text('СКРЫТА',h.cx,h.cy,19,selected?'#ff9866':muted,'center',false,h.w-6)
+ }
+ ui.restore();
+ if(!g)return;
+ const y=648, gap=9, widths=[84,84,164,166,164],total=widths.reduce((a,b)=>a+b,0)+4*gap;
+ const name=controlLabels58[g.id],left=W-39-total;
+ text(name+'  ·  '+Math.round(g.size*100)+'%',43,y+26,23,white,'left',false,left-57);
+ const entries=[
+  ['−',()=>sizeControl58(-1)],
+  ['+',()=>sizeControl58(1)],
+  [g.hidden?'Показать':'Скрыть',()=>{updateControl58(g.id,{hidden:!g.hidden});save()}],
+  ['Сброс кнопки',()=>{delete layoutData58()[g.id];save()}],
+  ['Сбросить всё',()=>{cfg.controlLayout58={};save()}]
+ ];
+ let ax=left;
+ entries.forEach(([label,action],i)=>{action64(ax,y,widths[i],55,label,action,i===2);ax+=widths[i]+gap});
 }
 
 function seatSettings(x){

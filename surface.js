@@ -123,8 +123,9 @@ void main(){modelPos=pos;vec3 panel=pos;
   P=mat3(wheel)*panel+wheel[3].xyz;N=mat3(wheel)*vn;
  }else{P=basis*panel+off;N=basis*vn;}
  if(st.z==29.)P.x+=.22*sin(tm*1.7+P.z*.24)*smoothstep(3.,12.,P.y);
- if(st.z==23.&&abs(P.x-driver.x)>25.)P.y+=.11*sin(tm*1.8+P.z*.3);
- if(st.z==30.){P.x+=5.*sin(tm*.35+off.z);P.y+=.35*sin(tm*1.25+P.z);}
+ // Surface materials 23 (water) and 30 (terrain) must never move their vertices.
+ // Water moves in the fragment shader; only the coastal birds get flight motion.
+ if(st.z==34.){P.x+=5.*sin(tm*.35+off.z);P.y+=.35*sin(tm*1.25+P.z);}
  T=st;C=vec4(col.rgb,min(1.,col.a));
 if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0.,1.);return;}vec3 v=(P-eye)*cam;gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);}`,cameraGL+air+`
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;

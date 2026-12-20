@@ -9,7 +9,7 @@ let backGame=window.backGame=function(){if(state==='opacity'){change('options');
  if(desk64.modal){close64();return true}
  if(state==='options'){if(desk64.fromPause)change('pause');else home();return true}
  if(state==='route'){if(desk64.origin==='modes')change('modes');else home();return true}
- if(state==='driver'||state==='edit'){change('options');prev=desk64.fromPause?'pause':'home';save();return true}
+ if(state==='driver'||state==='edit'){if(state==='edit')finishControlEdit58(true);change('options');prev=desk64.fromPause?'pause':'home';save();return true}
  if(state==='profile62'){change(card62.returnTo);card62=null;return true}
  if(state==='replay'){endReplay();return true}
  if(state==='paint'){change('shop');return true}
@@ -28,7 +28,7 @@ function pause(){if(trial){endTrial();return}if(state==='play'){pauseNotice54=''
 function resume(){initAudio();change('play');last=performance.now()}
 window.suspendGame=()=>{pause();clearInput();if(ac)ac.suspend().catch(()=>{})};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.suspendGame()});
-window.onblur=()=>{pause();clearInput();drag=null;buttonDown={}};
+window.onblur=()=>{if(state==='edit')finishControlEdit58(false);pause();clearInput();drag=null;buttonDown={}};
 function press(key){
  if(key==='pause')pause();
  else if(key==='cam'){cfg.cam=(cfg.cam+1)%cams.length;save();const old=lastView;resetCam();if(!old?.rear&&cameraCanFollow(old,player,.12))cameraBlend={old,offset:old.offset,age:0,absolute:old.absolute,x:old.x};say(cams[cfg.cam],.82)}
@@ -51,7 +51,7 @@ window.onkeydown=e=>{if(skip66()){e.preventDefault();return}
 window.onkeyup=e=>{delete keyState[e.code];if(e.code==='KeyH')releaseSignal()};
 const xy=e=>rotate22()?[e.clientY/width22()*W,(innerWidth-e.clientX)/height22()*H]:[e.clientX/width22()*W,e.clientY/height22()*H];
 matchMedia('(orientation: portrait) and (any-pointer: coarse)').addEventListener('change',()=>{
- clearInput();buttonDown={};drag=null;moving=null;stick=null;
+ clearInput();buttonDown={};drag=null;if(state==='edit')finishControlEdit58(false);else moving=null;stick=null;
 });
 function hitTest(arr,x,y){
  const rx=typeof width22==='function'?22*W/width22():0;
@@ -76,6 +76,7 @@ hud.onpointerdown=e=>{
  }
  if(state==='catalog'){let [sx,sy]=xy(e);gallery65.swipe={sx,sy,id:e.pointerId}}
  let [x,y]=xy(e),b=hitTest(buttons,x,y),h=state==='play'?hitTest(holds,x,y):null;
+ if(state==='edit'&&!b&&startControlEdit58(e.pointerId,x,y))return;
  if(b&&b.state===state&&(!h||x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h))buttonDown[e.pointerId]=b;
  else if(h?.id==='steerTouch'){
   if(!stick){
@@ -89,21 +90,28 @@ hud.onpointerdown=e=>{
   if(h.id==='horn')horn34()
  }
  else if(state==='photo'&&cfg.clean)cfg.clean=false;
- else if(!(state==='career'&&browser20.sheet)&&!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,id:e.pointerId}
+ else if(!(state==='career'&&(browser20.sheet||browser20.pan?.id===e.pointerId))&&!desk64.modal&&!drag&&['career','home','garage','shop','paint','photo','play'].includes(state))drag={x,y,w:W,h:H,id:e.pointerId}
 };
 hud.onpointermove=e=>{
  let [x,y]=xy(e);
+ if(state==='edit'&&moving?.id===e.pointerId){moveControlEdit58(x,y);return}
  if(stick?.id===e.pointerId){moveSteering(x,y);return}
  if(state==='career'&&browser20.pan?.id===e.pointerId){
   browser20.pan.offset=x-browser20.pan.sx;return
  }
  if(drag&&drag.id===e.pointerId){
+ // A changing drawable size (browser chrome, orientation) can move
+ // logical pointer coordinates with no real swipe. Re-anchor this gesture.
+ if(drag.w!=null&&(drag.w!==W||drag.h!==H)){
+  Object.assign(drag,{x,y,w:W,h:H});
+  return
+ }
  const driver=state==='play'&&cfg.cam>=2;
  const dx=x-drag.x,dy=y-drag.y;
  if(driver){
   const sign=cfg.dragCabin?-1:1;
   orbitBy(sign*dx*.0045,-sign*dy*.010)
- }else orbitBy(dx*.008,dy*.010);
+ }else orbitBy(dx*.008*(1200/W),dy*.010);
  drag.x=x;drag.y=y}
  let active=touches.get(e.pointerId);
  if(active){
@@ -114,7 +122,7 @@ hud.onpointermove=e=>{
  }
 };
 hud.onpointerup=e=>{
- let [x,y]=xy(e),b=buttonDown[e.pointerId];if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);releaseSignal();delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null;
+ let [x,y]=xy(e),b=buttonDown[e.pointerId];if(state==='edit'&&moving?.id===e.pointerId){finishControlEdit58(true);return}if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);releaseSignal();delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null;
  if(state==='career'&&browser20.pan?.id===e.pointerId){
   const pan=browser20.pan;browser20.pan=null;
   const delta=pan.sx-x,list=filtered20();
@@ -128,7 +136,7 @@ hud.onpointerup=e=>{
  if(state==='catalog'&&gallery65.swipe?.id===e.pointerId){let {sx,sy}=gallery65.swipe;gallery65.swipe=null;if(abs(x-sx)>75&&abs(x-sx)>abs(y-sy)){page65(cfg.catalog62+Math.sign(sx-x));save();return}if(abs(x-sx)>28||abs(y-sy)>28)return}
  if(b&&b.state===state&&hitTest([b],x,y)){tone(574,.075,.105);b.fn();save()}
 };
-hud.onpointercancel=hud.onlostpointercapture=e=>{if(state==='career'&&browser20.pan?.id===e.pointerId)browser20.pan=null;if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);releaseSignal();delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null};
+hud.onpointercancel=hud.onlostpointercapture=e=>{if(state==='edit'&&moving?.id===e.pointerId)finishControlEdit58(false);if(state==='career'&&browser20.pan?.id===e.pointerId)browser20.pan=null;if(moving?.id===e.pointerId)moving=null;if(stick?.id===e.pointerId)stick=null;touches.delete(e.pointerId);releaseSignal();delete buttonDown[e.pointerId];if(drag&&drag.id===e.pointerId)drag=null};
 hud.oncontextmenu=e=>e.preventDefault();
 function hasArrowTouch(sign){for(const id of touches.values())if(id===(sign>0?"right":"left"))return true;return false}
 function readInput(dt=1/60){
@@ -281,6 +289,25 @@ function opacityMenu(){
 function controlAlpha(id){
  return [1,.8,.6,.4][cfg.opacityMap?.[id]??cfg.fade20??0]||1
 }
+// Geometry is shared by painting, input targets and the layout editor.
+// Positions are normalized so saved layouts still fit a different viewport.
+let controlPreview58=null;
+function controlPreference58(id){
+ const all=cfg.controlLayout58;
+ return all&&typeof all==='object'&&Object.hasOwn(all,id)&&all[id]&&typeof all[id]==='object'?all[id]:null
+}
+function controlSlot58(id,cx,cy,w,h){
+ const row=controlPreference58(id),size=Number.isFinite(row?.s)?clamp(row.s,.70,1.55):1;
+ w*=size;h*=size;
+ if(row){
+  cx=clamp(Number.isFinite(row.x)?row.x*W:cx,w/2+8,W-w/2-8);
+  cy=clamp(Number.isFinite(row.y)?row.y*H:cy,102+h/2,H-h/2-8)
+ }
+ const o={id,cx,cy,x:cx-w/2,y:cy-h/2,w,h,size,hidden:row?.hidden===true};
+ if(controlPreview58){controlPreview58.push(o);return o}
+ return o.hidden?null:o
+}
+function customButton58(g,fn){if(!controlPreview58)tap(g.x,g.y,g.w,g.h,fn)}
 let rpmNeedle54=null,pedalMotion54=null;
 function controlPress54(car,id,on){
  const t=clock;
@@ -355,9 +382,11 @@ function moveSteering(x,y){
  s.angle=angle
 }
 function touchSteering(x,size){
- const mode=cfg.touchMode,cx=steeringCenter(x),cy=cfg.manual?600:586,radius=(mode===1?(cfg.manual?91:100):135)*size;
- const w=2*radius+30,h=mode===1?w:126;
- holds.push({id:'steerTouch',mode,cx,cy,radius,x:cx-w/2,y:cy-h/2,w,h});
+ const mode=cfg.touchMode,baseRadius=(mode===1?(cfg.manual?91:100):135)*size,baseW=2*baseRadius+30;
+ const g=controlSlot58(mode===1?'wheel':'slider',steeringCenter(x),cfg.manual?600:586,baseW,mode===1?baseW:126);
+ if(!g)return;
+ const {cx,cy,w,h}=g,radius=baseRadius*g.size;
+ if(!controlPreview58)holds.push({id:'steerTouch',mode,cx,cy,radius,x:g.x,y:g.y,w,h});
  const v=stick?.value??clamp(player.steer||0,-1,1),accent=stick?'#ff8056':'#c5d5e6';
  ui.save();ui.translate(cx,cy);ui.lineCap='round';
  if(mode===1){
@@ -380,9 +409,9 @@ function touchSteering(x,size){
 function pedals34(x){
  const r=W-x,size=[.85,1,1.1][cfg.buttonSize]||1;
  const zones=[
-  ['left',x+82,581,164,182],['right',x+260,581,164,182],
-  ['brake',r-258,611,148,122],['hand',r-258,464,132,120],
-  ['nitro',r-396,464,116,120],['gas',r-87,473,154,160],['cruise34',r-87,612,154,118]
+  ['left',x+87,576,168,184],['right',x+265,576,168,184],
+  ['brake',r-254,618,154,124],['hand',r-254,467,138,124],
+  ['nitro',r-398,467,122,124],['gas',r-86,474,162,160],['cruise34',r-86,622,162,120]
  ];
  ui.save();const initialAlpha=ui.globalAlpha;ui.globalAlpha*=controlAlpha("steerTouch");
  const analog=cfg.touchMode===1||cfg.touchMode===2;
@@ -390,13 +419,14 @@ function pedals34(x){
  for(const [id,baseX,cy,w,h] of zones){
   const arrow=id==='left'||id==='right';
   if(analog&&arrow)continue;
-  const cx=baseX+(arrow?steeringCenter(x)-x-171:0);
+  const g=controlSlot58(id,baseX+(arrow?steeringCenter(x)-x-171:0),cy,w,h);
+  if(!g)continue;
   let steer=id==='left'||id==='right',gas=id==='gas'||id==='cruise34',brake=id==='brake';
   const raw=id==='gas'?input.gas>.6:input[id],press=controlPress54(player,id,raw),active=press>.13,accent='#ff8056';
   let tw=w*(size/1.1),th=h*(size/1.1);
   if(gas)th=h;
-  holds.push({id,x:cx-w/2,y:cy-h/2,w,h});
-  ui.save();ui.globalAlpha=initialAlpha*controlAlpha(id);ui.translate(cx,cy);const scale=.79-.07*press;ui.scale(scale,scale);ui.lineCap='round';ui.lineJoin='round';
+  if(!controlPreview58)holds.push({id,x:g.x,y:g.y,w:g.w,h:g.h});
+  ui.save();ui.globalAlpha=initialAlpha*controlAlpha(id);ui.translate(g.cx,g.cy);const scale=(.91-.07*press)*g.size;ui.scale(scale,scale);ui.lineCap='round';ui.lineJoin='round';
   if(active){const alpha=ui.globalAlpha;ui.globalAlpha=alpha*press*.23;circ(0,0,(steer?61:55)*size,'#ff591e');ui.globalAlpha=alpha}
   if(steer){
    let d=id==='left'?-1:1;
@@ -423,37 +453,54 @@ function switch34(p,v){p.signal62=p.signal62===v?0:v}
 function indicators34(x,p){
  const y=372,cx=x+135;
  ui.save();ui.lineCap='round';ui.lineJoin='round';
-
  for(let v of [-1,2,1]){
-  let d=v===2?0:v,a=cx+d*90,on=p.signal62===v,lit=on&&sin(clock*10)>0,c=d?'#64ffbd':'#ff674d';
-  circ(a,y,30,on?(lit?'#ff80564a':'#ff805622'):'#0b142065',on?'#ff8056':'#ffffff40',1.4);
+  const d=v===2?0:v,on=p.signal62===v,lit=on&&sin(clock*10)>0,c=d?'#64ffbd':'#ff674d';
+  const g=controlSlot58(d<0?'signalLeft':d>0?'signalRight':'hazard',cx+d*90,y,90,80);
+  if(!g)continue;
+  ui.save();ui.translate(g.cx,g.cy);ui.scale(g.size,g.size);
+  circ(0,0,34,on?(lit?'#ff80564a':'#ff805622'):'#0b142065',on?'#ff8056':'#ffffff40',1.4);
   if(d){
-   line(a-17*d,y,a+14*d,y,on?c:white,4);chevron(a+7*d,y,24,29,d,on?c:white,4)
+   line(-17*d,0,14*d,0,on?c:white,4);chevron(7*d,0,24,29,d,on?c:white,4)
   }else{
-   ui.beginPath();ui.moveTo(a,y-20);ui.lineTo(a+21,y+16);ui.lineTo(a-21,y+16);ui.closePath();ui.strokeStyle=c;ui.lineWidth=4;ui.stroke();
-   line(a,y-5,a,y+3,c,3);circ(a,y+9,1.8,c)
+   ui.beginPath();ui.moveTo(0,-20);ui.lineTo(21,16);ui.lineTo(-21,16);ui.closePath();ui.strokeStyle=c;ui.lineWidth=4;ui.stroke();
+   line(0,-5,0,3,c,3);circ(0,9,1.8,c)
   }
-  tap(a-45,y-40,90,80,()=>switch34(p,v))
+  ui.restore();
+  customButton58(g,()=>switch34(p,v))
  }
  ui.restore()
 }
 function quick34(x,p){
- let y=323;
- ui.save();const alpha=ui.globalAlpha;ui.globalAlpha=alpha*controlAlpha("beam");beamUI60(x+93,258);ui.globalAlpha=alpha*controlAlpha("rear");
- let rearX=W-x-86;
- circ(rearX,y,28,backLook?'#ff805656':'#09132565',backLook?'#ff8056':'#ffffff42',1.4);
- box(rearX-19,y-10,38,19,'#ffffff13',6,white);
- for(let d of [-1,1])line(rearX+5*d,y+3,rearX+11*d,y+8,white,2);
- holds.push({id:'rear',x:rearX-40,y:y-40,w:80,h:80});
- ui.globalAlpha=alpha*controlAlpha("horn");y=288;let horn=x+222;
- const sounding=input.horn||keyState.KeyH;
- circ(horn,y,28,sounding?'#ff805656':'#09132565',sounding?'#ff8056':'#ffffff42',1.4);
- box(horn-17,y-5,9,11,white,2);
- for(let d of [-1,1])line(horn-8,y+4*d,horn+4,y+13*d,white,3);
- line(horn+4,y-13,horn+4,y+13,white,3);
- for(let d of [-1,0,1])line(horn+11,y+5*d,horn+18,y+9*d,white,2.6);
- holds.push({id:'horn',x:horn-40,y:y-40,w:80,h:80});
+ const alpha=ui.globalAlpha;
+ ui.save();ui.globalAlpha=alpha*controlAlpha("beam");beamUI60(x+93,258);
+ for(const [id,cx,cy] of [['rear',W-x-86,323],['horn',x+222,288]]){
+  const g=controlSlot58(id,cx,cy,80,80);
+  if(!g)continue;
+  const rear=id==='rear',on=rear?backLook:input.horn||keyState.KeyH;
+  ui.save();ui.globalAlpha=alpha*controlAlpha(id);ui.translate(g.cx,g.cy);ui.scale(g.size,g.size);
+  circ(0,0,32,on?'#ff805656':'#09132565',on?'#ff8056':'#ffffff42',1.4);
+  if(rear){
+   box(-19,-10,38,19,'#ffffff13',6,white);
+   for(let d of [-1,1])line(5*d,3,11*d,8,white,2)
+  }else{
+   box(-17,-5,9,11,white,2);
+   for(let d of [-1,1])line(-8,d*4,4,d*13,white,3);
+   line(4,-13,4,13,white,3);
+   for(let d of [-1,0,1])line(11,5*d,18,9*d,white,2.6)
+  }
+  ui.restore();
+  if(!controlPreview58)holds.push({id,x:g.x,y:g.y,w:g.w,h:g.h})
+ }
  ui.globalAlpha=alpha*controlAlpha("signals");indicators34(x,p);ui.restore();
+}
+function manualControls58(x,preview=false){
+ if(!preview&&(!cfg.manual||spec().motor==='Электро'))return;
+ for(let d of [-1,1]){
+  const g=controlSlot58(d<0?'shiftDown':'shiftUp',x+126+58*d,448,64,64);
+  if(!g)continue;
+  circ(g.cx,g.cy,29*g.size,'#09132565','#ffffff42',1.4);text(d>0?'+':'−',g.cx,g.cy,30*g.size,white,'center');
+  customButton58(g,()=>manualShift=d)
+ }
 }
 function horn34(){
  requestYield();
@@ -538,9 +585,7 @@ function playing(){
  if(cfg.cam!==3||backLook||abs(lookYaw)>.5||abs(lookLift)>.7){
    gauge(W-x-135,184);
  }
- if(cfg.manual&&spec().motor!=='Электро')for(let d of [-1,1]){
- let a=x+126+58*d;box(a-46,414,92,68,panelBg,14,'#ffffff55');text(d>0?'+':'−',a,448,33,white,'center');tap(a-46,414,92,68,()=>manualShift=d)
- }
+ manualControls58(x);
  if(trial)tile20(mid-140,115,280,62,'Завершить  ·  '+Math.ceil(trial.remaining/120)+' с',endTrial);
  hud60();journeyHud();
  if(p.offer90&&p.offer90.until>time&&!p.duel80&&!trial&&abs(p.offer90.car.s-p.s)<95){

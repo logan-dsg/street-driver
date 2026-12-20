@@ -25,22 +25,50 @@ function chaseFeel(p,speed,dt){
 const isInspecting=()=>['career','home','garage','shop','paint'].includes(state);
 let lookLift=0,garageHome=0;
 const roadReturn={active:false},studioReturn={active:false};
+// Pointer coordinates describe a target, never an instantaneous render pose.
+// Integrate a critically damped yaw/lift spring in seconds, not event counts.
+const roadOrbitView={},studioOrbitView={},photoOrbitView={};
+function orbitSpring(view,owner,context,yaw,lift,dt,snap=false){
+ yaw=delta(yaw);
+ if(snap||reduceCameraMotion.matches||view.owner!==owner||view.context!==context||!Number.isFinite(view.yaw)){
+  Object.assign(view,{owner,context,yaw,lift,yawRate:0,liftRate:0,aim:yaw,error:0,pending:0});
+  return view
+ }
+ dt=max(0,min(.15,dt));
+ const rate=24,decay=exp(-rate*dt);
+ // Preserve the direction of a fast swipe even when several events span
+ // more than half a turn between two rendered frames.
+ const pending=view.pending||0;
+ const yawStep=pending+delta(yaw-view.aim-pending),yawGap=view.error-yawStep;
+ const liftGap=view.lift-lift;
+ view.pending=0;view.aim=yaw;
+ const turn=dt*(view.yawRate+rate*yawGap),rise=dt*(view.liftRate+rate*liftGap);
+ view.error=(yawGap+turn)*decay;view.yaw=delta(yaw+view.error);view.lift=lift+(liftGap+rise)*decay;
+ view.yawRate=(view.yawRate-rate*turn)*decay;view.liftRate=(view.liftRate-rate*rise)*decay;
+ // End on the exact logical pose, including zero, rather than drifting.
+ if(abs(view.error)+abs(view.yawRate)<.00015){view.error=0;view.yaw=yaw;view.yawRate=0}
+ if(abs(liftGap)+abs(view.liftRate)<.00015){view.lift=lift;view.liftRate=0}
+ return view
+}
+
 // A single reversible timeline keeps the orbit continuous on rapid taps.
-let rearPhase=0,rearYaw=0,rearLift=0,rearSide=1;
-function animateRear(dt){
- if(backLook&&rearPhase===0)rearSide=lookYaw<0?-1:1;
+let rearPhase=0,rearYaw=0,rearLift=0,rearAnchor=0;
+function animateRear(dt,yaw=lookYaw,lift=lookLift){
+ if(backLook&&rearPhase===0)rearAnchor=yaw;
  rearPhase=clamp(rearPhase+(backLook?1:-1)*min(.05,max(0,dt))/(backLook?.235:.28),0,1);
  const blend=rearPhase*rearPhase*(3-2*rearPhase);
- rearYaw=mix(lookYaw,rearSide*PI,blend);
- rearLift=lookLift*(1-blend)
+ const front=rearAnchor+delta(yaw-rearAnchor),rear=rearAnchor+delta(PI-rearAnchor);
+ rearYaw=delta(mix(front,rear,blend));
+ rearLift=lift*(1-blend)
 }
 function resetDriveLook(){
- rearPhase=rearYaw=rearLift=0;
- lookYaw=lookLift=0;backLook=false;roadReturn.active=false;
+ rearPhase=rearYaw=rearLift=rearAnchor=0;
+ lookYaw=lookLift=0;backLook=false;roadReturn.active=false;roadOrbitView.owner=null;
  if(state==='play')drag=null
 }
 let inspectionMove=null;
 function focusPanel(yaw){
+ studioOrbitView.pending=0;
  const arc=delta(yaw-orbit);
  const duration=.46+.53*abs(arc)/PI;
  // Retain angular velocity on a second tap, braking before reversing.
@@ -58,18 +86,20 @@ function advanceInspection(dt){
  if(t===1){garageHome=orbit;inspectionMove=null}
 }
 function garagePreset(yaw){
- inspectionMove=null;
+ inspectionMove=null;studioOrbitView.pending=0;
  garageHome=orbit=yaw;garageLift=0;studioReturn.active=false
 }
 function orbitBy(dx,dy){
- if(!dx&&!dy||state==='play'&&(backLook||rearPhase>0))return;
+ if(!Number.isFinite(dx)||!Number.isFinite(dy)||!dx&&!dy||state==='play'&&(backLook||rearPhase>0))return;
  if(state==='photo'){
+  photoOrbitView.pending=(photoOrbitView.pending||0)+dx;
   orbit=delta(orbit+dx);photoHeight=clamp(photoHeight+dy*1.38,.27,9);
   return
  }
  const race=state==='play';
  if(!race&&!isInspecting())return;
- const ret=race?roadReturn:studioReturn;
+ const ret=race?roadReturn:studioReturn,view=race?roadOrbitView:studioOrbitView;
+ view.pending=(view.pending||0)+dx;
  if(state==='home')homeIdle=-1.5;
  if(state==='garage')inspectionMove=null;
  if(race){
@@ -121,8 +151,7 @@ function updateLook(dt){
 }
 // Rotate the current chase boom. Pitch follows the slope of the track, even
 // when looking backwards. Blend out the forward aim as the car turns broadside.
-function chaseOrbit(p,pose,a,from,target){
- const yaw=rearPhase?rearYaw:lookYaw, lift=rearPhase?rearLift:lookLift;
+function chaseOrbit(p,pose,a,from,target,yaw=rearPhase?rearYaw:lookYaw,lift=rearPhase?rearLift:lookLift){
  if(!yaw&&!lift)return [from,target];
  const relative=sub(from,pose),baseYaw=atan2(-relative[0],-relative[2]);
  const range=hypot(relative[0],relative[2]), grade=slope(p.s);
@@ -160,8 +189,7 @@ function protectView(p,pose,a,from,target){
  }
  return [from,target]
 }
-function localLook(from,target){
- const yaw=rearPhase?rearYaw:lookYaw,lift=rearPhase?rearLift:lookLift;
+function localLook(from,target,yaw=rearPhase?rearYaw:lookYaw,lift=rearPhase?rearLift:lookLift){
  if(!yaw&&!lift)return target;
  const dir=sub(target,from),az=atan2(dir[0],dir[2])+yaw;
  const pitch=clamp(atan2(dir[1],hypot(dir[0],dir[2]))+lift*.25,-1.23,1.23);

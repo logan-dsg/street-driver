@@ -44,19 +44,12 @@ function landmark31(m,x,z){
  }
  for(let i=0;i<7;i++)m.box(x,73.5+3*i,z,1.45-i*.16,3,1.45-i*.16,i%2?0xfffcef:0xff411b,6)
 }
-// Put low buildings and signs on the outskirts before the dense skyline.
-function tokyoOutskirts31(m,k,strength){
- for(const side of [-1,1])for(let j=0;j<3;j++){
-  const z=18+j*41,local=visualWeights31(k*120+z)[5];
-  if(!visualProp31(k,z,side,local))continue;
-  const x=side*(29+5*sin(k+j)),h=4+16*ease(local),width=9+6*strength;
-  m.box(x,h*.5,z,width,h,16,0x535767,4);
-  m.box(x,h+.26,z,width+.26,.52,16.3,0x424a57);
-  tokyoSign31(m,x,max(1.5,h*.35),z-8.04,2.2,min(4,h*.36),wrap(k+j,14))
- }
-}
-function tokyoTile31(m,k){
+function tokyoTile31(m,k,strength=1){
  const block=(k%7+7)%7;
+ // Place the near avenue even at biome transitions. The distant skyline
+ // is the layer that thins out, never the recognizable street frontage.
+ tokyoAvenue56(m,k,block);
+ if(strength<.57)return;
  if(block===4)station33(m);
  if(block===5){
   // Two illuminated steel ribs span the shopping promenade.
@@ -73,16 +66,16 @@ function tokyoTile31(m,k){
  }
  if(block===3)landmark31(m,-38,77);
  for(let d of [-1,1]){
-  for(let j=0;j<4;j++){
-   tower(m,d*(55+rnd()*22),15+j*30,21,23,24+rnd()*57,-5,true);m.at()
+  for(let j=0;j<2;j++){
+   tower(m,d*(76+rnd()*29),23+j*62,22,29,(21+rnd()*57)*(.48+.52*strength),-5,true);m.at()
   }
-  avenue33(m,d,block);
+  if(block%2===0)avenue33(m,d,block);
   if(boulevard32(m,d,block))continue;
   let open=block===2||block===3;
   if(open&&d<0)continue;
-  let count=open?4:9;
+  let count=open?3:5;
   for(let j=0;j<count;j++){
-   const pitch=120/count,z=pitch*(j+.5),w=pitch-(j%4===2?4:.65),x=15+rnd()*2,
+   const pitch=120/count,z=pitch*(j+.5),w=pitch-(j%4===2?4:1.6),x=21+rnd()*3,
     h=(open?27:13)+rnd()*(count===9?19:33),id=floor(rnd()*16);
    let color=[0x71656a,0x4b4851,0x877c76,0x4b5971][id%4];
    m.box(d*(x+7),h/2,z,14,h,w,color);
@@ -154,12 +147,6 @@ function glass32(m,x,z,r,h,c){
  }
 }
 function boulevard32(m,d,block){
- for(let j=0;j<10;j++){
-  let z=j*12+6;
-  m.box(d*10.17,1.05,z,.12,.106,12,d>0?0x4be8ff:0xff4aab,27);
-  m.box(d*15,.48,z,.33,.39,12,0x272c45);
-  m.box(d*15,.71,z,.26,.07,12,0xffdca3,27)
- }
  if(block===0&&d>0){
   wheel32(m);
   for(let j=0;j<7;j++){
@@ -220,7 +207,7 @@ function shop33(m,x,z,d,w,i){
 function avenue33(m,d,block){
  if(block===0&&d>0)return;
  for(let i=0;i<5;i++){
-  const z=11+i*24+3*sin(i+block+d),x=d*12.94,h=5.6+sin(z)*.86;
+  const z=11+i*24+3*sin(i+block+d),x=d*13.95,h=5.6+sin(z)*.86;
   if(block===4&&i===2)continue;
   m.box(x,.53,z,1.65,.51,2.54,0x494655);
   m.box(x,.82,z,1.55,.12,2.39,0x344538);
@@ -247,4 +234,55 @@ function station33(m){
  }
  for(let y of [7.64,10.57])m.box(0,y,z-2.54,31,.114,.12,0x67dcff,27);
  for(let x of [-8,-4,0,4,8])m.box(x,7.24,z,2.7,.06,.32,0xffe9b5,6)
+}
+
+// Strong near silhouette: a teal/magenta rail canopy, layered storefronts,
+// shrine-like timber gateways and front-facing kanji marquees in every block.
+function tokyoAvenue56(m,k,block){
+ const trims=[0x51dcf4,0xff5595,0xffad61,0xb588ff],walls=[0x243046,0x322a3f,0x51434a,0x28394c];
+ for(const side of [-1,1]){
+  const edge=side*10.74,outer=side*18.9;
+  for(let z=0;z<120;z+=3){
+   const inside=side*10.88;
+   m.q([inside,.44,z],[outer,.44,z],[outer,.44,z+3],[inside,.44,z+3],0x565166,13,[0,z/4,2,(z+3)/4]);
+   m.q([edge,1.092,z],[edge,1.092,z+3],[edge,1.18,z+3],[edge,1.18,z],side<0?0xff4288:0x58dfff,27);
+   m.q([outer,.581,z],[outer,.581,z+3],[outer,.64,z+3],[outer,.64,z],0xffb76e,6)
+  }
+  for(let j=0;j<4;j++){
+   const z=15+30*j,p=wrap(k+j+side,4),c=trims[p],arch=walls[p],x=side*(17.65+(j%2)*.41);
+   const roof=4.7+(p%2)*1.4,front=x-side*2.06;
+   m.box(x,roof*.5,z,4.05,roof,25,arch);
+   m.box(x,roof+.04,z,4.49,.33,26.2,0x2c2940);
+   m.box(front-side*.32,3.04,z,1.67,.22,25.6,0x34344d);
+   m.box(front-side*1.13,2.87,z,.08,.10,24.4,c,27);
+   shop33(m,front-side*.13,z,side,23.6,p);
+   tokyoSign31(m,front-side*.21,3.35,z,11.2,1.57,wrap(k+j+3,14),side);
+   for(let t=-1;t<=1;t++){
+    const zz=z+t*7.9;
+    m.box(front-side*.58,3.85,zz,.51,3.5,.11,0x36374b);
+    m.box(front-side*.87,5.11,zz,.45,.21,.23,c,27)
+   }
+   // Visible from the driver's approach (atlas vertical signs), not edge-on.
+   const sz=z-11.4,signX=side*(13.84+j%2*.83);
+   m.box(signX,4.9,sz,.17,9.8,.15,0x272932);
+   m.box(signX,7.29,sz,1.59,4.79,.29,0x3b3043);
+   tokyoSign31(m,signX,5.01,sz-.19,1.36,4.5,wrap(k*3+j+side,16));
+   m.box(signX,9.65,sz,1.62,.10,.36,c,27)
+  }
+ }
+ if([1,2,4,6].includes(block)){
+  const z=block===2?42:66,col=block===2?0xe35052:0x43415b,edge=block===2?0xffc17b:trims[block%4];
+  for(const side of [-1,1]){
+   m.box(side*11.42,4.21,z,.66,8.63,.83,col);
+   m.box(side*11.68,8.74,z,2.11,.23,2.72,edge,27);
+   m.box(side*11.15,5.18,z-.51,.34,4.46,.14,0xff9d4f,27)
+  }
+  for(let x=-11;x<=11;x+=2){
+   const h=9.14+.54*(abs(x)/11)**3;
+   m.box(x,h,z,2.08,.57,2.75,col);
+   m.box(x,h+.35,z,2.1,.106,2.93,edge,27);
+   m.box(x,h-.42,z-.91,2.05,.079,.089,0xffce87,27)
+  }
+  banner(m,0,8.79,z-1.39,7.52,1.22,0)
+ }
 }
