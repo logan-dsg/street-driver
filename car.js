@@ -647,6 +647,19 @@ function brakeHardware(){
  m.box(.047,.013,-.112,.008,.08,.026,0xb74b36);
  return frontBrake=m.bake()
 }
+// Separate rolling distance from extra driven-axle slip. Local +X faces out.
+function wheelPhase(p,c,front,isPlayer){
+ const radius=c.revuelto?(front?.355:.382):c.radius;
+ const powered=c.drive==='AWD'||(c.drive==='FWD')===front;
+ return p.spin*.357/radius+(isPlayer&&powered?(p.driveSpin||0):0)
+}
+function wheelFinish(p,c,stock,front){
+ const radius=stock&&c.revuelto?(front?.355:.382):.36;
+ const lip=stock&&c.importedVaz?.195:stock&&c.revuelto?(front?.267:.286):.256;
+ const speed=abs(p.v+(p.wheelSlip||0)*34*c.radius);
+ const spokes=stock?(c.importedVaz?0:5):[5,7,10,6,12][cfg.rims]||5;
+ gl.uniform4f(main.u.wheelFinish,lip,radius,clamp((speed*3.6-30)/70,0,1),spokes)
+}
 function drawCar(p,isPlayer,flip=false){
  let c=vehicle(p),pos=bodyOrigin(p,(p.tumbling?0:p.bounce)-(isPlayer?cfg.lower*.021+[0,.034,-.047][cfg.airRide62]:0)),r=frameFor(p),rr=frameFor(p,true);
  let dist=hypot(pos[0]-eye[0],pos[1]-eye[1],pos[2]-eye[2]),lod=isPlayer?0:typeof perfManager!=="undefined"&&perfManager.compact&&dist>14?2:dist>((typeof perfManager!=="undefined"&&perfManager.level>=4)?28:42)||reflectPass?2:1;
@@ -697,14 +710,18 @@ function drawCar(p,isPlayer,flip=false){
  if(!c.revuelto&&!c.importedVaz&&(typeof perfManager!=="undefined"&&perfManager.level>=4)&&lod===2&&!p.flat)grouped93(c)(pos,rr);else {
  const wheel=c.importedVaz&&(!isPlayer||!cfg.rims)?vazMesh(1):wheels[lod?2:cfg.rims===0?c.id===grantaId?5:[0,3,4,5][c.id%4]:[0,1,3,4,5][cfg.rims]],hub=bodyOrigin(p);
  let firstCenter,firstBasis,n=0;
+ const finishWheel=isPlayer&&!reflectPass&&!castingMask&&dist<18;
  for(let side of [-1,1])for(let z of c.axles){
  let center=add(hub,trans(rr,[side*((c.track?c.track[+(z>0)]/2:c.width-.144)+(isPlayer?cfg.track68*.022:0)),(c.revuelto?(z>0?.333:.358)*1.067:c.radius)+(isPlayer&&p.springs?.length?clamp(-p.springs[(z>0?2:0)+(side>0?1:0)]*.46,-.019,.033):0),z*c.size]));
  let yaw=(side<0?PI:0)+(z>0?clamp(p.steer*(.34+.21*ease((29-abs(p.v))/23))-p.slip*.73,-.56,.56):0);
  if(isPlayer&&c.importedVaz&&z>0&&!reflectPass&&cfg.quality>=2&&perfManager.level<3&&dist<11){
   brakeHardware()(center,compose(rr,rot(yaw,0,cfg.camber*.035)))
  }
- let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*(p.spin*.357/(c.revuelto?(z>0?.355:.382):c.radius)+(isPlayer&&(c.drive==="AWD"||(c.drive==="FWD")===(z>0))?p.driveSpin||0:0)))));
- if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}if(c.revuelto&&(!isPlayer||!cfg.rims)){revMesh(z>0?6:5)(center,tr);continue}for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
+ let tr=compose(rr,compose(rot(yaw,0,isPlayer?cfg.camber*.035:0),rot(0,-side*wheelPhase(p,c,z>0,isPlayer))));
+ if((!isPlayer||visual67())&&p.flat===side&&Math.sign(z)===p.axle60){center[1]-=.071;tr[4]*=.79;tr[7]*=.79}if(c.revuelto&&(!isPlayer||!cfg.rims)){
+   if(finishWheel)wheelFinish(p,c,true,z>0);
+   revMesh(z>0?6:5)(center,tr);continue
+ }for(let j=3;j<9;j++)tr[j]*=c.radius/.36;
  if(c.track&&!c.revuelto)for(let j=0;j<3;j++)tr[j]*=.61;
  if(!n){firstCenter=center;firstBasis=tr}
  else{
@@ -717,7 +734,11 @@ function drawCar(p,isPlayer,flip=false){
  }
  n++
  }
- if(n)wheel.instances35(firstCenter,firstBasis,extraWheels35,n);
+ if(n){
+  if(finishWheel)wheelFinish(p,c,!cfg.rims,false);
+  wheel.instances35(firstCenter,firstBasis,extraWheels35,n)
+ }
+ if(finishWheel)gl.uniform4f(u.wheelFinish,0,0,0,0);
  }gl.uniform1f(u.rim68,0);gl.uniform1f(u.rotorHeat,0);
 }
 

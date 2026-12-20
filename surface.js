@@ -128,7 +128,7 @@ void main(){modelPos=pos;vec3 panel=pos;
  T=st;C=vec4(col.rgb,min(1.,col.a));
 if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0.,1.);return;}vec3 v=(P-eye)*cam;gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);}`,cameraGL+air+`
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;
-uniform vec4 style68,dim68;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
+uniform vec4 wheelFinish;uniform vec4 style68,dim68;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
 uniform vec3 paint,driver;uniform float brake,boost,tm,tunnelLight,speed;uniform sampler2D tags62;uniform float slot62;uniform vec3 pave63;uniform sampler2D signs,windows,asphalt,leaves;
 void main(){
  if(casting>.5){result=vec4(1.);return;}
@@ -499,6 +499,34 @@ void main(){
  if(k==2&&dents.x>.52){vec2 v=modelPos.xy-vec2(.24,.93);float crack=abs(sin(atan(v.y,v.x)*7.+length(v)*9.));col+=vec3(.4)*step(crack,.036);}
  if(k==6&&modelPos.z>1.5&&broken60.w*modelPos.x>.18)col*=.06;
  if(studio<.5&&k!=6&&k!=7&&k!=11&&k!=18)col*=1.-.19*(1.-dusk)*(1.-tunnelLight)*smoothstep(.39,.62,texture(grain,P.xz*.00082+vec2(tm*.004,tm*.001)).r);
+ // Wheel-local polar coordinates rotate with the mesh, including reverse.
+ // Approximate angular exposure analytically, without sampling the road or body.
+ if(wheelFinish.x>0. && modelPos.x>.012){
+   vec2 q=modelPos.yz;
+   float radius=length(q),r=radius/wheelFinish.x;
+   float blur=smoothstep(0.,1.,wheelFinish.z);
+   float a=atan(q.y,q.x+.000001);
+   float classic=1.-step(.5,wheelFinish.w);
+   if(r<1.04){
+     float annulus=smoothstep(.18,.34,r)*(1.-smoothstep(.91,1.02,r));
+     float arc=.5+.5*cos(a*max(4.,wheelFinish.w)-r*.66);
+     float silver=.5+.5*cos(a+1.18);
+     vec3 alloy=vec3(.89,.93,1.)*(.25+.21*classic+.07*r)*(.98-.52*dusk-.35*tunnelLight);
+     // Preserve the hub and polished rim, smooth the rapidly repeating spokes.
+     col=mix(col,alloy*(.82+.24*silver+.15*arc*(1.-blur)),annulus*blur*.76);
+     col*=1.+annulus*(1.-blur)*(.34*(silver-.5)+classic*.33*(arc-.5));
+     float reach=.045+blur*.58;
+     float valve=(1.-smoothstep(.036,.071,abs(r-.865)))*(1.-smoothstep(reach*.45,reach,abs(a)));
+     col*=1.-valve*.91*.045/reach;
+     float glint=(1.-smoothstep(.04,.10,abs(r-.75)))*(1.-smoothstep(.055,.18+blur*.5,abs(a+.28)));
+     col+=vec3(.43,.46,.49)*glint*(1.-.86*blur)*(1.-.66*dusk);
+   }else{
+     float sidewall=radius/wheelFinish.y;
+     float bead=smoothstep(.83,.86,sidewall)*(1.-smoothstep(.89,.92,sidewall));
+     float stamp=1.-smoothstep(.09,.22+blur*.57,abs(a-1.8));
+     col+=vec3(.19,.185,.17)*bead*stamp*(1.-.85*blur)*(1.-.6*dusk);
+   }
+ }
  if(rim68>.5&&abs(modelPos.x)>.12&&length(modelPos.yz)<.277)col=mix(col,(rim68<1.5?vec3(.055,.06,.08):rim68<2.5?vec3(.94,.57,.19):rim68<3.5?vec3(.85,.89,.99):vec3(.84,.054,.03))*(.35+col.r),.84);
  if(abs(flash68)>.5&&(flash68>1.5||flash68*modelPos.x>0.)&&abs(modelPos.x)>.595&&abs(modelPos.z)>1.55&&(k==6||k==7||(k==0&&C.r>.87&&C.b<.23)))col=vec3(1.55,.436,.015);
  col+=vec3(.32,.39,.52)*solar60.y;
