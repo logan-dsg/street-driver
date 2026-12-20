@@ -1,27 +1,24 @@
 'use strict';
-// Keep every saved camera ID stable: this is appended after cockpit/bumper.
-const cinematicCam=cams.push('Кино')-1;
-const externalCamera=id=>id<2||id===cinematicCam;
+// Old camera IDs 0–4 remain stable. Existing saves from the brief release
+// that offered a sixth camera fall back to the ordinary chase camera.
+function normalizeCamera(){
+ if(!Number.isInteger(cfg.cam)||cfg.cam<0||cfg.cam>=cams.length)cfg.cam=0;
+}
+normalizeCamera();
+const externalCamera=id=>id<2;
 const reduceCameraMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const cameraFeel={owner:null,x:0,distance:0,side:0,clock:0};
+const cameraFeel={owner:null,x:0,distance:0};
 function resetCameraFeel(){cameraFeel.owner=null}
 function chaseFeel(p,speed,dt){
- const f=cameraFeel,cinema=cfg.cam===cinematicCam;
+ const f=cameraFeel;
  if(f.owner!==p||f.mode!==cfg.cam){
-  f.owner=p;f.mode=cfg.cam;f.x=p.x;f.distance=f.side=f.clock=0
+  f.owner=p;f.mode=cfg.cam;f.x=p.x;f.distance=0
  }
  const motion=reduceCameraMotion.matches?.36:1;
  const load=clamp(p.load||0,0,1),brake=clamp(p.pedal||0,0,1);
- // Longitudinal boom follows speed and positive throttle, never the hitboxes.
  const pull=(.56*ease(speed/46)+.40*load*ease(speed/27)+.61*(p.jet||0)-.61*brake*ease(speed/10))*motion;
  f.distance=damp(f.distance,p.tumbling?0:pull,5.1,dt);
  f.x=p.tumbling||abs(p.x-f.x)>3?p.x:damp(f.x,p.x,5.25,dt);
- const manual=drag||roadReturn.active||rearPhase||backLook||(pad.active&&(pad.look||pad.lift));
- const recovering=p.tumbling||(lastView?.p===p&&lastView.mode===cinematicCam&&lastView.hold>0);
- if(state==='play'&&!recovering)f.clock+=dt*motion;
- // Do not restart the automatic orbit while crash-camera smoothing still holds.
- // Manual/rear view take priority and retain their response.
- f.side=damp(f.side,cinema&&!manual&&!recovering?(.58*sin(f.clock*.30)+.07*sin(f.clock*.13))*motion:0,manual?14:recovering?4.5:2.2,dt);
  return f
 }
 // All orientation offsets are relative to a live chase frame or a chosen studio preset.

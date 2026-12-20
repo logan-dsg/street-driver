@@ -1,10 +1,10 @@
 'use strict';
 let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
-function resetCam(){cameraBlend=null;lastView=null;resetDriveLook();resetCameraFeel();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
+function resetCam(){normalizeCamera();cameraBlend=null;lastView=null;resetDriveLook();resetCameraFeel();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
 // Time auxiliary passes independently of display refresh and physics.
 let renderSeconds=0;
 function rendering(dt){
- renderSeconds+=dt;
+ normalizeCamera();renderSeconds+=dt;
  const model=cfg.model;
  const preview=state==='career'&&[1,3].includes(careerPage);
  const look=preview&&browser20.id!==model?snapshotPaint():null;
@@ -58,7 +58,7 @@ function renderScene20(dt){
  target=add(focus,trans(rot(a),add([0,spec().height*.54+(state==='home'?-.39:.045)+.46*lift68,0],offset)))
  }else{
  animateRear(dt);
- let far=cfg.cam===1,cinema=cfg.cam===cinematicCam,hood=!externalCamera(cfg.cam);
+ let far=cfg.cam===1,hood=!externalCamera(cfg.cam);
  pose[1]+=p.lift*.65;
  const look=clamp(p.cornerRate*.14,-.145,.145)*ease(speed/7);
  p.turnView=damp(p.turnView||0,p.tumbling?0:look,9,dt);
@@ -71,20 +71,19 @@ function renderScene20(dt){
  const pulse=cfg.shakeOn&&age>=0&&age<.48?sin(age*14)*exp(-age*8)*min(1,hit.dv/14):0;
  const feel=hood?null:chaseFeel(p,speed,dt);
  camDistance=feel?.distance||0;
- const baseLens=cfg.cam===3?68:hood?64:cinema?54:far?62:60;
+ const baseLens=cfg.cam===3?68:hood?64:far?62:60;
  const dynamic=cfg.speed63?speedLens(speed*3.6)-60:0;
  const aspect=Math.min(1,1.7778/(W/H||1.7778));
  camFov=damp(camFov,min(84,baseLens+dynamic*(.68+.32*aspect)+(cfg.speed63?p.jet*7:0)),5,dt);
  fov=camFov;
- let z=far?-8.35:cinema?-7.1:-5.46,dist=z-camDistance+(1-cfg.distance90)*1.22;
+ let z=far?-8.35:-5.46,dist=z-camDistance+(1-cfg.distance90)*1.22;
  let bump=.008*sin(clock*31)*min(speed/25,1)*(cfg.head68?1:0);
  p.driftCam=damp(p.driftCam||0,clamp(p.slip||0,-.6,.6)*min(1,speed/12),4,dt);
  const lag=feel?clamp(feel.x-p.x,-.45,.45)*(reduceCameraMotion.matches?.36:1):0;
- const boomYaw=camYaw+(feel?.side||0);
- const chaseHeight=(far?3.64:cinema?2.79:2.17)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003;
+ const boomYaw=camYaw;
+ const chaseHeight=(far?3.64:2.17)+(cfg.height90-1)*.63+(spec().suv?.64:0)+bump+speed*.003;
  from=add(pose,trans(rot(boomYaw,slope(p.s)*cos(boomYaw-a)),[bump+p.driftCam+lag,chaseHeight,dist]));
- const lead=cinema?mix(2,1.0,ease(abs(feel.side)/.64)):4.75;
- target=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump+lag*.20,far?.58:.72,lead]));
+ target=add(pose,trans(rot(camYaw,slope(p.s)*cos(camYaw-a)),[bump+lag*.20,far?.58:.72,4.75]));
  if(hood){
  const mount=viewMount(p);
  const point=(x,y,z)=>add(mount.origin,trans(mount.frame,[x,y,z]));
@@ -132,7 +131,7 @@ function renderScene20(dt){
     }
   }
  }else if(layout)drawRoutes();else drawTown();
- if(cfg.cam<3||cfg.cam===cinematicCam||state==='photo'||menu&&!pausedView)cars.push(p);
+ if(cfg.cam<3||state==='photo'||menu&&!pausedView)cars.push(p);
  for(let v of cars)drawCar(v,v===p);if(!inStudio){air68(dusk);backdrop(dusk)}fxScene(cars,dusk);weatherVolume(dusk);
  finishFrame(menu?0:speed,p.boost&&!menu);
  if(cfg.cam===3&&(!rearPhase||abs(rearYaw)<1.74)&&(state==='play'||state==='pause'||state==='finish'||pausedView))driverInterior(dusk);drawUI(menu,dusk);
