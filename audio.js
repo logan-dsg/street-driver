@@ -2,43 +2,37 @@
 let ac,master,exhaustNoise,bank,limiter,skid,wind,turbo,intake,whine,bodyTone,highTone,filter,throat,roadWash,subVoice;
 let rainfall59,gust59,overtake58,induction56,rumble56;
 let lastSwap60='',lastMotor='',wasBoost=false,wasShift=false,wasLoad=false;
-let engineBus54,ambientBus54,musicBus54;
-const musicDefault58=3,musicFile58='sd-night-coast58.mp3?v=1';
-let musicBuffer58,musicSource58,musicLoading58=false,musicRetry58=0,musicLevel58=-1,musicPlayed58=false,musicIdle58=0;
-function musicIsActive58(){
- return cfg.sound&&!document.hidden&&!(typeof cine66!=='undefined'&&cine66.active)&&(cfg.musicVol54??musicDefault58)>0
-}
-function stepMusic54(t){
- const level=musicIsActive58()?clamp((cfg.musicVol54??musicDefault58)/10,0,1)*(state==='play'?.76:.98):0;
- if(level!==musicLevel58){musicLevel58=level;volume(musicBus54,level,.18)}
+let engineBus54,ambientBus54;
+const musicFile59='sd-night-coast58.mp3?v=1';
+let musicTag59,musicStarting59=false,musicUnlocked59=false,musicVolume59=-1;
+function updateMusic59(activate=false){
+ const level=cfg.sound&&!document.hidden?clamp((cfg.volume??10)/10,0,1)*clamp((cfg.musicVol54??10)/10,0,1)*(state==='play'?.72:.92):0;
  if(!level){
-  if(musicSource58&&!musicIdle58)musicIdle58=t+.9;
-  if(musicSource58&&t>=musicIdle58){musicSource58.stop();musicSource58.disconnect();musicSource58=null}
+  if(musicTag59&&!musicTag59.paused)musicTag59.pause();
   return
  }
- musicIdle58=0;
- if(ac.state!=='running'||musicSource58)return;
- if(musicBuffer58){
-  const source=ac.createBufferSource();
-  source.buffer=musicBuffer58;source.loop=true;source.connect(musicBus54);source.start();
-  musicSource58=source;musicPlayed58=true;return
+ if(!musicTag59){
+  if(!activate)return;
+  const tag=document.getElementById('soundtrack59');
+  if(typeof tag?.play!=='function')return;
+  musicTag59=tag;tag.src=musicFile59
  }
- if(musicLoading58||t<musicRetry58)return;
- musicLoading58=true;
- const context=ac;
- fetch(musicFile58).then(r=>{if(!r.ok)throw Error('Soundtrack HTTP '+r.status);return r.arrayBuffer()})
-  .then(bytes=>context.decodeAudioData(bytes)).then(buffer=>{if(context===ac)musicBuffer58=buffer})
-  .catch(()=>{musicRetry58=context.currentTime+12}).finally(()=>{musicLoading58=false})
+ if(musicVolume59!==level){musicVolume59=level;musicTag59.volume=level}
+ if(!activate||musicStarting59||!musicTag59.paused)return;
+ // Calling play here (not after a fetch/decode promise) retains mobile
+ // user activation. The soundtrack is independent of the Web Audio motor.
+ if(musicTag59.error)musicTag59.load();
+ musicStarting59=true;
+ Promise.resolve(musicTag59.play()).then(()=>{
+  musicUnlocked59=true;
+  if(document.hidden||!cfg.sound||(cfg.volume??10)<=0||(cfg.musicVol54??10)<=0)musicTag59.pause()
+ }).catch(()=>{}).finally(()=>{musicStarting59=false})
 }
-// Pointer-up/click also unlock audio on touch browsers, including native HTML menus.
-function unlockMusic58(e){
- if(e.isTrusted&&!document.hidden&&cfg.sound&&(cfg.musicVol54??musicDefault58)>0&&ac?.state!=='running')initAudio()
-}
-document.addEventListener('pointerup',unlockMusic58,true);
-document.addEventListener('click',unlockMusic58,true);
-document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&musicPlayed58&&musicIsActive58()&&ac?.state==='suspended')initAudio()
-});
+function unlockMusic59(e){if(e.isTrusted)updateMusic59(true)}
+document.addEventListener('pointerup',unlockMusic59,true);
+document.addEventListener('click',unlockMusic59,true);
+document.addEventListener('keydown',unlockMusic59,true);
+document.addEventListener('visibilitychange',()=>updateMusic59(!document.hidden&&musicUnlocked59));
 function volume(g,n,t=.044){g.gain.setTargetAtTime(n,ac.currentTime,t)}
 function channel(dest=master){let g=ac.createGain();g.gain.value=0;g.connect(dest);return g}
 function hiss(f,q,dest){
@@ -54,7 +48,7 @@ function initAudio(){
  master.connect(limiter);limiter.connect(ac.destination);
  let echo=ac.createDelay(),gain=ac.createGain();echo.delayTime.value=.16;gain.gain.value=.21;
  limiter.connect(echo);echo.connect(gain);gain.connect(limiter);;window.tunnelGain=gain;master.gain.value=cfg.sound?.81:0;
- engineBus54=channel();ambientBus54=channel();musicBus54=channel();
+ engineBus54=channel();ambientBus54=channel();
  engineBus54.gain.value=ambientBus54.gain.value=1;
  exhaustNoise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);
  let d=exhaustNoise.getChannelData(0);
@@ -111,12 +105,12 @@ function soundHit(k=1,rub=0){
  if(rub>1)burst(1870,min(.47,rub*.027),min(.68,.14+rub*.022),530)
 }
 function sound(){
+ updateMusic59();
  if(!ac)return;
  let p=player,t=ac.currentTime,play=state==='play'&&!player.off62&&cfg.sound&&!document.hidden,c=spec(),ev=c.motor==='Электро';
  volume(engineBus54,clamp((cfg.engineVol54??10)/10,0,1),.1);
  volume(ambientBus54,clamp((cfg.ambientVol54??10)/10,0,1),.1);
- stepMusic54(t);
- volume(master,cfg.sound&&!document.hidden?.1025*cfg.volume*(cfg.cam===3?.76:1):0);
+ volume(master,cfg.sound&&!document.hidden?.1025*(cfg.volume??10)*(cfg.cam===3?.76:1):0);
  if(window.tunnelGain)volume(window.tunnelGain,.012+.235*indoor,.13);
  if(p&&p.off62)p.cranked=false;
  if(!play){

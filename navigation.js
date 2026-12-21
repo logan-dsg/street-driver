@@ -20,7 +20,7 @@ function action64(x,y,w,h,label,fn,hot=false,id=''){
 }
 function home64(x){streetHome(x)}
 function rows64(){
- const percent=(s,k,initial)=>({s,a:Array.from({length:11},(_,i)=>i*10+'%'),v:clamp(cfg[k]??initial,0,10),set:i=>cfg[k]=i});
+ const percent=(s,k,initial)=>({s,a:Array.from({length:11},(_,i)=>i*10+'%'),v:clamp(cfg[k]??initial,0,10),set:i=>{cfg[k]=i;updateMusic59(true)}});
  const c=(s,k,a,after)=>({s,a,v:+(cfg[k]??1),set:v=>{cfg[k]=typeof cfg[k]==='boolean'?!!v:v;if(after)after();if(k.startsWith("touch")||k==="buttonSize")save()}}),
  t=(s,k)=>({s,on:!!cfg[k],fn:()=>cfg[k]=!cfg[k]}),
  f=(s,label,fn)=>({s,label,fn}),
@@ -69,7 +69,7 @@ function rows64(){
  ['Камера',cam,c('Дистанция','distance90',['Ближе','Норма','Дальше']),c('Высота камеры','height90',['Низко','Норма','Высоко']),c('Угол обзора','fov68',['−12°','−6°','Стандарт','+6°','+12°']),c('Инерция','head68',['Выкл','Норма','Спорт']),t('Вибрация камеры','shakeOn'),f('Посадка и обзор','Открыть',()=>change('driver'))],
  ['Графика',c('Качество графики','quality',['Низкая','Средняя','Высокая','Ультра']),c('Масштаб 3D','resolution',['По пресету','60%','75%','90%','100%']),{s:'Адаптивное разрешение',on:cfg.adaptiveRes53!==false,fn:()=>cfg.adaptiveRes53=cfg.adaptiveRes53===false},t('Адаптивные эффекты','auto60'),c('Лимит FPS','fpsCap',['Авто','30','60','90','120']),t('Отражения','reflect'),t('Экономия энергии','eco'),c('Дальность','dist60',['Стандарт','Близко','Далеко'])],
  ['Интерфейс',c('Спидометр','dial60',['Минимализм','Спорт','Классика']),{...c('Мини-карта','minimap54',['По ходу','Север сверху','Скрыта']),v:cfg.minimap54??0},c('Прозрачность кнопок','fade20',['0%','20%','40%','60%']),f('Прозрачность отдельных кнопок','Изменить',()=>change('opacity')),t('Подсказки на трассе','guide'),t('Показывать FPS','fps'),t('Минимум приборов в салоне','cleanDriver')],
- ['Звук',t('Звук игры','sound'),percent('Общая громкость','volume',8),percent('Двигатель','engineVol54',10),percent('Окружение','ambientVol54',10),percent('Музыка','musicVol54',musicDefault58),t('Вибрация','vibrate')],
+ ['Звук',{s:'Звук игры',on:!!cfg.sound,fn:()=>{cfg.sound=!cfg.sound;updateMusic59(true)}},percent('Общая громкость','volume',10),percent('Двигатель','engineVol54',10),percent('Окружение','ambientVol54',10),percent('Музыка','musicVol54',10),t('Вибрация','vibrate')],
  ['Эффекты',c('Свечение','halo',levels),c('Частицы','particles',levels),t('Тени машин','sunShadows'),t('Световые лучи','beams'),c('Фильтр','grade62',['Оригинал','Тепло','Холод','Ч/Б','Неон']),c('Эффект скорости','speed63',['Выкл','Норма','Спорт']),t('Зеркало в салоне','rearMirror')],
  ['Система',t('Износ шин','tires60'),{s:'Повреждения авто',on:!!cfg.failure60,fn:()=>{cfg.failure60=!cfg.failure60;clean67(player)}},{s:'Внешние повреждения',on:visual67(),fn:()=>{if(cfg.failure60)cfg.cosmetic67=!cfg.cosmetic67;clean67(player)}},t('Замедление при ударе','slow60'),t('Замеры разгона','timer'),c('Погода вне шоссе','weather',['Сухо','Мокро','Дождь','Туман','Снег']),c('Язык меню','lang',['Русский','English','Тоҷикӣ']),{s:'Заставка',on:!cfg.noIntro66,fn:()=>cfg.noIntro66=!cfg.noIntro66}]
  ]
