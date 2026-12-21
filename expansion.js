@@ -16,9 +16,31 @@ const blocksApart=120;
 function atCity(x,s){return Math.max(abs(wrap(x+60,120)-60),0)<10||abs(wrap(s+60,120)-60)<10||plaza(x,s)}
 function plaza(x,s){return x<-490&&x>-590&&s<-250&&s>-350}
 function siteDist(){return hypot(player.x-sites[point][1],player.s-sites[point][2])}
+// Sample existing civilian slots without increasing traffic density. Keep one
+// of each detailed garage model at most, and leave shared room traffic intact.
+function mixGarageTraffic58(seed){
+ if(duo)return;
+ const cars=traffic.filter(a=>!a.utility63&&!a.taxi90&&!a.sport90&&!a.patrol80&&!a.cop);
+ if(!cars.length)return;
+ const random=()=>{
+  seed=(seed+0x6d2b79f5)|0;
+  let n=Math.imul(seed^seed>>>15,seed|1);
+  n^=n+Math.imul(n^n>>>7,n|61);
+  return ((n^n>>>14)>>>0)/4294967296
+ };
+ if(cars.length===1&&random()>=.25)return;
+ const first=floor(random()*cars.length);
+ const vazFirst=random()<.5;
+ cars[first].model=vazFirst?grantaId:revId;
+ if(cars.length>=6){
+  const next=floor(random()*(cars.length-1));
+  cars[next+(next>=first)].model=vazFirst?revId:grantaId
+ }
+}
 function beginExtra(){
  taken81.clear();
  routeSeed80=duo?Number(duo.code):floor(Math.random()*2147483647);
+ const trafficSeed=routeSeed80;
  layout=mode===9?2:mode>=4?1:0;
  distanceBase=passes=peak=hits=prize=escapeTime=journey=wear=manualShift=0;winner=true;traffic=[];lookYaw=0;backLook=false;
  if(mode===4||mode===9)count=0;
@@ -39,6 +61,7 @@ function beginExtra(){
  if(landscape()&&cfg.mix63!==1&&i%5!==2){let group=cfg.mix63===2?0:i%3; a.model=[[2,11,20,21],[0,1,3,4],[9,13,14,23]][group][floor(i/3)%4];v*=cfg.mix63===2?.84:group===0?.85:group===1?1.12:1;a.v=v}if(landscape()&&cfg.mix63!==1&&(cfg.mix63===2||i%6===0)){a.utility63=1+(floor(i/(cfg.mix63===2?1:6))%2);a.v=v=sign*cfg.trafficSpeed*(a.utility63===2?.72:.83)/3.6}if(duo?.live){a.model=[2,3,6,4,5,1,7][i%7];a.origin61=s;a.cruise58=v}a.serial62=traffic.length;if(landscape())personality90(a,i);if(variable80()){a.slot80=lane<4?lane-4:lane-3;merge80(a,0,true)}traffic.push(a)
  }
  }
+ mixGarageTraffic58(trafficSeed);
  if(mode===4&&!duo&&cfg.patrol80&&!task60){
  let unit=entity(129,2,7);Object.assign(unit,{model:2,patrol80:true,v:22,serial62:traffic.length});traffic.push(unit)
  }
@@ -47,7 +70,9 @@ function beginExtra(){
  if(mode===9){
  for(let j=-4;j<=4;j++)for(let k=0;k<2;k++){
  let a=entity(0,0,(j+8+k)%8);a.model=(j+6+k)%7;a.route=j;a.crossing=k;personality90(a,traffic.length);a.serial62=traffic.length;traffic.push(a)
- }}
+ }
+ mixGarageTraffic58(trafficSeed);
+ }
  if(!layout)traffic=[];
 }
 function reward(){
