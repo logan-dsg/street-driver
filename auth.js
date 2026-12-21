@@ -101,6 +101,15 @@ function syncAccountButton() {
 }
 syncAccountButton();
 
+window.sdRoomAccess=async()=>{
+ await auth.authStateReady();
+ const user=auth.currentUser;
+ if(!user)throw Object.assign(Error('sign-in'),{code:'room/auth'});
+ const access=await database20();
+ if(auth.currentUser?.uid!==user.uid)throw Object.assign(Error('sign-in'),{code:'room/auth'});
+ return {...access,uid:user.uid}
+};
+window.sdRoomAccount=()=>{if(!dialog.open)entry.onclick()};
 let busy = false;
 async function run(action) {
   if (busy) return;
@@ -127,6 +136,7 @@ import {connect} from './cloud.js?v=touchlayout58';
 const accountChanged=connect(auth,database20,entry,dialog);
 onAuthStateChanged(auth, user => {
   accountChanged(user);
+  window.namedAuth58?.(!!user);
   form.hidden = dialog.querySelector('#acct-alt').hidden = Boolean(user);
   logout.hidden = !user;
   dialog.querySelector('#board20').textContent='';

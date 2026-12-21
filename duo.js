@@ -8,6 +8,7 @@ const now61=()=>performance.now(),id61=()=>100000+crypto.getRandomValues(new Uin
 function exit61(){
  const d=duo;duo=null;if(!d)return;
  if(d.saved)Object.assign(cfg,d.saved);
+ if(d.named){d.unsignal?.();d.unsubscribeClose?.();d.room?.close().catch(()=>{});}
  clearInterval(d.pump);for(let c of d.links80?.values()||[])c.pc.close();
  if(d.dc){
  d.dc.onmessage=d.dc.onclose=d.dc.onopen=null;
@@ -21,7 +22,7 @@ function lobby61(lan=false,msg=''){
  stopNet();home();change('lan');
  duo={lan,msg,code:'',id:0,seq:0,seen:0,sent:[],rtt:0,samples:[],clock:0,host:false,live:false};
 }
-function fail61(d,msg){if(duo===d)lobby61(d.lan,msg)}
+function fail61(d,msg){if(duo===d){if(d.named)openNamedLobby58(msg);else lobby61(d.lan,msg)}}
 function room61(host){
  let d=duo;if(!d||d.id||!host&&d.code.length!==3)return;
  d.id=id61();d.host=host;d.created=now61();
@@ -99,7 +100,7 @@ function pump61(d){
  if(d.live&&!d.host&&!d.lan&&t-d.last>2300&&t>(d.reconnectAt||0)){
   d.reconnectAt=t+4000;d.reconnect?.().catch(()=>{})
  }
- if(d.live&&t-d.last>12000)return fail61(d,'Связь потеряна. Создайте комнату заново');
+ if(d.live&&t-d.last>12000){if(d.named&&d.host)resetNamedPeer58(d);else return fail61(d,'Связь потеряна. Откройте комнату снова')}
  if(!d.live&&((!d.ready||!d.host)&&t-d.created>24000||d.neg&&t-d.neg>20000))return fail61(d,'Нет связи. Проверьте код или смените сеть');
  if(!d.live&&d.host&&t-d.created>300000)return fail61(d,'Истекло время ожидания');
  d.beat?.();
@@ -118,7 +119,7 @@ function pump61(d){
  let seq=++d.seq;d.sent[seq%128]=t;
  let a=[61,+d.code,d.id,d.peer||0,d.host?1:0,seq,d.seen,on?1:0,cfg.model,cfg.paint,on?Math.round((p.s+distanceBase)*100):0,on?Math.round(p.x*100):0,on?Math.round(p.v*100):0,on?Math.round((p.yaw+p.slip+p.twist)*1000):0,bits,Math.round(d.clock*100),...route61.map(k=>+cfg[k]||0),encode63()];
  if(d.lan)[a[0],a[2]]=[a[2],a[0]];let msg=a.join(',');
- if(d.live&&t>=(d.nextBio||0)){
+ if(d.live&&d.peerCar&&t>=(d.nextBio||0)){
  d.nextBio=t+(d.peerCar.nick62?3000:550);
  if(d.lan)msg=profileFrame62(d);else d.dc.send(profileFrame62(d))
  }
@@ -128,7 +129,7 @@ function pump61(d){
 function recv61(d,msg){
  if(d!==duo||typeof msg!=='string'||msg.length>180)return;
  if(!d.host&&d.live&&msg.startsWith('R,'))return replica80(d,msg.slice(2));
- if(msg==='bye'){d.ended=true;setTimeout(()=>fail61(d,'Друг завершил заезд'),0);return}
+ if(msg==='bye'){if(d.named&&d.host)resetNamedPeer58(d);else{d.ended=true;setTimeout(()=>fail61(d,'Друг завершил заезд'),0)}return}
  if(!/^[0-9,-]+$/.test(msg))return;
  const a=msg.split(',').map(Number);if(a[0]>=100000&&a[1]===62)return readProfile62(d,a);if(d.lan)[a[0],a[2]]=[a[2],a[0]];
  if(a.length!==27||!a.every(Number.isSafeInteger)||a[0]!==61||a[1]!==+d.code||a[2]===d.id||a[2]<100000||a[2]>999999||d.peer&&a[2]!==d.peer||a[3]&&a[3]!==d.id||a[4]!==+!d.host||a[5]<=d.seen||a[8]<0||a[8]>=fleet.length||a[9]<0||a[9]>7||abs(a[10])>1e9||abs(a[11])>1700||abs(a[12])>15000||abs(a[13])>6500||a[15]<0||a[15]>1e8)return;
@@ -145,16 +146,18 @@ function recv61(d,msg){
  let delay=t-d.sent[a[6]%128];d.rtt=d.rtt?mix(d.rtt,delay,.18):delay
  }
  if(!d.live&&a[3]===d.id){
- if((d.host?d.journey:!!(a[14]&128))&&!d.journeyRev)return fail61(d,'Для Journey обновите игру на обоих устройствах');
+  if(!d.named&&(d.host?d.journey:!!(a[14]&128))&&!d.journeyRev)return fail61(d,'Для Journey обновите игру на обоих устройствах');
  const newTour=d.host?extraTour58():(d.route?.tour60&&d.route.city60>=7);
- if(newTour&&!(d.host?d.journey:(a[14]&128))&&!d.worldRev)return fail61(d,'Для новых локаций обновите игру на обоих устройствах');
+  if(!d.named&&newTour&&!(d.host?d.journey:(a[14]&128))&&!d.worldRev)return fail61(d,'Для новых локаций обновите игру на обоих устройствах');
  d.saved=Object.fromEntries([...route61,...options63].map(k=>[k,cfg[k]]));
  if(!d.host)Object.assign(cfg,d.route,d.extra63);
  if(!d.host){d.journey=!!(a[14]&128);d.round=!!(a[14]&0x80000000)}
  d.live=true;start(4,null,d.journey);player.x=grid63(d.host);if(!d.host&&cfg.flow&&laneCount63()===2)player.s=-12;count=3;
  d.peerCar=entity(d.host&&cfg.flow&&laneCount63()===2?-12:0,grid63(!d.host),a[9]);d.peerCar.model=a[8];
  d.start=t;
- if(!d.host&&a[15]>350){
+  if(d.named&&!d.host){
+   spawnNamedGuest58(d,a,t)
+  }else if(!d.host&&a[15]>350){
   distanceBase=Math.round(a[10]/120000)*1200;
   player.s=a[10]/100-distanceBase-12;
   player.x=clamp(a[11]/100,-half63()+1.6,half63()-1.6);
@@ -162,6 +165,7 @@ function recv61(d,msg){
  }
  resetCam()
  }
+ if(d.named&&d.host&&d.live&&!d.peerCar){d.peerCar=entity(player.s-24,grid63(false),a[9]);d.peerCar.model=a[8]}
  if(!d.live||!a[7])return;
  if(!!(a[14]&0x80000000)!==!!d.round){
   if(d.host)return;
@@ -242,12 +246,13 @@ function restartPair(d){
  d.peerCar.s=0;d.peerCar.x=grid63(!d.host);count=3;resetCam()
 }
 function onlineHUD61(d){
+ if(d.named&&!d.peerCar){box(W*.5-200,124,400,42,'#081323e3',11);text(d.room.name+'  ·  1/2  ·  '+(d.waiting?'Подключение':'В игре'),W*.5,145,17,white,'center',false,292);tile20(W*.5+210,122,150,46,'Пригласить',()=>inviteNamed58(d));return}
  let gap=Math.round(d.peerCar.s-player.s),delay=now61()-d.last;
  let s=delay>1200?'НЕТ ДАННЫХ':count>0?'СТАРТ':d.paused?'ДРУГ НА ПАУЗЕ':gap>0?'ВПЕРЕДИ  '+gap+' м':'ПОЗАДИ  '+(-gap)+' м';
  let x=W*.5;
  if(!d.lan){box(x+205,125,81,40,panelBg,11);text((1+netCars().length)+' / 2',x+246,146,16,ice64,'center')}
  box(x-199,124,398,42,'#081323e3',11);circ(x-179,145,5,delay>1200?orange:'#61e1b4');
- text(d.code,x-162,145,18,white);text(d.peerArrived&&!d.arrived?'Друг на финише':d.peerCar.nick62&&!d.paused&&delay<1200?d.peerCar.nick62+'  '+(gap>0?'+':'')+gap+' м':s,x,145,16,white,'center',false,214);
+ text(d.named?'СЕТЬ':d.code,x-162,145,18,white);text(d.peerArrived&&!d.arrived?'Друг на финише':d.peerCar.nick62&&!d.paused&&delay<1200?d.peerCar.nick62+'  '+(gap>0?'+':'')+gap+' м':s,x,145,16,white,'center',false,214);
  text(Math.round(d.rtt)+' мс',x+182,145,15,'#7adbed','right');
  const both=passes+(d.peerPasses||0);
  const label=d.peerCar.remoteLight&&delay<500?'ДАЛЬНИЙ СВЕТ':('Обгоны '+passes+' / '+(d.peerPasses||0)+'   ·   Чисто '+floor((ride?.bestClean||0)/10)*10+' / '+(d.peerClean||0)+' м   ·   Вместе '+min(30,both)+'/30');

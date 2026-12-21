@@ -158,5 +158,5 @@ function modes64(x){
   }
  }
  tile20(W-x-434,40,195,72,'Карьера',()=>openPage20(0),false,'flag');
- tile20(W-x-225,40,225,72,'Онлайн · вдвоём',()=>lobby61(),false,'race')
+ tile20(W-x-225,40,225,72,'Онлайн · комнаты',()=>openNamedLobby58(),false,'race')
 }

@@ -195,7 +195,7 @@ function driveExtra(dt){
  let p=player;
  if(layout===1&&abs(p.s)>1800){
  let offset=1200*Math.sign(p.s);p.s-=offset;distanceBase+=offset;
- for(let a of traffic)a.s-=offset;if(duo?.live)duo.peerCar.s-=offset;
+ for(let a of traffic)a.s-=offset;if(duo?.live&&duo.peerCar)duo.peerCar.s-=offset;
  // Shared trail vertices must move exactly once on origin shifts.
  let dz=landscape()?z70(distanceBase)-z70(distanceBase-offset):offset;
  let pts=new Set();

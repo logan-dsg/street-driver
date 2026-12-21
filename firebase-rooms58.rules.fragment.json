@@ -1,0 +1,123 @@
+{
+  "sdRooms58": {
+    "public": {
+      ".read": "auth != null && query.limitToFirst != null && query.limitToFirst <= 60 && (query.orderByChild === 'nameKey' || query.orderByChild === 'expiresAt')",
+      ".indexOn": [
+        "nameKey",
+        "expiresAt"
+      ],
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && $id.matches(/^[a-f0-9]{32}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid && !newData.child('guest').exists()) || (!newData.exists() && data.child('owner').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['owner','name','nameKey','routeLabel','journey','expiresAt'])",
+        "owner": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48"
+        },
+        "nameKey": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 96"
+        },
+        "routeLabel": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48"
+        },
+        "journey": {
+          ".validate": "newData.isBoolean()"
+        },
+        "expiresAt": {
+          ".write": "auth != null && data.isNumber() && data.val() > now && newData.exists() && data.parent().child('owner').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 75000"
+        },
+        "guest": {
+          ".write": "auth != null && ((!newData.exists() && data.child('uid').val() === auth.uid) || (newData.child('uid').val() === auth.uid && data.parent().child('expiresAt').val() > now && data.parent().child('owner').val() !== auth.uid && (!data.exists() || data.child('expiresAt').val() <= now)))",
+          ".validate": "newData.hasChildren(['uid','seat','expiresAt'])",
+          "uid": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "seat": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
+          },
+          "expiresAt": {
+            ".write": "auth != null && data.exists() && newData.exists() && data.parent().child('uid').val() === auth.uid && data.val() > now && data.parent().parent().child('expiresAt').val() > now",
+            ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 75000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "private": {
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && $id.matches(/^[a-f0-9]{32}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid && !newData.child('guest').exists()) || (!newData.exists() && data.child('owner').val() === auth.uid))",
+        ".validate": "newData.hasChildren(['owner','name','nameKey','routeLabel','journey','expiresAt'])",
+        "owner": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48"
+        },
+        "nameKey": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 96"
+        },
+        "routeLabel": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 48"
+        },
+        "journey": {
+          ".validate": "newData.isBoolean()"
+        },
+        "expiresAt": {
+          ".write": "auth != null && data.isNumber() && data.val() > now && newData.exists() && data.parent().child('owner').val() === auth.uid",
+          ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 75000"
+        },
+        "guest": {
+          ".write": "auth != null && ((!newData.exists() && data.child('uid').val() === auth.uid) || (newData.child('uid').val() === auth.uid && data.parent().child('expiresAt').val() > now && data.parent().child('owner').val() !== auth.uid && (!data.exists() || data.child('expiresAt').val() <= now)))",
+          ".validate": "newData.hasChildren(['uid','seat','expiresAt'])",
+          "uid": {
+            ".validate": "newData.isString() && newData.val().length <= 128"
+          },
+          "seat": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"
+          },
+          "expiresAt": {
+            ".write": "auth != null && data.exists() && newData.exists() && data.parent().child('uid').val() === auth.uid && data.val() > now && data.parent().parent().child('expiresAt').val() > now",
+            ".validate": "newData.isNumber() && newData.val() > now && newData.val() <= now + 75000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  },
+  "sdSignals58": {
+    "$kind": {
+      "$id": {
+        "$seat": {
+          "host": {
+            ".read": "auth != null && ($kind === 'public' || $kind === 'private') && root.child('sdRooms58').child($kind).child($id).child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('seat').val() === $seat && (root.child('sdRooms58').child($kind).child($id).child('guest').child('uid').val() === auth.uid)",
+            "$message": {
+              ".write": "auth != null && ($kind === 'public' || $kind === 'private') && root.child('sdRooms58').child($kind).child($id).child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('seat').val() === $seat && ((!data.exists() && newData.exists() && (root.child('sdRooms58').child($kind).child($id).child('owner').val() === auth.uid)) || (!newData.exists() && (root.child('sdRooms58').child($kind).child($id).child('guest').child('uid').val() === auth.uid)))",
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30000"
+            }
+          },
+          "guest": {
+            ".read": "auth != null && ($kind === 'public' || $kind === 'private') && root.child('sdRooms58').child($kind).child($id).child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('seat').val() === $seat && (root.child('sdRooms58').child($kind).child($id).child('owner').val() === auth.uid)",
+            "$message": {
+              ".write": "auth != null && ($kind === 'public' || $kind === 'private') && root.child('sdRooms58').child($kind).child($id).child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('expiresAt').val() > now && root.child('sdRooms58').child($kind).child($id).child('guest').child('seat').val() === $seat && ((!data.exists() && newData.exists() && (root.child('sdRooms58').child($kind).child($id).child('guest').child('uid').val() === auth.uid)) || (!newData.exists() && (root.child('sdRooms58').child($kind).child($id).child('owner').val() === auth.uid)))",
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30000"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -23,7 +23,7 @@ const peersInRange=[];
 function netCars(){
  peersInRange.length=0;
  if(duo?.live){
-  if(now61()-duo.last<2000)peersInRange.push(duo.peerCar);
+  if(duo.peerCar&&now61()-duo.last<2000)peersInRange.push(duo.peerCar);
   if(duo.other80)for(const remote of duo.other80.values())peersInRange.push(remote.car);
  }else if(mode===10&&net.remote)peersInRange.push(net.remote);
  return peersInRange;
