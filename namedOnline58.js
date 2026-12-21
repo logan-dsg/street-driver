@@ -10,11 +10,11 @@ function resetNamedPeer58(d){
  if(d.pc){d.pc.onicecandidate=null;d.pc.onconnectionstatechange=null;d.pc.close()}
  d.pc=d.dc=d.peerCar=d.attempt=null;
  d.samples.length=0;d.seen=d.peer=d.nextBio=0;
- d.last=undefined;d.ice=[];d.neg=0;d.waiting=false;
+ d.last=undefined;d.ice=[];d.neg=d.nextRoomWeather=0;d.waiting=false;
  d.peerArrived=d.peerPasses=d.peerClean=0;
 }
 function startNamedHost58(d){
- d.live=true;d.saved=Object.fromEntries([...route61,...options63].map(k=>[k,cfg[k]]));
+ d.live=true;d.saved??=namedRouteSnapshot58();
  start(4,null,d.journey);
  player.x=grid63(true);count=0;d.start=now61()-3000;d.clock=0;
  resetCam();say('Комната открыта',2);
@@ -178,6 +178,31 @@ function syncNamedEntry58(x,y,w,h){
  if(entry.hidden)entry.hidden=false
 }
 
+let namedSetup58=null;
+function namedRouteSnapshot58(local=true){
+ const keys=[...route61,...options63,'storm60','wind60',...(local?['run60','cam','esp','tcs','absOn']:[])];
+ return Object.fromEntries(keys.map(k=>[k,cfg[k]]))
+}
+function beginNamedRoute58(data){
+ if(namedBusy58||namedSetup58)return;
+ namedSetup58={...data,saved:namedRouteSnapshot58(),msg:''};
+ if(namedDialog58?.open)namedDialog58.close();
+ open64('route')
+}
+function cancelNamedRoute58(){
+ const setup=namedSetup58;if(!setup)return false;
+ namedSetup58=null;namedOperation58++;namedBusy58=false;Object.assign(cfg,setup.saved);
+ resetCam();change('modes');
+ setTimeout(()=>{if(state==='modes'&&!namedSetup58)openNamedLobby58()},60);
+ return true
+}
+function namedRouteStart58(){
+ const setup=namedSetup58;
+ if(!setup)return start(4);
+ if(namedBusy58)return;
+ launchNamed58(true,{name:setup.name,kind:setup.kind,journey:setup.journey,
+  routeLabel:setup.journey?'Journey · 12 км':namedRoute58()},setup)
+}
 let namedDialog58=null,namedList58=null,namedGeneration58=0,namedBusy58=false,namedInvite58=null,namedSearchTimer58=0,namedOperation58=0,namedAuthenticated58=null;
 const namedFields58=()=>namedDialog58.querySelector('form').elements;
 function namedError58(e){
@@ -205,15 +230,14 @@ function createNamedDialog58(){
  <button data-close type="button" aria-label="Закрыть">×</button></header>
  <main data-room-scroll><section data-panel="create"><h3>Создать комнату</h3>
  <form id="named-create-form58"><label class="room-name58">Название<input required name="roomTitle" maxlength="48" placeholder="Например, Ночной Токио" autocomplete="off"></label>
- <label>Маршрут<select name="roomMode"><option value="highway">Бесконечное шоссе</option><option value="journey">Journey · 12 км</option></select></label>
  <label>Доступ<select name="roomVisibility"><option value="public">Публичная · в каталоге</option><option value="private">Закрытая · по ссылке</option></select></label>
- <p data-route></p></form></section>
+ <p data-route>Маршрут, погода и трафик на следующем экране.</p></form></section>
  <section data-panel="search"><h3>Найти комнату</h3><label>Поиск по названию<input data-search type="search" maxlength="48" placeholder="Например, Токио" autocomplete="off"></label>
  <div data-list aria-label="Комнаты"></div></section></main>
  <footer><p data-status role="status" aria-live="polite"></p><div data-actions>
  <button data-legacy type="button">По коду / Wi-Fi</button><button data-account type="button">Войти в аккаунт</button>
  <button data-refresh type="button">Обновить список</button>
- <button class="primary" type="submit" form="named-create-form58" data-online>Создать и выехать</button></div></footer>`;
+ <button class="primary" type="submit" form="named-create-form58" data-online>Настроить заезд</button></div></footer>`;
  d.addEventListener('cancel',e=>{e.preventDefault();d.close()});
  d.addEventListener('close',()=>{if(d.open)return;namedOperation58++;namedBusy58=false;stopNamedList58();clearInput()});
  for(const ev of ['keydown','keyup','pointerdown','pointerup','pointermove','touchstart','touchend','touchmove','wheel','contextmenu'])d.addEventListener(ev,e=>e.stopPropagation());
@@ -228,11 +252,10 @@ function createNamedDialog58(){
  q('[data-refresh]').onclick=()=>refreshNamed58();
  q('[data-search]').oninput=()=>{stopNamedList58();namedSearchTimer58=setTimeout(refreshNamed58,220)};
  q('form').onsubmit=e=>{
-  e.preventDefault();const {roomTitle,roomMode,roomVisibility}=namedFields58();
-  const journey=roomMode.value==='journey';
-  launchNamed58(true,{name:roomTitle.value,kind:roomVisibility.value,routeLabel:journey?'Journey · 12 км':namedRoute58(),journey})
+  e.preventDefault();const {roomTitle,roomVisibility}=namedFields58();
+  if(!roomTitle.value.trim()){namedStatus58('Введи название комнаты.');return}
+  beginNamedRoute58({name:roomTitle.value.trim(),kind:roomVisibility.value,journey:false})
  };
- q('select[name="roomMode"]').onchange=()=>updateNamedRoute58();
  document.body.append(d);return d
 }
 function fitNamedViewport58(d){
@@ -249,7 +272,6 @@ function setNamedPage58(d,name){
  if(name==='search'&&!namedBusy58)refreshNamed58()
 }
 function namedRoute58(){return (cfg.tour60?places60[cfg.city60]:zones[cfg.land])||'Бесконечное шоссе'}
-function updateNamedRoute58(){namedDialog58.querySelector('[data-route]').textContent='Старт: '+(namedFields58().roomMode.value==='journey'?'Душанбе':namedRoute58())}
 function renderNamedRows58(rows){
  const container=namedDialog58.querySelector('[data-list]');container.replaceChildren();
  if(!rows.length){
@@ -279,18 +301,21 @@ function openNamedLobby58(msg=''){
  if(duo?.named)home();
  if(!namedDialog58)namedDialog58=createNamedDialog58();
  if(!namedDialog58.open){clearInput();namedDialog58.showModal();fitNamedViewport58(namedDialog58)}
- updateNamedRoute58();
  namedDialog58.querySelector('[data-account]').hidden=namedAuthenticated58===true;
  for(const b of namedDialog58.querySelectorAll('[data-online]'))b.disabled=false;
  namedStatus58(msg);
  if(msg){namedDialog58.querySelector('[data-list]').replaceChildren()}else refreshNamed58();
 }
-async function launchNamed58(host,data){
- if(namedBusy58)return;
+async function launchNamed58(host,data,setup=null){
+ if(namedBusy58||host&&!setup)return;
  namedBusy58=true;stopNamedList58();const op=++namedOperation58;
- const current=()=>namedDialog58?.open&&op===namedOperation58;
- for(const b of namedDialog58.querySelectorAll('button[data-online],[data-list] button'))b.disabled=true;
- namedStatus58(host?'Открываем комнату…':'Подключаемся…');
+ const current=()=>op===namedOperation58&&(setup?namedSetup58===setup&&state==='route':namedDialog58?.open);
+ const selected=setup?namedRouteSnapshot58():null;
+ if(setup)setup.msg='Открываем комнату…';
+ else{
+  for(const b of namedDialog58.querySelectorAll('button[data-online],[data-list] button'))b.disabled=true;
+  namedStatus58('Подключаемся…')
+ }
  let room=null,d=null;
  try{
   const api=await loadNamed58();
@@ -302,17 +327,22 @@ async function launchNamed58(host,data){
   }):await api.joinRoom(data.id,data.kind);
   if(!current()){await room.close();return}
   namedInvite58=null;
-  namedDialog58.close();
+  if(setup){
+   Object.assign(cfg,setup.saved);namedSetup58=null
+  }else namedDialog58.close();
   lobby61(false,host?'Комната открыта':'Подключаемся…');
-  d=duo;Object.assign(d,{id:id61(),code:roomCode58(room.id),room,named:true,ready:true,host,journey:room.journey,created:now61(),saved:null,round:false});
-  if(host){startNamedHost58(d);if(room.kind==='private')inviteNamed58(d)}
+  d=duo;Object.assign(d,{id:id61(),code:roomCode58(room.id),room,named:true,ready:true,host,journey:room.journey,created:now61(),saved:setup?.saved??null,round:false});
+  if(host){Object.assign(cfg,selected);startNamedHost58(d);if(room.kind==='private')inviteNamed58(d)}
   await listenNamed58(d);
  }catch(e){
   if(d&&duo===d){fail61(d,namedError58(e));return}
   if(room)await room.close().catch(()=>{});
   if(current()){
-   namedStatus58(namedError58(e));namedDialog58.querySelector('[data-online]').disabled=false;
-   for(const b of namedDialog58.querySelectorAll('[data-list] button'))if(b.textContent==='Войти')b.disabled=false
+   if(setup)setup.msg=namedError58(e);
+   else{
+    namedStatus58(namedError58(e));namedDialog58.querySelector('[data-online]').disabled=false;
+    for(const b of namedDialog58.querySelectorAll('[data-list] button'))if(b.textContent==='Войти')b.disabled=false
+   }
   }
  }finally{if(op===namedOperation58)namedBusy58=false}
 }

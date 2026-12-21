@@ -27,7 +27,8 @@ function rows64(){
  num=(s,k,minV,maxV,step,unit='')=>c(s,k,Array.from({length:1+(maxV-minV)/step},(_,i)=>(minV+i*step)+unit)),
  range=(s,k,start,end,step,unit='')=>({...num(s,k,start,end,step,unit),v:Math.round((cfg[k]-start)/step),set:i=>cfg[k]=start+step*i}),
  cam=c('Камера','cam',cams,resetCam),levels=['Выкл','Мало','Средне','Много'];
- if(state==='route')return [
+ if(state==='route'){
+  const route=[
  ['Заезд',c('Режим','run60',runs60),c('Маршрут','tour60',['По регионам','Мировой тур']),cfg.tour60?f('Локация старта',places60[cfg.city60]||places60[0],openWorldPicker58):c('Старт','land',zones),c('Смена локаций','span',spans.map(n=>n?n/1000+' км':'Без смены')),cam],
  ['Дорога',c('Количество полос','lanes63',['4','6','8','2','Случайно · 3–8','3']),t('Дорожные работы','events63')],
  ['Трафик',t('Патруль','patrol80'),range('Машин на 680 м','density',0,40,4),range('Скорость потока','trafficSpeed',20,180,10,' км/ч'),c('Движение','flow',['Попутное','Встречное']),c('Транспорт','mix63',['Смешанный','Легковые','Фургоны']),t('Перестроения','smartCars'),t('Час пик по времени старта','rush63')],
@@ -35,6 +36,21 @@ function rows64(){
  ['Время',c('Освещение','day',['Смена суток','Утро','Закат','Ночь','Часы']),{s:'Время старта',a:Array.from({length:48},(_,i)=>fmt(floor(i/2))+':'+fmt(i%2*30)),v:cfg.mins63/30,set:i=>{cfg.mins63=i*30;cfg.day=4}},c('Ход часов','rate63',['Пауза','×1','×5','×10','×30'],()=>cfg.day=4)],
  ['Помощники',{s:'Лимит скорости',a:['Выкл',...Array.from({length:9},(_,i)=>60+i*30+' км/ч')],v:cfg.cap?cfg.cap/30-1:0,set:v=>cfg.cap=v?(v+1)*30:0},t('Стабилизация ESP','esp'),t('Контроль тяги','tcs'),t('ABS','absOn')]
  ];
+  const setup=namedSetup58;
+  if(setup){
+   const mode={s:'Режим',a:['Свободный','Journey · 12 км'],v:+setup.journey,set:i=>{setup.journey=!!i}};
+   route[0][1]=mode;
+   if(setup.journey){
+    route[0]=['Заезд',mode,{s:'Маршрут',label:'Journey · 12 км'},cam];
+    route[1]=['Дорога',{s:'Полосы и дорожные работы',label:'По маршруту'}];
+    route[3]=['Погода',{s:'Климат',label:'По маршруту'},...route[3].slice(3)];
+    route[4]=['Время',{s:'Освещение',label:'По маршруту'}]
+   }
+   // Patrol and solo lane-change AI are not active in two-player rooms.
+   route[2]=route[2].filter(row=>row.s!=='Патруль'&&row.s!=='Перестроения');
+  }
+  return route
+ }
  if(state==='garage')return [
  ['Машина',f('Модель',spec().name,()=>openPage20(1)),f('Каталог','ВАЗ‑2107',()=>openPage20(3)),f('Номер TJ',mark62(cfg),()=>edit62(1))],
  ['Цвет',c('Краска','coat',['Глянец','Матовая','Хром','Карбон','Хамелеон']),c('Полосы','vinyl',['Нет','Чёрные','Белые','Красные']),t('Свой цвет RGB','custom'),...[0,1,2].map(i=>({s:['Красный','Зелёный','Синий'][i],a:Array.from({length:18},(_,j)=>j*15),v:Math.round(cfg.rgb[i]/15),set:j=>{cfg.rgb[i]=j*15;cfg.custom=true}}))],
@@ -80,8 +96,8 @@ function row64(o,x,y,w,h){
  let show=()=>{if(o.s==='Модель'){open65()}else popup64({s:o.s,items:o.a,value:o.v,set:o.set})};
  tap(l+arrow,y,r-l-2*arrow,h,show)
  }else{
- text(o.label,x+w-56,cy,21,ice64,'right',false,w-part-60);chevron(x+w-28,cy,10,16);
- tap(x,y,w,h,o.fn)
+ text(o.label,x+w-(o.fn?56:22),cy,21,ice64,'right',false,w-part-60);
+ if(o.fn){chevron(x+w-28,cy,10,16);tap(x,y,w,h,o.fn)}
  }
 }
 function modal64(){
@@ -108,7 +124,7 @@ function modal64(){
 function dashboard64(x){
  let garage=state==='garage',roadMenu=state==='route',tabs=rows64(),idx=clamp(desk64[state],0,tabs.length-1),rows=tabs[idx].slice(1),r=W-x,w=r-x;
  if(!garage)box(0,0,W,H,!roadMenu&&desk64.fromPause?gradient(0,0,W,0,'#06101bc7','#0b152177','#07101d69'):'#07101dc9');
- backTitle(garage?'Гараж':roadMenu?'Бесконечное шоссе':'Настройки',x);
+ backTitle(garage?'Гараж':roadMenu?(namedSetup58?'Настройка комнаты':'Бесконечное шоссе'):'Настройки',x);
  text(garage?cfg.cash+' CR':roadMenu?spec().name:'Сохраняется автоматически',r,76,garage?27:21,garage?orange:muted,'right',false,w*.45);
  let bw=(w+9)/tabs.length;
  tabs.forEach(([s],i)=>{
@@ -151,17 +167,20 @@ function dashboard64(x){
  let side=clamp(w*.321,306,480),l=r-side,ww=w-side-21;
  rows.forEach((o,i)=>{rowEnter66(i);row64(o,x,219+i*(rows.length>7?59:rows.length>6?67:79),ww,rows.length>7?54:rows.length>6?60:71);ui.restore()});
  box(l,219,side,465,!roadMenu&&desk64.fromPause?'#101e32b5':'#101e32f7',15,border64);
- let title=roadMenu?runs60[cfg.run60]:tabs[idx][0];
- text(roadMenu?'ВАШ ЗАЕЗД':'РАЗДЕЛ   /   '+fmt(idx+1),l+24,256,16,ice64);
+ const setup=roadMenu?namedSetup58:null;
+  let title=roadMenu?(setup?setup.name:runs60[cfg.run60]):tabs[idx][0];
+ text(roadMenu?(setup?'ОНЛАЙН-КОМНАТА · '+(setup.kind==='private'?'ПО ССЫЛКЕ':'ПУБЛИЧНАЯ'):'ВАШ ЗАЕЗД'):'РАЗДЕЛ   /   '+fmt(idx+1),l+24,256,16,ice64);
  text(title,l+24,306,31,white,'left',false,side-48);
  line(l+24,341,r-24,341,border64);
  if(roadMenu){
- let total=count63(cfg.run60,[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?places60[cfg.city60]:zones[cfg.land],['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63],skyTypes[cfg.highWeather],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
- details.forEach((s,i)=>text(s,l+24,372+34*i,21,white,'left',false,side-48));
- const passHint=pass82();if(passHint)text('Варзоб через '+(passHint.first/1000).toFixed(1)+' км',l+24,504,17,ice64,'left',false,side-48);
- text(goals60[cfg.run60],l+24,531,17,ice64,'left',false,side-48);
- action64(l+17,553,side-34,39,'Мировой тур · Локации',openWorldPicker58);
- action64(l+17,599,side-34,68,'НА СТАРТ',()=>start(4),true)
+ let total=count63(setup?0:cfg.run60,setup?.journey?8:[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?places60[cfg.city60]:zones[cfg.land],['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63],skyTypes[cfg.highWeather],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
+ if(setup?.journey)details.splice(0,3,'Journey · 12 км','Полосы по маршруту','Погода по маршруту');
+  details.forEach((s,i)=>text(s,l+24,372+34*i,21,white,'left',false,side-48));
+ const passHint=pass82();if(passHint&&!setup?.journey)text('Варзоб через '+(passHint.first/1000).toFixed(1)+' км',l+24,504,17,ice64,'left',false,side-48);
+ if(setup?.msg)text(setup.msg,l+24,532,16,'#ffc39e','left',false,side-48);
+  else text(setup?(idx===5?'Камера и ассистенты — личные':'Условия трассы общие для обоих'):goals60[cfg.run60],l+24,531,17,ice64,'left',false,side-48);
+  if(!setup?.journey)action64(l+17,553,side-34,39,'Мировой тур · Локации',openWorldPicker58);
+  action64(l+17,599,side-34,68,setup?(namedBusy58?'СОЗДАЁМ…':'СОЗДАТЬ КОМНАТУ'):'НА СТАРТ',namedRouteStart58,true)
  }else{
  const notes=[
  ['Кнопки, руль или ползунок.','Настрой расположение под палец.'],
@@ -177,6 +196,7 @@ function dashboard64(x){
  action64(l+17,587,side-34,80,desk64.fromPause?'К меню паузы':'Готово',backGame,true)
  }
  }
+ if(roadMenu&&namedSetup58&&namedBusy58)buttons.splice(1);
  if(desk64.modal){enter66((performance.now()-cine66.dialog)/215,0,26);modal64();ui.restore()}
 }
 const atlas65=new Image();

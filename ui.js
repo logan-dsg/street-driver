@@ -8,7 +8,7 @@ let backGame=window.backGame=function(){if(state==='opacity'){change('options');
  if(state==='home')return false;
  if(desk64.modal){close64();return true}
  if(state==='options'){if(desk64.fromPause)change('pause');else home();return true}
- if(state==='route'){if(desk64.origin==='modes')change('modes');else home();return true}
+ if(state==='route'){if(cancelNamedRoute58())return true;if(desk64.origin==='modes')change('modes');else home();return true}
  if(state==='driver'||state==='edit'){if(state==='edit')finishControlEdit58(true);change('options');prev=desk64.fromPause?'pause':'home';save();return true}
  if(state==='profile62'){change(card62.returnTo);card62=null;return true}
  if(state==='replay'){endReplay();return true}

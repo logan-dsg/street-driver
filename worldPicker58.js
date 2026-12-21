@@ -167,7 +167,7 @@ function worldSelect58(id,startNow){
  cfg.tour60=true;cfg.city60=id;
  if(!save()){cfg.tour60=oldTour;cfg.city60=oldCity;return false}
  close64();
- if(startNow)start(4);
+ if(startNow)namedRouteStart58();
  return true
 }
 function drawWorldPicker58(m){
@@ -209,6 +209,6 @@ function drawWorldPicker58(m){
  text(t('СТАРТ','START','ОҒОЗ')+'   /   '+chosen,ix+4,617,20,'#ffad7f','left',false,buttonsX-ix-23);
  text(m.error?t('Не удалось сохранить настройки','Could not save settings','Сабт нашуд'):t('Один тап выбирает карточку','Tap a card to choose','Кортро интихоб кунед'),ix+4,647,17,'#becadd','left',false,buttonsX-ix-23);
  action64(buttonsX,by,chooseW,59,t('Применить','Apply','Сабт'),()=>{m.error=!worldSelect58(places60[m.selected]?m.selected:0,false)});
- action64(buttonsX+chooseW+gap,by,startW,59,t('Начать заезд','Start driving','Оғози пойга'),()=>{m.error=!worldSelect58(places60[m.selected]?m.selected:0,true)},true);
+ action64(buttonsX+chooseW+gap,by,startW,59,(namedSetup58?t('Создать комнату','Create room','Сохтани ҳуҷра'):t('Начать заезд','Start driving','Оғози пойга')),()=>{m.error=!worldSelect58(places60[m.selected]?m.selected:0,true)},true);
 }
 function strokeWorldCheck58(x,y){line(x-5,y,x-1,y+4,white,2);line(x-1,y+4,x+6,y-4,white,2)}

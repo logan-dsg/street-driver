@@ -124,12 +124,21 @@ function pump61(d){
  if(d.lan)msg=profileFrame62(d);else d.dc.send(profileFrame62(d))
  }
  if(d.lan){let r=SV.exchange(msg);if(r)recv61(d,r)}
- else if(d.dc.readyState==='open'){d.dc.send(msg);if(d.host&&on)relay80(d,a,t)}
+ else if(d.dc.readyState==='open'){
+  if(d.named&&d.host&&t>=(d.nextRoomWeather||0)){
+   d.nextRoomWeather=t+700;d.dc.send('W58,'+(+!!cfg.storm60+2*+!!cfg.wind60))
+  }
+  d.dc.send(msg);if(d.host&&on)relay80(d,a,t)
+ }
 }
 function recv61(d,msg){
  if(d!==duo||typeof msg!=='string'||msg.length>180)return;
  if(!d.host&&d.live&&msg.startsWith('R,'))return replica80(d,msg.slice(2));
  if(msg==='bye'){if(d.named&&d.host)resetNamedPeer58(d);else{d.ended=true;setTimeout(()=>fail61(d,'Друг завершил заезд'),0)}return}
+ if(d.named&&!d.host&&/^W58,[0-3]$/.test(msg)){
+  const bits=+msg[4];d.roomWeather58={storm60:!!(bits&1),wind60:!!(bits&2)};
+  if(d.live)Object.assign(cfg,d.roomWeather58);return
+ }
  if(!/^[0-9,-]+$/.test(msg))return;
  const a=msg.split(',').map(Number);if(a[0]>=100000&&a[1]===62)return readProfile62(d,a);if(d.lan)[a[0],a[2]]=[a[2],a[0]];
  if(a.length!==27||!a.every(Number.isSafeInteger)||a[0]!==61||a[1]!==+d.code||a[2]===d.id||a[2]<100000||a[2]>999999||d.peer&&a[2]!==d.peer||a[3]&&a[3]!==d.id||a[4]!==+!d.host||a[5]<=d.seen||a[8]<0||a[8]>=fleet.length||a[9]<0||a[9]>7||abs(a[10])>1e9||abs(a[11])>1700||abs(a[12])>15000||abs(a[13])>6500||a[15]<0||a[15]>1e8)return;
@@ -149,8 +158,8 @@ function recv61(d,msg){
   if(!d.named&&(d.host?d.journey:!!(a[14]&128))&&!d.journeyRev)return fail61(d,'Для Journey обновите игру на обоих устройствах');
  const newTour=d.host?extraTour58():(d.route?.tour60&&d.route.city60>=7);
   if(!d.named&&newTour&&!(d.host?d.journey:(a[14]&128))&&!d.worldRev)return fail61(d,'Для новых локаций обновите игру на обоих устройствах');
- d.saved=Object.fromEntries([...route61,...options63].map(k=>[k,cfg[k]]));
- if(!d.host)Object.assign(cfg,d.route,d.extra63);
+ d.saved=d.named?namedRouteSnapshot58(false):Object.fromEntries([...route61,...options63].map(k=>[k,cfg[k]]));
+ if(!d.host)Object.assign(cfg,d.route,d.extra63,d.roomWeather58||{});
  if(!d.host){d.journey=!!(a[14]&128);d.round=!!(a[14]&0x80000000)}
  d.live=true;start(4,null,d.journey);player.x=grid63(d.host);if(!d.host&&cfg.flow&&laneCount63()===2)player.s=-12;count=3;
  d.peerCar=entity(d.host&&cfg.flow&&laneCount63()===2?-12:0,grid63(!d.host),a[9]);d.peerCar.model=a[8];

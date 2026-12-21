@@ -64,7 +64,8 @@ function save(){
  if(window.saveBlocked22)return;
  try{
   if(localStorage.getItem('sv1')!==disk22)return warning22('Прогресс изменён в другой вкладке');
-  const raw=JSON.stringify(typeof duo!=='undefined'&&duo?.saved?{...cfg,...(trip80||{}),...duo.saved,journeyMode:undefined}:trip80?{...cfg,...trip80,journeyMode:undefined}:cfg);
+  const base=typeof duo!=='undefined'&&duo?.saved||(typeof namedSetup58!=='undefined'&&namedSetup58?.saved);
+  const raw=JSON.stringify(base||trip80?{...cfg,...(trip80||{}),...(base||{}),journeyMode:undefined}:cfg);
   if(raw===disk22)return true;
   localStorage.setItem('sv1',raw);disk22=raw;
   window.dispatchEvent(new Event('driver-save'));return true;
