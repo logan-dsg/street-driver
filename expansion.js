@@ -37,10 +37,92 @@ function mixGarageTraffic58(seed){
   cars[next+(next>=first)].model=vazFirst?revId:grantaId
  }
 }
+// Separate random stream per run: never perturb shared room traffic.
+let trafficRand58=0;
+function randTraffic58(){
+ trafficRand58=(trafficRand58+0x6d2b79f5)|0;
+ let n=Math.imul(trafficRand58^trafficRand58>>>15,trafficRand58|1);
+ n^=n+Math.imul(n^n>>>7,n|61);
+ return ((n^n>>>14)>>>0)/4294967296
+}
+const drawPace58=()=>.76+.24*(randTraffic58()+randTraffic58());
+const soloPoolBack58=-310;
+function placeTraffic58(a,p,occupied,lo,hi,initial=false){
+ const variable=variable80(),lanes=laneCount63(),middle=floor(lanes/2);
+ const variation=drawPace58();
+ const speed=a.sign*cfg.trafficSpeed/3.6*(a.pace??1)*variation;
+ const open=(s,x)=>!occupied.some(b=>b!==a&&abs(x-b.x)<3.15&&abs(s-b.s)<16+min(11,abs(speed-b.v)*.42));
+ for(let j=0;j<(initial?144:32);j++){
+  const d=mix(lo,hi,randTraffic58());
+  if(initial&&abs(d)<34)continue;
+  const s=p.s+d,roll=randTraffic58();
+  let lane,slot,x;
+  if(variable){
+   const g=section80(s+distanceBase),left=floor(g.left),right=floor(g.right);
+   const i=cfg.flow?(a.sign<0?floor(roll*left):left+floor(roll*right)):floor(roll*(left+right));
+   slot=i<left?i-left:i-left+1;
+   x=clamp(g.mid+4*(slot-.5*Math.sign(slot)),1.38-g.w,g.w-1.38)
+  }else{
+   lane=cfg.flow?(a.sign<0?floor(roll*middle):middle+floor(roll*(lanes-middle))):floor(roll*lanes);
+   x=laneX63(lane)
+  }
+  if(!open(s,x))continue;
+  Object.assign(a,{s,x,v:speed,cruise58:speed,trafficPace58:variation,yaw:a.sign<0?PI:0,
+   ox:0,oz:0,kx:0,kz:0,twist:0,spinRate:0,hazard:0,impactTime:0,recover58:0,brake:false,
+   blink:0,request:0,check:0,until80:0,yieldUntil:0,slow80:0,mergeCheck80:0,
+   followBrake:0,followSpeed:null,followTimer:0,fast:false,slowdown:0,deceleration:0,
+   recalc90:0,nextSpacing58:0,spaceSpeed58:Infinity,moveAt:time+2+8*randTraffic58(),nextTrafficSpawn58:0});
+  if(variable)a.slot80=slot;
+  else a.lane=a.goal=lane;
+  return true
+ }
+ return false
+}
+// Basic spacing is not an optional lane-change behavior. Cover the directions
+// not handled by the regular smart driver when cruise speeds differ.
+function keepTrafficRoom58(a,dt){
+ if(a.recover58>0||a.v*a.sign<=0)return;
+ if(time>=(a.nextSpacing58||0)){
+  a.nextSpacing58=time+.13+(a.serial62%5)*.013;
+  let safe=Infinity;
+  const size=vehicle(a).size;
+  for(const b of traffic){
+   if(b===a||b.sign!==a.sign||abs(b.x-a.x)>2.4)continue;
+   const gap=(b.s-a.s)*a.sign;
+   if(gap<=0||gap>85)continue;
+   const room=max(0,gap-2.39*(size+vehicle(b).size)-3.5);
+   const lead=max(0,b.v*a.sign);
+   safe=min(safe,Math.sqrt(lead*lead+9*room),lead+room*.85)
+  }
+  a.spaceSpeed58=safe
+ }
+ const v=a.sign*a.v,limit=a.spaceSpeed58??Infinity;
+ if(v>limit+.1){a.brake=true;a.v=a.sign*max(limit,v-13*dt)}
+}
+function startSoloTraffic58(){
+ const placed=traffic.filter(a=>!a.sign);
+ for(const a of traffic){
+  if(!a.sign)continue;
+  if(!placeTraffic58(a,player,placed,-260,355,true))
+   placeTraffic58(a,player,placed,-303,362,true);
+  placed.push(a)
+ }
+}
+function startCityTraffic58(a){
+ const q=a.route,dir=q%2?1:-1;
+ let z;
+ do{z=mix(-548,548,randTraffic58())}while(abs(wrap(z+60,120)-60)<16);
+ a.path80=wrap(z+580-q*107-a.crossing*470-610,1160);
+ a.trafficPace58=drawPace58();
+ a.v=a.vel80=(13+q*.5)*(a.pace||1)*a.trafficPace58;
+ a.yaw=a.crossing?dir*PI/2:dir<0?PI:0;
+ a.x=a.crossing?dir*z:q*120+dir*3.1;
+ a.s=a.crossing?q*120-dir*3.1:dir*z
+}
 function beginExtra(){
  taken81.clear();
  routeSeed80=duo?Number(duo.code):floor(Math.random()*2147483647);
- const trafficSeed=routeSeed80;
+ const trafficSeed=routeSeed80;trafficRand58=trafficSeed;
  layout=mode===9?2:mode>=4?1:0;
  distanceBase=passes=peak=hits=prize=escapeTime=journey=wear=manualShift=0;winner=true;traffic=[];lookYaw=0;backLook=false;
  if(mode===4||mode===9)count=0;
@@ -73,6 +155,8 @@ function beginExtra(){
  }
  mixGarageTraffic58(trafficSeed);
  }
+ if(!duo&&mode===4)startSoloTraffic58();
+ if(!duo&&mode===9)for(const a of traffic)startCityTraffic58(a);
  if(!layout)traffic=[];
 }
 function reward(){
@@ -145,7 +229,7 @@ function driveExtra(dt){
  continue
  }
  if(mode===9){
- let q=a.route,v=(13+q*.5)*(a.pace||1),dir=(q%2?1:-1);
+ let q=a.route,v=(13+q*.5)*(a.pace||1)*(a.trafficPace58??1),dir=(q%2?1:-1);
  let prevZ=wrap((a.path80||0)+q*107+a.crossing*470+610,1160)-580;
  let stop=wrap(-prevZ-15,120);
  let red=red80(a.crossing);
@@ -167,7 +251,7 @@ function driveExtra(dt){
  a.v=v;a.yaw=a.crossing?dir*PI/2:dir<0?PI:0;
  a.x=a.crossing?dir*z:q*120+dir*3.1;a.s=a.crossing?q*120-dir*3.1:dir*z
  }else{
- if(a.sign){if(landscape()&&!duo)traffic90(a,p,dt);recoverTraffic58(a,p,dt);if(mode===4&&!duo)brake60(a,p,dt)}
+ if(a.sign){if(landscape()&&!duo)traffic90(a,p,dt);recoverTraffic58(a,p,dt);if(mode===4&&!duo){if(a.sign<0||!cfg.smartCars)keepTrafficRoom58(a,dt);else brake60(a,p,dt)}}
  if(mode===5||mode===6)a.v=min(78,a.v+(11.9-a.v*.104)*dt);
  const direction=a.sign||1;
  a.v=direction*followPlayer(a,a.v*direction,direction*p.v*cos(p.yaw),direction*(p.s-a.s),p.x-a.x,dt);
@@ -182,8 +266,17 @@ function driveExtra(dt){
  if(a.recover58<=0&&(a.goal!==a.lane||cfg.smartCars&&!a.request))laneChange(a,p,dt)
  }
  let d=a.s-p.s;
- const ahead=duo?510:510+Math.round(130*ease((p.v-46)/38));
- const recycle=d< -170||d>ahead;
+ const randomTraffic=mode===4&&!duo;
+ const ahead=(duo?510:510+Math.round(130*ease((p.v-46)/38)))-(randomTraffic?100:0);
+ const recycle=d<(randomTraffic?soloPoolBack58:-170)||d>ahead;
+ if(randomTraffic&&recycle){
+  // Reappear out of view, with a clear slot and a freshly sampled speed.
+  if(time>=(a.nextTrafficSpawn58||0)){
+   const placed=d<0?placeTraffic58(a,p,traffic,ahead-95,ahead-6):
+     placeTraffic58(a,p,traffic,soloPoolBack58+4,soloPoolBack58+34);
+   if(!placed)a.nextTrafficSpawn58=time+.32
+  }
+ }else{
  if(recycle){
   a.s+=(d<0?1:-1)*(ahead+170);
   if(!duo&&d<0){
@@ -194,7 +287,8 @@ function driveExtra(dt){
   }
  }
  if(variable80())merge80(a,dt,recycle);
- if(prev>0&&d<=0&&cos(p.yaw)>.5&&abs(a.x-p.x)>2.12&&abs(a.x-p.x)<4.5&&a.wait<=0&&p.v>5){
+ }
+ if((!randomTraffic||!recycle)&&prev>0&&d<=0&&cos(p.yaw)>.5&&abs(a.x-p.x)>2.12&&abs(a.x-p.x)<4.5&&a.wait<=0&&p.v>5){
  passes++;cfg.stats60.passes++;if(landscape())near90(p,a);if(ac&&cfg.sound)burst(520,.14,.38,177);if(abs(a.x-p.x)<3.35){p.nos=min(1,p.nos+.09);if(!landscape())say('БЛИЗКО   +9% N₂O',.68)}
  if(passes%5===0&&mode===4)save()
  }
@@ -386,7 +480,7 @@ function traffic90(a,p,dt){
    }
   }
  }
- a.cruise58=a.sign*cfg.trafficSpeed/3.6*(1.19-.35*x)*style*density;
+ a.cruise58=a.sign*cfg.trafficSpeed/3.6*(1.19-.35*x)*style*density*(a.trafficPace58??1);
  if(!trial&&a.sport90&&!task60&&!p.duel80&&a.s-p.s>15&&a.s-p.s<68&&time>(p.offerAt90||8)&&!a.invited90){
   a.invited90=true;p.offer90={car:a,until:time+5};p.offerAt90=time+45;
   say('СПРИНТ   /   800 м',1)
