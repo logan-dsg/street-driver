@@ -23,7 +23,7 @@ let backGame=window.backGame=function(){if(state==='opacity'){change('options');
  if(state==='play')pause();else if(state==='pause')resume();else if(state==='options'&&prev==='pause')change('pause');else home();
  return true
 };
-function change(s){prev=state;state=s;transition=performance.now();clearInput();buttonDown={};drag=null;window.streetInstall?.showOnHome(s==='home');window.streetFullscreen?.showOnHome(s==='home')}
+function change(s){prev=state;state=s;if(s!=='modes')hideNamedEntry58();transition=performance.now();clearInput();buttonDown={};drag=null;window.streetInstall?.showOnHome(s==='home');window.streetFullscreen?.showOnHome(s==='home')}
 function pause(){if(trial){endTrial();return}if(state==='play'){pauseNotice54='';change('pause');sound()}}
 function resume(){initAudio();change('play');last=performance.now()}
 window.suspendGame=()=>{pause();clearInput();if(ac)ac.suspend().catch(()=>{})};
@@ -700,6 +700,7 @@ function overlay(){
 }
 function drawUI(menu,dusk){
  buttons=[];holds=[];ui.save();
+ if(state!=='modes'||cine66.active||rotate22())hideNamedEntry58();
  if(cine66.active){introUI66();ui.restore();return}
  if(state==='play'&&player.noHud&&!menu){
   ui.globalAlpha=0;pedals34(max(35,W*.035));ui.restore();

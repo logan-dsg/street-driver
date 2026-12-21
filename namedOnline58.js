@@ -148,6 +148,36 @@ async function listenNamed58(d){
  }
 }
 
+// Match the canvas tile with a native button. Opening on click (rather
+// than canvas pointerup) keeps the tap that opened the dialog off its close
+// button, and avoids swallowed first gestures during mobile paint changes.
+let namedEntry58=null;
+function hideNamedEntry58(){
+ if(namedEntry58&&!namedEntry58.hidden)namedEntry58.hidden=true
+}
+function syncNamedEntry58(x,y,w,h){
+ if(state!=='modes'||rotate22()||cine66.active){hideNamedEntry58();return}
+ if(!namedEntry58){
+  const entry=document.getElementById('online-entry58');
+  if(entry?.id!=='online-entry58')return;
+  namedEntry58=entry;
+  entry.addEventListener('click',e=>{
+   e.stopPropagation();
+   if(state!=='modes'||rotate22()||cine66.active||entry.hidden||namedDialog58?.open)return;
+   tone(574,.075,.105);openNamedLobby58()
+  });
+  for(const name of ['keydown','keyup'])entry.addEventListener(name,e=>{
+   if(e.key==='Enter'||e.key===' ')e.stopPropagation()
+  });
+ }
+ const entry=namedEntry58;
+ const label=['Онлайн-комнаты','Online rooms','Ҳуҷраҳои онлайн'][cfg.lang]||'Онлайн-комнаты';
+ if(entry.getAttribute('aria-label')!==label)entry.setAttribute('aria-label',label);
+ const layout={left:100*x/W+'%',top:100*y/H+'%',width:100*w/W+'%',height:100*h/H+'%'};
+ for(const [key,value] of Object.entries(layout))if(entry.style[key]!==value)entry.style[key]=value;
+ if(entry.hidden)entry.hidden=false
+}
+
 let namedDialog58=null,namedList58=null,namedGeneration58=0,namedBusy58=false,namedInvite58=null,namedSearchTimer58=0,namedOperation58=0,namedAuthenticated58=null;
 const namedFields58=()=>namedDialog58.querySelector('form').elements;
 function namedError58(e){

@@ -158,5 +158,7 @@ function modes64(x){
   }
  }
  tile20(W-x-434,40,195,72,'Карьера',()=>openPage20(0),false,'flag');
- tile20(W-x-225,40,225,72,'Онлайн · комнаты',()=>openNamedLobby58(),false,'race')
+ const onlineX=W-x-225;
+ tile20(onlineX,40,225,72,'Онлайн · комнаты',()=>openNamedLobby58(),false,'race');
+ syncNamedEntry58(onlineX,40+16*(1-out66((performance.now()-transition)/285)),225,72)
 }
