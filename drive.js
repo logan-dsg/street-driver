@@ -156,7 +156,9 @@ function drive(dt){
  p.pedal=damp(p.pedal,stop?Number(input.brake):0,stop?19:27,dt);
  p.brake=stop||hand;let aero70=air70(p,dt,u,tune70);
  delay=max(0,delay-dt);
- p.boost=!!(!p.tumbling&&input.nitro&&p.nos>(p.boost?.003:.14)&&p.v>=0&&!stop&&!hand&&!delay);
+ // Held nitro applies forward thrust even if an impact nudged the car
+ // backwards. Braking, an actual rollover and an empty bottle still win.
+ p.boost=!!(!p.tumbling&&input.nitro&&p.nos>(p.boost?.003:.14)&&!stop&&!hand&&!delay);
  p.jet=damp(p.jet,p.boost?1:0,p.boost?9:13,dt);
  if(p.boost){
    p.nos=max(0,p.nos-dt*.224/(1+cfg.n2*.14+.05*tuning[6]));p.cool=.78;

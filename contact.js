@@ -114,7 +114,9 @@ function collide58(a,b){
  let severity=dv+.13*min(abs(rub),14)*min(1,dv);
  if(severity<.48)return;
  let side=Math.sign(cx)||1;
- if(dv>2.5){a.jet=0;a.boost=false;delay=max(delay,.13+min(.4,dv*.016));a.driftTime=0}
+ // A collision ends the drift, not the held boost. An actual tumble is
+ // handled separately by launchImpact and the grounded driving step.
+ if(dv>2.5)a.driftTime=0
  if(a.springs){
   for(let i=0;i<4;i++)a.springs[i+4]+=clamp(.033*dv,-.95,.95)*((i%2?1:-1)*cx*.53+(i<2?-1:1)*cz*.31)
  }
@@ -166,7 +168,7 @@ function solidHit71(a,nx,nz,scrapeGrip=.26){
  if(a.wallHit71!=null&&time-a.wallHit71<.24&&dv<(a.wallForce71||0)*1.65)return dv;
  a.wallHit71=time;a.wallForce71=dv;
  a.lastImpact={dv,closing,impulse:hypot(j,jt),x:cx,z:cz,at:time};
- if(dv>2.5){a.jet=0;a.boost=false;delay=max(delay,.15);a.driftTime=0}
+ if(dv>2.5)a.driftTime=0
  hit(a,dv,Math.sign(cx)||Math.sign(nx)||1,cx,cz,abs(rub));
  return dv
 }
