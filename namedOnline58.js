@@ -169,19 +169,29 @@ function stopNamedList58(){
 function createNamedDialog58(){
  const d=document.createElement('dialog');
  d.id='named-room58';d.setAttribute('aria-labelledby','named-title58');
- d.innerHTML=`<header><div><small>STREET DRIVER</small><h2 id="named-title58">Онлайн-комнаты</h2></div><button data-close type="button" aria-label="Закрыть">×</button></header>
- <main><section><h3>Создать комнату</h3>
- <form><label>Название<input required name="roomTitle" maxlength="48" placeholder="Ночной Токио" autocomplete="off"></label>
+ d.dataset.page='create';
+ d.innerHTML=`<header><h2 id="named-title58">Онлайн-комнаты</h2>
+ <nav aria-label="Раздел онлайн-комнат"><button type="button" data-page-btn="create" aria-pressed="true">Создать</button><button type="button" data-page-btn="search" aria-pressed="false">Найти</button></nav>
+ <button data-close type="button" aria-label="Закрыть">×</button></header>
+ <main data-room-scroll><section data-panel="create"><h3>Создать комнату</h3>
+ <form id="named-create-form58"><label class="room-name58">Название<input required name="roomTitle" maxlength="48" placeholder="Например, Ночной Токио" autocomplete="off"></label>
  <label>Маршрут<select name="roomMode"><option value="highway">Бесконечное шоссе</option><option value="journey">Journey · 12 км</option></select></label>
  <label>Доступ<select name="roomVisibility"><option value="public">Публичная · в каталоге</option><option value="private">Закрытая · по ссылке</option></select></label>
- <p data-route></p><button class="primary" type="submit" data-online>Создать и выехать</button></form></section>
- <section><h3>Найти комнату</h3><label>Поиск по названию<input data-search type="search" maxlength="48" placeholder="Например, Ночной" autocomplete="off"></label>
- <div data-list aria-label="Комнаты"></div><button data-refresh type="button">Обновить список</button></section></main>
- <footer><p data-status role="status" aria-live="polite"></p><button data-account type="button">Войти в аккаунт</button><button data-legacy type="button">Вход по коду / Wi-Fi</button></footer>`;
+ <p data-route></p></form></section>
+ <section data-panel="search"><h3>Найти комнату</h3><label>Поиск по названию<input data-search type="search" maxlength="48" placeholder="Например, Токио" autocomplete="off"></label>
+ <div data-list aria-label="Комнаты"></div></section></main>
+ <footer><p data-status role="status" aria-live="polite"></p><div data-actions>
+ <button data-legacy type="button">По коду / Wi-Fi</button><button data-account type="button">Войти в аккаунт</button>
+ <button data-refresh type="button">Обновить список</button>
+ <button class="primary" type="submit" form="named-create-form58" data-online>Создать и выехать</button></div></footer>`;
  d.addEventListener('cancel',e=>{e.preventDefault();d.close()});
  d.addEventListener('close',()=>{if(d.open)return;namedOperation58++;namedBusy58=false;stopNamedList58();clearInput()});
  for(const ev of ['keydown','keyup','pointerdown','pointerup','pointermove','touchstart','touchend','touchmove','wheel','contextmenu'])d.addEventListener(ev,e=>e.stopPropagation());
  const q=s=>d.querySelector(s);
+ for(const b of d.querySelectorAll('[data-page-btn]'))b.onclick=()=>setNamedPage58(d,b.dataset.pageBtn);
+ const viewport=window.visualViewport;
+ const fit=()=>{if(d.open)fitNamedViewport58(d)};
+ viewport?.addEventListener('resize',fit);viewport?.addEventListener('scroll',fit);
  q('[data-close]').onclick=()=>d.close();
  q('[data-legacy]').onclick=()=>{d.close();lobby61()};
  q('[data-account]').onclick=()=>window.sdRoomAccount?.();
@@ -194,6 +204,19 @@ function createNamedDialog58(){
  };
  q('select[name="roomMode"]').onchange=()=>updateNamedRoute58();
  document.body.append(d);return d
+}
+function fitNamedViewport58(d){
+ const vv=window.visualViewport;
+ if(!vv)return;
+ d.style.setProperty('--room-vv-height',Math.round(vv.height)+'px');
+ d.style.setProperty('--room-vv-y',Math.round(vv.offsetTop)+'px');
+ d.classList.toggle('room-keyboard58',vv.height+64<(window.innerHeight||vv.height));
+}
+function setNamedPage58(d,name){
+ d.dataset.page=name;
+ for(const b of d.querySelectorAll('[data-page-btn]'))b.setAttribute('aria-pressed',String(b.dataset.pageBtn===name));
+ d.querySelector('[data-room-scroll]').scrollTop=0;
+ if(name==='search'&&!namedBusy58)refreshNamed58()
 }
 function namedRoute58(){return (cfg.tour60?places60[cfg.city60]:zones[cfg.land])||'Бесконечное шоссе'}
 function updateNamedRoute58(){namedDialog58.querySelector('[data-route]').textContent='Старт: '+(namedFields58().roomMode.value==='journey'?'Душанбе':namedRoute58())}
@@ -225,7 +248,7 @@ function openNamedLobby58(msg=''){
  if(typeof HTMLDialogElement==='undefined'||typeof HTMLDialogElement.prototype.showModal!=='function'){lobby61(false,msg);return}
  if(duo?.named)home();
  if(!namedDialog58)namedDialog58=createNamedDialog58();
- if(!namedDialog58.open){clearInput();namedDialog58.showModal()}
+ if(!namedDialog58.open){clearInput();namedDialog58.showModal();fitNamedViewport58(namedDialog58)}
  updateNamedRoute58();
  namedDialog58.querySelector('[data-account]').hidden=namedAuthenticated58===true;
  for(const b of namedDialog58.querySelectorAll('[data-online]'))b.disabled=false;

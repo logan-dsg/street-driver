@@ -146,33 +146,52 @@
 #install-help p{color:#d1daea;touch-action:pan-y}
 #install-help form{margin-top:14px}
 @media (orientation: portrait) and (any-pointer: coarse){#install-game:not([hidden]):not(.install-fallback){display:none}}
-#named-room58,#named-invite58{box-sizing:border-box;inset:0;margin:auto;width:min(850px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;background:#101a29;color:#f5f7fa;border:1px solid #596982;border-radius:16px;box-shadow:0 20px 55px #050a13ba;font:14px/1.35 system-ui,sans-serif;touch-action:pan-y}
+#named-room58,#named-invite58{box-sizing:border-box;inset:0;margin:auto;width:min(850px,calc(100vw - 22px));max-width:none;max-height:calc(100dvh - 14px);background:#101a29;color:#f5f7fa;border:1px solid #596982;border-radius:16px;box-shadow:0 20px 55px #050a13ba;font:14px/1.35 system-ui,sans-serif}
+#named-room58{--room-vv-height:100dvh;max-height:calc(var(--room-vv-height) - 14px);overflow:hidden}
+#named-room58[open]{display:flex;flex-direction:column}
+#named-room58.room-keyboard58{inset-block-start:calc(var(--room-vv-y,0px) + 6px);inset-block-end:auto;margin-block:0}
 #named-room58::backdrop,#named-invite58::backdrop{background:#050b14bd}
-#named-room58 * ,#named-invite58 *{box-sizing:border-box;touch-action:pan-y}
-#named-room58 header,#named-room58 footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;background:#182538}
-#named-room58 header,#named-invite58 h3{border-bottom:1px solid #40526c}
-#named-room58 header small{color:#ff9b70;font-size:10px;font-weight:800;letter-spacing:.13em}
-#named-room58 h2{font-size:22px}#named-room58 h3,#named-invite58 h3{font-size:17px;margin-bottom:3px}
-#named-room58 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;padding:10px 16px}
+#named-room58 *,#named-invite58 *{box-sizing:border-box}
+#named-room58 [hidden]{display:none!important}
+#named-room58 header,#named-room58 footer{flex:none;padding:7px 14px;background:#182538}
+#named-room58 header{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #40526c}
+#named-room58 header nav{display:none}
+#named-room58 h2{font-size:21px}#named-room58 h3,#named-invite58 h3{font-size:17px;margin-bottom:3px}
+#named-room58 main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;overflow:auto;overscroll-behavior:contain;padding:10px 14px;touch-action:pan-y}
+#named-room58 main *{touch-action:pan-y}
 #named-room58 form,#named-room58 main section{display:grid;align-content:start;gap:6px;min-width:0}
 #named-room58 label{display:grid;gap:3px;font-weight:700;color:#d3dff0}
-#named-room58 input,#named-room58 select,#named-room58 button,#named-invite58 input,#named-invite58 button{min-height:44px;padding:6px 10px;border:1px solid #596982;border-radius:9px;background:#22324a;color:inherit;font:inherit;touch-action:manipulation}
+#named-room58 input,#named-room58 select,#named-room58 button,#named-invite58 input,#named-invite58 button{min-height:44px;padding:5px 9px;border:1px solid #596982;border-radius:9px;background:#22324a;color:inherit;font:inherit}
 #named-room58 input,#named-room58 select,#named-invite58 input{width:100%;min-width:0;background:#0b1422;font-size:16px;user-select:text;-webkit-user-select:text}
-#named-room58 button,#named-invite58 button{font-weight:700;cursor:pointer}
+#named-room58 button,#named-invite58 button{font-weight:700;cursor:pointer;touch-action:manipulation}
 #named-room58 button:disabled{opacity:.55;cursor:default}
 #named-room58 :focus-visible,#named-invite58 :focus-visible{outline:2px solid #ff9a69;outline-offset:1px}
 #named-room58 button[data-close]{width:44px;font-size:24px;line-height:1;padding:0}
 #named-room58 button.primary{background:#bf491f;border-color:#ef7249}
-#named-room58 [data-list]{max-height:clamp(73px,36dvh,232px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;min-width:0}
+#named-room58 [data-list]{min-width:0}
 #named-room58 [data-list]>div{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:8px;padding:5px 3px;border-bottom:1px solid #37465c}
 #named-room58 [data-list] b,#named-room58 [data-list] small{display:block;overflow-wrap:anywhere}
 #named-room58 [data-list] small,#named-room58 [data-route]{color:#b4c4db;font-size:12px}
-#named-room58 footer{border-top:1px solid #40526c;flex-wrap:wrap;justify-content:flex-end}
-#named-room58 footer p{flex:1 0 min(240px,100%);color:#ffc39e;overflow-wrap:anywhere}
-#named-invite58{width:min(470px,calc(100vw - 24px));padding:14px}
+#named-room58 footer{border-top:1px solid #40526c}
+#named-room58 [data-actions]{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px}
+#named-room58 [data-status]:empty{display:none}
+#named-room58 [data-status]{color:#ffc39e;margin-bottom:4px;overflow-wrap:anywhere;max-height:3em;overflow:auto;touch-action:pan-y}
+#named-invite58{width:min(470px,calc(100% - 24px));padding:14px;overflow:auto;touch-action:pan-y}
+#named-invite58 h3{border-bottom:1px solid #40526c}
 #named-invite58 form{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}#named-invite58 p,#named-invite58 h3{width:100%}
-@media(max-width:510px){#named-room58 main{grid-template-columns:1fr}#named-room58 [data-list]{max-height:180px}}
-@media(max-height:370px){#named-room58 header,#named-room58 footer{padding-block:4px}#named-room58 main{padding-block:5px}}
+@media(max-height:460px),(max-width:610px){
+ #named-room58 header{padding:4px 8px}
+ #named-room58 header nav{display:flex;flex:1;gap:5px}
+ #named-room58 header nav button{flex:1}
+ #named-room58 header nav [aria-pressed="true"]{background:#663421;border-color:#ed8057}
+ #named-room58 main{display:block;padding:6px 9px}
+ #named-room58 h3,#named-room58[data-page="create"] [data-panel="search"],#named-room58[data-page="search"] [data-panel="create"],#named-room58[data-page="create"] [data-refresh],#named-room58[data-page="search"] [data-online]{display:none}
+ #named-room58 form{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #named-room58 .room-name58,#named-room58 [data-route]{grid-column:1/-1}
+ #named-room58 footer{padding:4px 8px}
+ #named-room58 [data-actions]>button{flex:1 1 0;font-size:13px}
+}
+@media(max-height:350px),(max-width:520px){#named-room58 h2{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}}
 </style><canvas id="view"></canvas><canvas id="hud"></canvas>
 <dialog id="driverCode" aria-labelledby="codeTitle">
 <form autocomplete="off">
@@ -231,7 +250,7 @@ window.addEventListener("error",function(e){
  let load=document.querySelector('#loading');
  if(load){const phase=load.querySelector('#load-phase');if(phase)phase.textContent='Не удалось запустить игру. Перезагрузи страницу.';}
 });
-</script><script>window.streetLoad?.screen();try{window.hadDriverSave=!!localStorage.getItem("sv1")}catch{}</script><script data-startup src="engine.js?v=530tour58"></script><script data-startup src="track.js?v=40"></script><script data-startup src="probes.js?v=40"></script><script data-startup src="tokyo31.js?v=530polish2"></script><script data-startup src="surface.js?v=530tour58"></script><script data-startup src="fleet.js?v=505"></script><script data-startup src="dynamics.js?v=572"></script><script data-startup src="physics.js?v=574"></script><script data-startup src="contact.js?v=573"></script><script data-startup src="drive.js?v=stable20"></script><script data-startup src="world.js?v=530world1"></script><script data-startup src="vaz.js?v=510a"></script><script data-startup src="compact.js?v=5012"></script><script data-startup src="revuelto.js?v=510a"></script><script data-startup src="car.js?v=511a"></script><script data-startup src="fx.js?v=530"></script><script data-startup src="audio.js?v=530"></script><script data-startup src="locale.js?v=505"></script><script data-startup src="ui.js?v=530polish2"></script><script data-startup src="pad.js?v=502"></script><script data-startup src="post.js?v=530zones1"></script><script data-startup src="expansion.js?v=530online58"></script><script data-startup src="scenery.js?v=530tour58"></script><script data-startup src="roads.js?v=530tour58"></script><script data-startup src="optics.js?v=530no5"></script><script data-startup src="extrasUI.js?v=530tour58"></script><script data-startup src="duo.js?v=530online58"></script><script data-startup src="network.js?v=530online58"></script><script data-startup src="studio.js?v=5012"></script><script data-startup src="camera.js?v=530polish2"></script><script data-startup src="light.js?v=510a"></script><script data-startup src="interior.js?v=508"></script><script data-startup src="weather.js?v=530tour58"></script><script data-startup src="six.js?v=530tour58"></script><script data-startup src="profile.js?v=520"></script><script data-startup src="highway.js?v=530tour58"></script><script data-startup src="modes.js?v=530online58"></script><script data-startup src="worldDesert58.js?v=530tour58"></script><script data-startup src="worldScotland58.js?v=530tour58"></script><script data-startup src="worldPort58.js?v=530tour58"></script><script data-startup src="worldCoast58.js?v=530tour58"></script><script data-startup src="worldTour58.js?v=530tour58"></script><script data-startup src="worldPicker58.js?v=530all58"></script><script data-startup src="navigation.js?v=530tour58"></script><script data-startup src="motion.js?v=530polish2"></script><script data-startup src="alive.js?v=431"></script><script data-startup src="career.js?v=500"></script><script data-startup src="home2.js?v=530"></script><script data-startup src="progress.js?v=505"></script><script data-startup src="lounge.js?v=505"></script><script data-startup src="performance.js?v=530"></script><script data-startup src="journey.js?v=530polish2"></script><script data-startup src="namedOnline58.js?v=530online58"></script><script data-startup src="race.js?v=530polish2"></script>
+</script><script>window.streetLoad?.screen();try{window.hadDriverSave=!!localStorage.getItem("sv1")}catch{}</script><script data-startup src="engine.js?v=530tour58"></script><script data-startup src="track.js?v=40"></script><script data-startup src="probes.js?v=40"></script><script data-startup src="tokyo31.js?v=530polish2"></script><script data-startup src="surface.js?v=530tour58"></script><script data-startup src="fleet.js?v=505"></script><script data-startup src="dynamics.js?v=572"></script><script data-startup src="physics.js?v=574"></script><script data-startup src="contact.js?v=573"></script><script data-startup src="drive.js?v=stable20"></script><script data-startup src="world.js?v=530world1"></script><script data-startup src="vaz.js?v=510a"></script><script data-startup src="compact.js?v=5012"></script><script data-startup src="revuelto.js?v=510a"></script><script data-startup src="car.js?v=511a"></script><script data-startup src="fx.js?v=530"></script><script data-startup src="audio.js?v=530"></script><script data-startup src="locale.js?v=505"></script><script data-startup src="ui.js?v=530polish2"></script><script data-startup src="pad.js?v=502"></script><script data-startup src="post.js?v=530zones1"></script><script data-startup src="expansion.js?v=530online58"></script><script data-startup src="scenery.js?v=530tour58"></script><script data-startup src="roads.js?v=530tour58"></script><script data-startup src="optics.js?v=530no5"></script><script data-startup src="extrasUI.js?v=530tour58"></script><script data-startup src="duo.js?v=530online58"></script><script data-startup src="network.js?v=530online58"></script><script data-startup src="studio.js?v=5012"></script><script data-startup src="camera.js?v=530polish2"></script><script data-startup src="light.js?v=510a"></script><script data-startup src="interior.js?v=508"></script><script data-startup src="weather.js?v=530tour58"></script><script data-startup src="six.js?v=530tour58"></script><script data-startup src="profile.js?v=520"></script><script data-startup src="highway.js?v=530tour58"></script><script data-startup src="modes.js?v=530online58"></script><script data-startup src="worldDesert58.js?v=530tour58"></script><script data-startup src="worldScotland58.js?v=530tour58"></script><script data-startup src="worldPort58.js?v=530tour58"></script><script data-startup src="worldCoast58.js?v=530tour58"></script><script data-startup src="worldTour58.js?v=530tour58"></script><script data-startup src="worldPicker58.js?v=530all58"></script><script data-startup src="navigation.js?v=530tour58"></script><script data-startup src="motion.js?v=530polish2"></script><script data-startup src="alive.js?v=431"></script><script data-startup src="career.js?v=500"></script><script data-startup src="home2.js?v=530"></script><script data-startup src="progress.js?v=505"></script><script data-startup src="lounge.js?v=505"></script><script data-startup src="performance.js?v=530"></script><script data-startup src="journey.js?v=530polish2"></script><script data-startup src="namedOnline58.js?v=530onlineMobile58"></script><script data-startup src="race.js?v=530polish2"></script>
 
 <script>window.streetLoad?.assets();loadPhysics(()=>import("./rapier.mjs?v=0173"))</script>
 <script type="module" src="./auth.js?v=530online58"></script>
