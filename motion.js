@@ -62,10 +62,94 @@ function switch66(o){
  if(to!==v.to)Object.assign(v,{start:now,from:pos,to});
  return pos
 }
+// Canvas feedback is read-only with respect to menus, gestures and driving.
+// Shared clock is never used: a paused game still responds visually.
+const uiFeedback66={active:new Map(),fading:[],press:new Map()};
+const lessMotion66=matchMedia('(prefers-reduced-motion: reduce)');
+function resetTouchFeedback66(){
+ uiFeedback66.active.clear();uiFeedback66.fading.length=0;uiFeedback66.press.clear()
+}
+function touchFeedback66(id,x,y,kind){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||lessMotion66.matches)return;
+ const now=performance.now(),m=uiFeedback66;
+ if(m.active.size>=8)m.active.delete(m.active.keys().next().value);
+ m.active.set(id,{x,y,sx:x,sy:y,at:now,points:[{x,y,at:now}],kind,swipe:false,w:W,h:H})
+}
+function moveTouchFeedback66(id,x,y){
+ const t=uiFeedback66.active.get(id);
+ if(!t||!Number.isFinite(x)||!Number.isFinite(y))return;
+ const now=performance.now();
+ if(t.w!==W||t.h!==H){
+  Object.assign(t,{x,y,sx:x,sy:y,w:W,h:H,at:now,swipe:false});t.points=[{x,y,at:now}];return
+ }
+ t.x=x;t.y=y;
+ if(t.kind==='control'||lessMotion66.matches)return;
+ if(!t.swipe&&Math.hypot(x-t.sx,y-t.sy)<15)return;
+ t.swipe=true;
+ const last=t.points.at(-1);
+ if(now-last.at<17||Math.hypot(x-last.x,y-last.y)<7)return;
+ t.points.push({x,y,at:now});
+ if(t.points.length>7)t.points.shift()
+}
+function finishTouchFeedback66(id,x,y,cancelled=false){
+ const m=uiFeedback66,t=m.active.get(id);
+ if(!t)return;
+ m.active.delete(id);
+ if(cancelled||lessMotion66.matches||t.w!==W||t.h!==H)return;
+ if(Number.isFinite(x)&&Number.isFinite(y)){t.x=x;t.y=y}
+ t.end=performance.now();
+ if(m.fading.length>=10)m.fading.shift();
+ m.fading.push(t)
+}
+function drawTouchFeedback66(){
+ const m=uiFeedback66;
+ if(lessMotion66.matches){if(m.active.size||m.fading.length||m.press.size)resetTouchFeedback66();return}
+ if(typeof player!=='undefined'&&player?.noHud&&state==='play'&&!m.active.size&&!m.fading.length)return;
+ if(!m.active.size&&!m.fading.length)return;
+ const now=performance.now();
+ if(typeof player!=='undefined'&&player?.noHud&&state==='play'){m.active.clear();m.fading.length=0;return}
+ m.fading=m.fading.filter(t=>now-t.end<240&&t.w===W&&t.h===H);
+ ui.save();ui.lineCap='round';ui.lineJoin='round';
+ for(const collection of [m.fading,m.active.values()])for(const t of collection){
+  if(t.w!==W||t.h!==H)continue;
+  if(t.swipe){
+   for(let i=1;i<t.points.length;i++){
+    const a=t.points[i-1],b=t.points[i],weight=Math.max(0,1-(now-b.at)/150);
+    if(weight>0){ui.globalAlpha=.45*weight;line(a.x,a.y,b.x,b.y,'#ffad7b',2.5)}
+   }
+   const fade=t.end==null?Math.max(0,1-(now-t.points.at(-1).at)/150):Math.max(0,1-(now-t.end)/210);
+   if(fade>0){ui.globalAlpha=.45*fade;circ(t.x,t.y,4,'#ffe1c9')}
+  }
+  const age=now-(t.end??t.at),length=t.end==null?170:230;
+  if(age<length){
+   const k=Math.max(0,Math.min(1,age/length)),radius=t.kind==='control'?12:t.kind==='button'?24:16;
+   const x=t.end!=null?t.x:t.sx,y=t.end!=null?t.y:t.sy;
+   ui.globalAlpha=(1-k)*(t.kind==='control'?.38:.68);
+   circ(x,y,4+radius*out66(k),null,'#ffd2af',1.8)
+  }
+ }
+ ui.restore()
+}
 function press66(x,y,w,h,on){
  ui.save();
- if(on){
- let k=1-.038*out66((performance.now()-(cine66.down||0))/90);
- ui.translate((x+w*.5)*(1-k),(y+h*.5)*(1-k));ui.scale(k,k)
+ if(lessMotion66.matches)return;
+ const items=uiFeedback66.press;
+ if(!on&&!items.size)return;
+ const key=state+'/'+[x,y,w,h].map(Math.round).join('/');
+ const now=performance.now();let item=items.get(key);
+ if(on&&!item){
+  if(items.size>=28)items.delete(items.keys().next().value);
+  item={at:now,last:now,on:true,scale:.018,release:0};items.set(key,item)
  }
+ if(!item)return;
+ if(now-item.last>325&&!on){items.delete(key);return}
+ if(on){if(!item.on){item.on=true;item.at=now;item.release=0}item.scale=.018+.034*out66((now-item.at)/95)}
+ else{
+  if(item.on){item.on=false;item.release=now;item.releaseScale=item.scale}
+  const phase=(now-item.release)/165;
+  if(phase>=1){items.delete(key);return}
+  item.scale=phase<.62?item.releaseScale*(1-out66(phase/.62)):-.012*Math.sin(Math.PI*(phase-.62)/.38)
+ }
+ item.last=now;
+ const k=1-item.scale;ui.translate((x+w*.5)*(1-k),(y+h*.5)*(1-k));ui.scale(k,k)
 }

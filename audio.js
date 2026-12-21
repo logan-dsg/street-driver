@@ -2,26 +2,43 @@
 let ac,master,exhaustNoise,bank,limiter,skid,wind,turbo,intake,whine,bodyTone,highTone,filter,throat,roadWash,subVoice;
 let rainfall59,gust59,overtake58,induction56,rumble56;
 let lastSwap60='',lastMotor='',wasBoost=false,wasShift=false,wasLoad=false;
-let engineBus54,ambientBus54,musicBus54,musicNext54=0,musicBeat54=0;
-const musicRoots54=[45,41,48,43],musicNotes54=[0,7,12,14,12,7,3,7];
-function stepMusic54(t){
- const gain=clamp((cfg.musicVol54??0)/10,0,1);
- const live=cfg.sound&&!document.hidden&&gain>0&&['play','home','pause','options'].includes(state);
- volume(musicBus54,live?gain:0,.14);
- if(!live){musicNext54=t+.16;return}
- if(musicNext54<t)musicNext54=t;
- if(musicNext54>t+.04)return;
- const beat=musicBeat54++%32,root=musicRoots54[Math.floor(beat/8)],at=musicNext54;musicNext54+=.35;
- function note(semitone,amp,seconds,type){
-  const source=ac.createOscillator(),envelope=ac.createGain();
-  source.type=type;source.frequency.value=440*2**((semitone-69)/12);
-  envelope.gain.setValueAtTime(.0001,at);envelope.gain.exponentialRampToValueAtTime(amp,at+.06);
-  envelope.gain.exponentialRampToValueAtTime(.0001,at+seconds);
-  source.connect(envelope);envelope.connect(musicBus54);source.start(at);source.stop(at+seconds+.02)
- }
- note(root+12+musicNotes54[beat%8],beat%2?.013:.023,.48,'sine');
- if(beat%4===0)note(root-12,.035,1.3,'triangle')
+let engineBus54,ambientBus54,musicBus54;
+const musicDefault58=3,musicFile58='sd-night-coast58.mp3?v=1';
+let musicBuffer58,musicSource58,musicLoading58=false,musicRetry58=0,musicLevel58=-1,musicPlayed58=false,musicIdle58=0;
+function musicIsActive58(){
+ return cfg.sound&&!document.hidden&&!(typeof cine66!=='undefined'&&cine66.active)&&(cfg.musicVol54??musicDefault58)>0
 }
+function stepMusic54(t){
+ const level=musicIsActive58()?clamp((cfg.musicVol54??musicDefault58)/10,0,1)*(state==='play'?.76:.98):0;
+ if(level!==musicLevel58){musicLevel58=level;volume(musicBus54,level,.18)}
+ if(!level){
+  if(musicSource58&&!musicIdle58)musicIdle58=t+.9;
+  if(musicSource58&&t>=musicIdle58){musicSource58.stop();musicSource58.disconnect();musicSource58=null}
+  return
+ }
+ musicIdle58=0;
+ if(ac.state!=='running'||musicSource58)return;
+ if(musicBuffer58){
+  const source=ac.createBufferSource();
+  source.buffer=musicBuffer58;source.loop=true;source.connect(musicBus54);source.start();
+  musicSource58=source;musicPlayed58=true;return
+ }
+ if(musicLoading58||t<musicRetry58)return;
+ musicLoading58=true;
+ const context=ac;
+ fetch(musicFile58).then(r=>{if(!r.ok)throw Error('Soundtrack HTTP '+r.status);return r.arrayBuffer()})
+  .then(bytes=>context.decodeAudioData(bytes)).then(buffer=>{if(context===ac)musicBuffer58=buffer})
+  .catch(()=>{musicRetry58=context.currentTime+12}).finally(()=>{musicLoading58=false})
+}
+// Pointer-up/click also unlock audio on touch browsers, including native HTML menus.
+function unlockMusic58(e){
+ if(e.isTrusted&&!document.hidden&&cfg.sound&&(cfg.musicVol54??musicDefault58)>0&&ac?.state!=='running')initAudio()
+}
+document.addEventListener('pointerup',unlockMusic58,true);
+document.addEventListener('click',unlockMusic58,true);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&musicPlayed58&&musicIsActive58()&&ac?.state==='suspended')initAudio()
+});
 function volume(g,n,t=.044){g.gain.setTargetAtTime(n,ac.currentTime,t)}
 function channel(dest=master){let g=ac.createGain();g.gain.value=0;g.connect(dest);return g}
 function hiss(f,q,dest){
@@ -30,7 +47,7 @@ function hiss(f,q,dest){
  s.connect(b);b.connect(g);s.start();g.filter=b;return g
 }
 function initAudio(){
- if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
+ if(ac){if(ac.state==='suspended'||ac.state==='interrupted')ac.resume().catch(()=>{});return}
  try{
  ac=new AudioContext();master=ac.createGain();limiter=ac.createDynamicsCompressor();
  limiter.threshold.value=-12;limiter.knee.value=10;limiter.ratio.value=6;limiter.attack.value=.003;limiter.release.value=.14;
