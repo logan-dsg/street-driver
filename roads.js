@@ -43,9 +43,9 @@ function highwayTile(j,k=null,type=0){
  for(let j=0;j<4;j++)m.box(side*9.95,.631,z+j*3+1.5,.043,.086,3,0x303649);
  m.box(side*9.926,.631,z+1,.045,.097,1.7,i%2?0xff7733:0xd5deed,6);
  m.box(side*10.12,1,z+3,.091,.49,.124,0x343749);
- if(i%2===0&&(i===0||!type&&(k===null||visualProp31(k,z,side,visualWeights31(k*120+z)[0]))))lightPole(m,side*10.52,z,side)
+ if(!(k!==null&&mountainBridge82(k*120+60))&&i%2===0&&(i===0||!type&&(k===null||visualProp31(k,z,side,visualWeights31(k*120+z)[0]))))lightPole(m,side*10.52,z,side)
  }
- for(let zz=1.5;zz<120;zz+=3)m.box(side*10.12,1.18,zz,.13,.09,3,0x353749);
+ for(let zz=1.5;zz<120;zz+=3)m.box(side*10.12,1.18,zz,.15,.105,3,type?0x909395:0x515662);
  if(k===null)stretch(m,side*9.23,side*9.42,0,120,.023,0xffcc75);
  if(k!==null)scenery56(m,side,k,type);
  if(type)continue;
@@ -80,7 +80,7 @@ function highwayTile(j,k=null,type=0){
  }}
  }
  }
- if(!expanded&&type===1&&wrap(k,5)===2)gallery58(m,isJourney()&&(k===62||k===72));
+ if(!expanded&&type===1&&wrap(k,5)===2&&!mountainBridge82(k*120+60))gallery58(m,isJourney()&&(k===62||k===72));
  if(!expanded&&!tokyo&&!type&&j%3===1){
  m.box(0,8.9,76,168,1.47,14,0x464957);
  for(let i=-5;i<=5;i++){

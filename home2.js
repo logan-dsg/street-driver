@@ -68,9 +68,9 @@ function streetHome(x){
  text(money25(cfg.cash),r-158,58,31,white,'right',true,195);
  tile20(r-140,26,64,64,'',()=>change('records'),false,'cup');
  tile20(r-66,26,66,64,'',()=>open64('options'),false,'settings');
- text('STREET',x,145,27,white,'left',true);
+ text('STREET',x,145,27,white,'left',true,77);
  text('DRIVER',x+82,145,27,orange,'left',true);
- text('ДУШАНБЕ    /    6.1 PREVIEW',x,175,15,dim25);
+ text('ДУШАНБЕ    /    6.2 PREVIEW',x,175,15,dim25);
  tile20(x,207,202,76,'Ввести код',openCheatDialog);
  badge25(x,484,car);
  text(car.drive+'     /     '+car.motor+'     /     '+Math.round(car.limit*3.6)+' КМ/Ч',x+128,503,18,white,'left',false,W*.46-128);
@@ -85,14 +85,14 @@ function streetHome(x){
  const hot=Math.min(310,W*.21),step=(W-2*x-hot)/5;
  nav.forEach(([label,key,page],i)=>{
   let a=x+i*step;
-  box(a,588,step-10,104,buttonDown&&Object.values(buttonDown).some(b=>b.x===a)?'#344158':'#202735',10,'#ffffff18');
+  driverPanel(a,588,step-5,104,false,Object.values(buttonDown).some(b=>b.x===a&&b.y===588));
   dashboardIcon(key,a+17,602,31);
   text(label,a+17,663,21,white,'left',false,step-36);
   if(i===0)text(garage.owned.length+'/'+collectionSize(),a+step-24,616,15,ice25,'right');
   if(i===4&&progress.claimed<day20())circ(a+step-32,615,6,orange);
   tap(a,588,step-10,104,()=>openPage20(page));
  });
- box(r-hot,588,hot,104,gradient(r-hot,588,r,692,'#ff803b','#f03c19'),11);
+ driverPanel(r-hot,588,hot,104,true);
  text('В ЗАЕЗД',r-hot+24,640,37,white,'left',true,hot-94);
  for(let j=0;j<2;j++)chevron(r-46+j*15,640,16,25,1,j?white:'#ffffff80',5);
  tap(r-hot,588,hot,104,()=>change('modes'));

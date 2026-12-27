@@ -436,7 +436,15 @@ void main(){
   col=C.rgb*l;
   if(rockBlend>.001){
    float stone=1.-smoothstep(.48,.78,abs(normal.y)+.26*(pat-.5));
-   col=mix(col,vec3(.23,.296,.39)*(.74+.44*pat),stone*.79*rockBlend);
+   vec3 bedrock=mix(vec3(.31,.34,.39),vec3(.59,.44,.32),smoothstep(.03,.16,C.r-C.b));
+   if(detail30>.5&&dist<155.){
+    vec2 wall=vec2(P.z+P.x*.43,P.y+.26*P.z);
+    float fault=texture(grain,wall*vec2(.046,.092)).r;
+    float strata=fract(wall.y*.57+.52*pat+.18*fault);
+    float relief=.77+.39*fault+.15*smoothstep(.1,.21,strata)-.32*(1.-smoothstep(.0,.095,strata));
+    bedrock*=mix(relief,1.,smoothstep(55.,155.,dist));
+   }
+   col=mix(col,bedrock*(.54+.67*pat),stone*.9*rockBlend);
    col+=rockBlend*vec3(.08,.073,.042)*pow(max(0.,dot(view,sun)),6.);
   }
   if(sandBlend>.001)col*=mix(1.,.95+.05*sin(P.y*5.+pat*3.)+.04*sin(P.y*13.),sandBlend);
@@ -445,9 +453,9 @@ void main(){
  if(k==23){
   float wave=texture(grain,vec2(P.x*.02+tm*.012,P.z*.15)).r;
   float ripple=texture(grain,vec2(P.x*.042,P.z*.29-tm*.027)).r;
-  col=mix(vec3(.064,.635,.686),vec3(.073,.27,.511),smoothstep(21.,108.,abs(P.x)));
+  col=mix(vec3(.045,.333,.356),vec3(.073,.27,.511),smoothstep(21.,108.,abs(P.x)));
   col+=vec3(.12,.16,.21)*(wave+ripple-.72)+vec3(1.,.81,.48)*smoothstep(1.26,1.66,wave+ripple)*(.38+pow(max(0.,dot(r,sun)),5.));
-  col+=.42*(1.-smoothstep(22.,25.,abs(P.x)-wave*3.));
+  col+=.17*smoothstep(1.23,1.64,wave+ripple);
   col*=1.-.68*dusk;
  }
  if(k==16||k==19||k==28){

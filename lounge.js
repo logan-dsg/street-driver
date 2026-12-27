@@ -23,7 +23,7 @@ function openPage20(page){
 function tile20(x,y,w,h,label,action,hot=false,iconName=''){
  const pressed=Object.values(buttonDown).some(b=>b.x===x&&abs(b.y-y)<=5);
  press66(x,y,w,h,pressed);
- box(x,y,w,h,hot?gradient(x,y,x+w,y+h,'#ff7545','#ec4321'):pressed?'#495365':'#202734f3',10,hot?null:'#ffffff15');
+ driverPanel(x,y,w,h,hot,pressed);
  if(iconName)dashboardIcon(iconName,x+14,y+h/2-13,26);
  if(label)text(label,x+w/2+(iconName?15:0),y+h/2,hot?25:18,white,'center',hot,w-(iconName?54:20));
  ui.restore();

@@ -56,7 +56,9 @@ for(let i=1;i<=8;i++){
  monitor.observe(40);monitor.observe(40);assert.equal(monitor.level,i);
  if(i<=5)assert.equal(monitor.scale,1);
 }
+assert.equal(monitor.scale,1);assert.equal(monitor.pixelHeightLimit(2),1080);cfg.adaptiveRes53=true;
 assert.equal(monitor.scale,.75);
+delete cfg.adaptiveRes53;
 for(let i=0;i<64;i++)monitor.observe(60);
 assert.equal(monitor.level,0);
 cfg.eco=true;assert.equal(monitor.tick(20),30);cfg.eco=false;

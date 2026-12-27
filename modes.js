@@ -130,6 +130,8 @@ function modes64(x){
   const scale=max(card/400,h/240);
   ui.drawImage(panorama(i),a+(card-400*scale)/2,y+(h-240*scale)*.19,400*scale,240*scale);
   box(a,y+109,card,144,gradient(0,y+109,0,y+h,'#06091200','#080e18d6','#080e18'));
+  driverPanel(a+15,y+13,68,35,i===2);
+  text('0'+(i+1),a+49,y+31,19,white,'center',true);
   text(cards[i][0],a+19,y+190,27,white,'left',false,card-84);
   text(cards[i][1],a+19,y+225,17,i===2&&step?mint20:'#d1dce8','left',false,card-80);
   circ(a+card-36,y+205,20,i===0?orange:'#ffffff22');
@@ -145,7 +147,7 @@ function modes64(x){
   for(let j=0;j<4;j++){
    const i=row*4+j,a=x+j*(small+gap),down=active.some(b=>b.x===a&&b.y===top);
    press66(a,top,small,105,down);
-   box(a,top,small,105,down?'#354055':'#192231',13,'#ffffff14');
+   driverPanel(a,top,small,105,down);
    ui.save();ui.translate(a+15,top+36);ui.strokeStyle=color;ui.lineCap='round';ui.lineJoin='round';ui.lineWidth=2.3;
    if(typeof Path2D!=='undefined'){
     if(typeof modeGlyphs[i]==='string')modeGlyphs[i]=new Path2D(modeGlyphs[i]);
