@@ -26,7 +26,9 @@ void main(){
  }
  if(intensity>0.){
  vec3 bloom=textureLod(halos,uv,1.1).rgb*.39+textureLod(halos,uv,2.3).rgb*.38+textureLod(halos,uv,3.65).rgb*.39;
- a+=intensity*(bloom+light*.29)*(1.-a*.59);
+ vec2 offset=vec2(2.5/float(textureSize(halos,0).x),0.);
+ vec3 streakGlow=textureLod(halos,uv+offset,1.).rgb+textureLod(halos,uv-offset,1.).rgb;
+ a+=intensity*(bloom+light*.15+streakGlow*.095)*(1.-a*.59);
  }
  if(rainLens.x>.02&&weight>.09){
   vec2 grid=uv*vec2(39.,18.);
@@ -54,6 +56,13 @@ void main(){
  if(tone62.x==2.)a=a*vec3(.85,1.04,1.16)+vec3(.002,.004,.027);
  if(tone62.x==3.)a=vec3(dot(a,vec3(.28,.61,.11)));
  if(tone62.x==4.)a=mix(vec3(.15,.06,.16),a*vec3(1.25,1.05,1.28),smoothstep(.0,.9,length(a)));
+ if(tone62.x>=5.){
+  float y=clamp(dot(a,vec3(.2126,.7152,.0722)),0.,1.);
+  float toe=1.-smoothstep(.0,.53,y),shoulder=smoothstep(.35,1.,y);
+  if(tone62.x==5.)a=mix(vec3(y),a,.91)+vec3(-.014,.026,.045)*toe+vec3(.068,.022,-.043)*shoulder;
+  else a=mix(vec3(y),a,.84)+vec3(.018,.023,.056)*toe+vec3(-.035,.026,.04)*shoulder;
+  a+=.16*(smoothstep(vec3(0.),vec3(1.),a)-a);
+ }
  frag=vec4(a*tone62.y,1.);
 }`);
 let sceneCopy=gl.createTexture(),sw=0,sh=0,disablePost=false;

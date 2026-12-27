@@ -31,6 +31,10 @@ function reusePlanar(ground){
  m.x=eye[0];m.z=eye[2];m.height=eye[1];m.axes.set(cam);m.stamp=renderSeconds;
  return false
 }
+function mirrorBasis(v,n){
+ const h=2*dot(v,n);
+ return [v[0]-h*n[0],v[1]-h*n[1],v[2]-h*n[2]]
+}
 function optics(cars,ground,dusk){
  let u=main.u;
  gl.uniform2f(u.viewport,view.width,view.height);
@@ -44,9 +48,14 @@ function optics(cars,ground,dusk){
  }
 
  let oldEye=eye,oldCam=cam;
- eye=[eye[0],2*ground-eye[1],eye[2]];cam=cam.map((x,i)=>i%3===1?-x:x);
+ const pitch=inStudio?0:slope(player.s),yaw=inStudio?0:angle(player.s);
+ const normal=unit([-pitch*sin(yaw),1,-pitch*cos(yaw)]);
+ gl.uniform3fv(u.planeNormal,normal);
+ const anchor=[driverPos[0],ground,driverPos[2]];
+ eye=add(anchor,mirrorBasis(sub(eye,anchor),normal));
+ cam=[...mirrorBasis(cam.slice(0,3),normal),...mirrorBasis(cam.slice(3,6),normal),...mirrorBasis(cam.slice(6,9),normal)];
  let w=floor(view.width*(cfg.quality===3?.6:.34)),h=floor(view.height*(cfg.quality===3?.6:.34));
- gl.viewport(0,0,w,h);setup(main,dusk);gl.uniform1f(u.mirror,1);reflectPass=true;
+ gl.viewport(0,0,w,h);reflectPass=true;setup(main,dusk);gl.uniform1f(u.mirror,1);
  if(inStudio){
  gl.clearColor(.16,.196,.235,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawCar(player,true)
  }else{

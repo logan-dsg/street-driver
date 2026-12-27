@@ -202,6 +202,30 @@ function cityBatch35(draw,points){
   draw.instances35(points[start],I,cityOffsets35,n)
  }
 }
+// Raised marker lights at a fixed spacing in route coordinates.
+const studs=new Float32Array(64*4);
+let drawStuds;
+function routeStuds(){
+ if(reflectPass||perfManager.compact||cfg.quality<2||perfManager.level>=4)return;
+ if(!drawStuds){
+  const m=new Mesh();
+  m.box(0,0,0,.16,.10,.23,0xffb755,31);
+  drawStuds=m.bake(studs.length/4)
+ }
+ const at=player.s+distanceBase,center=floor(at/12)*12;
+ let n=0;
+ for(let d=-168;d<=168;d+=12){
+  const s=center+d-distanceBase,edge=half63(s)+.12;
+  const p=xyz(s),a=angle(s),dx=cos(a)*edge,dz=sin(a)*edge;
+  for(let side=-1;side<=1;side+=2){
+   const x=p[0]+side*dx,z=p[2]-side*dz;
+   const depth=(x-eye[0])*cam[6]+(z-eye[2])*cam[8];
+   if(depth<0||depth>156)continue;
+   studs[n++]=x;studs[n++]=p[1]+1.255;studs[n++]=z;studs[n++]=1
+  }
+ }
+ if(n)drawStuds(studs,n/4)
+}
 function drawRoutes(){
  if(!landscape()&&!routePieces.length)buildRoutes();
  streetLights.length=0;
@@ -220,6 +244,7 @@ function drawRoutes(){
    streetLights.push(road(by,(half63(by)-3.03)*s,9.54))
  }
  }
+ if(landscape())routeStuds();
  if(mode===5||mode===6||mode===7||mode===10)landmarks[mode===5?1:mode===7?3:2]()
  }else{
  for(const group of cityGroups35)group.length=0;

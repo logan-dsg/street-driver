@@ -57,7 +57,10 @@ void main(){
  for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){
  vec3 c=texture(img,uv+vec2(i,j)*s*1.35).rgb;
  float v=max(c.r,max(c.g,c.b));
- sum+=c*c*smoothstep(.63,.99,v);
+ float chroma=v-min(c.r,min(c.g,c.b));
+ float lamp=smoothstep(.69,.98,v)*smoothstep(.18,.62,chroma);
+ float whiteHot=smoothstep(.87,1.,v);
+ sum+=c*c*max(lamp*1.35,whiteHot*.76);
  }
  frag=vec4(sum/9.,1.);
 }`);

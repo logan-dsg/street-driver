@@ -212,7 +212,7 @@ function photoUI(){
  if(!cfg.clean){
  photoBar62();btn(30,35,212,57,'Назад',backGame);
  btn(W-252,35,222,57,'Скрыть UI',()=>cfg.clean=true);
- choice(30,625,340,'Фильтр',...cycleVal('grade62',['Ориг.','Тепло','Холод','Ч/Б','Неон']));
+ choice(30,625,340,'Фильтр',...cycleVal('grade62',['Ориг.','Тепло','Холод','Ч/Б','Неон','Кино','Альпы']));
  choice(W-370,625,340,'Свет',...cycleVal('exp62',['70%','85%','100%','115%','130%']));
  choice(W/2-202,625,404,'Расстояние',photoZoom.toFixed(1),d=>photoZoom=clamp(photoZoom+d*.5,3.9,14))
  }

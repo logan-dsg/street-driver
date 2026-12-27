@@ -117,7 +117,7 @@ void main(){modelPos=pos;vec3 panel=pos;
  panel.yz=pivot+turn*(panel.yz-pivot);vn.yz=turn*vn.yz;
  }
  }
- if(st.z==16.){
+ if(st.z==16.||st.z==31.){
   P=treeData.xyz+pos*treeData.w;N=basis*vn;
  }else if(gl_InstanceID>0){
   mat4 wheel=instance35[gl_InstanceID-1];
@@ -130,7 +130,7 @@ void main(){modelPos=pos;vec3 panel=pos;
  T=st;C=vec4(col.rgb,min(1.,col.a));
 if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0.,1.);return;}vec3 v=(P-eye)*cam;gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);}`,cameraGL+air+`
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;
-uniform vec4 wheelFinish;uniform vec4 style68,dim68;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
+uniform vec4 wheelFinish;uniform vec4 style68,dim68;uniform vec3 planeNormal;uniform float shaftStrength;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
 uniform vec3 paint,driver;uniform float brake,boost,tm,tunnelLight,speed;uniform sampler2D tags62;uniform float slot62;uniform vec3 pave63;uniform sampler2D signs,windows,asphalt,leaves;
 void main(){
  if(casting>.5){result=vec4(1.);return;}
@@ -141,7 +141,7 @@ void main(){
  float light=1.-tunnelLight*.83;
  vec3 lit=mix(vec3(.70,.77,.96),vec3(.36,.455,.72),dusk)*(.71+.28*n.y)+vec3(1.,.68,.40)*ndl*(.85-.67*dusk)*light;
  vec3 col=C.rgb*lit;float alpha=C.a;
- int k=int(T.z+.5);if(mirror>0.5&&(k==5||k==13||P.y<driver.y-.06))discard;vec2 uv=T.xy;
+ int k=int(T.z+.5);if(mirror>0.5&&(k==5||k==13||dot(P-driver,planeNormal)<-.06))discard;vec2 uv=T.xy;
  if(k==1||k==2||k==3||k==12){
   vec3 base=k==1?paint:C.rgb;
   if(k==1){
@@ -300,7 +300,7 @@ void main(){
   col*=.66+.34*smoothstep(-3.,32.,P.y);
   col*=.72+.28*smoothstep(0.,6.,P.y);
  }else if(k==5){
-  float noise=texture(asphalt,uv).r;
+  vec3 aggregate=texture(asphalt,uv).rgb;float noise=aggregate.r;
   if(detail30<0.){
    // One asphalt sample, with a cheap grazing-angle sheen in rain.
    col=mix(vec3(.19,.19,.225),vec3(.087,.095,.155),dusk)*(.68+.69*noise);
@@ -320,6 +320,22 @@ void main(){
   float puddle=smoothstep(.54,.63,texture(grain,P.xz*.019).r*.73+texture(grain,P.xz*.072).r*.27)*dampRoad;
  col=mix(col,zenith(r)*(.58-.29*dusk),puddle*(.14+.36*f*f));
  col*=.97+.07*texture(asphalt,uv*5.).r;
+ // Dielectric microfacet BRDF. Road roughness follows aggregate and water film.
+ if(detail30>1.5&&dist<70.&&pave63.x<1.5){
+  float film=clamp(.58*dampRoad+.42*puddle,0.,1.);
+  float rough=mix(.65+.23*noise,.29+.09*noise,film);
+  vec2 tilt=(aggregate.gb-vec2(128./255.))*(.42-.33*film);
+  vec3 micro=normalize(vec3(tilt.x,1.,tilt.y)+vec3(n.x,0.,n.z)*sign(n.y));
+  vec3 halfway=normalize(view+sun+vec3(.00001));
+  float nv=max(.01,dot(micro,view)),nl=max(0.,dot(micro,sun));
+  float nh=max(0.,dot(micro,halfway)),a2=rough*rough*rough*rough;
+  float den=nh*nh*(a2-1.)+1.;
+  float D=a2/(3.14159*den*den);
+  float g=(rough+1.)*(rough+1.)*.125;
+  float F=.04+.96*pow(1.-clamp(dot(view,halfway),0.,1.),5.);
+  float spec=D*F*nl/(4.*mix(nv,1.,g)*mix(nl,1.,g));
+  col+=vec3(1.,.81,.59)*min(.26,spec)*light*(1.-dusk)*(1.-storm.x*.8)*(1.-smoothstep(38.,70.,dist));
+ }
  float wear=pave63.x<0.?1.-C.r:min(1.,pave63.x);
  if(freeway>.5&&wear>.001){
   float crack=abs(texture(grain,uv*.59).r-.51);
@@ -372,6 +388,8 @@ void main(){
   }
  }else if(k==27){
   col=C.rgb*(1.08+.44*dusk+.12*sin(tm*1.6+P.y*.22));
+ }else if(k==31){
+  col=C.rgb*(.78+.48*dusk);
  }else if(k==6||k==7||k==8){
   col=C.rgb*(k==7?.94+brake*1.4:k==8?.65+boost*1.5:1.16);
   if(k==6&&abs(modelPos.x)<.69&&modelPos.z>1.84&&modelPos.z<2.03&&dist<24.){
@@ -500,6 +518,21 @@ void main(){
  if(k!=6&&k!=7&&k!=11&&k!=18&&studio<.5)col*=1.-storm.x*vec3(.215,.151,.094);
  if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),tokyo31*(.32+.53*dusk)*(1.-storm.w));
  col=mix(col,airTone,k==27?fog*.68:fog);
+ // Integrate a height-dependent medium along the visible ray, up to the surface.
+ if(shaftStrength>0.&&mirror<.5&&dist>4.&&dusk<.78&&tunnelLight<.9){
+  float mu=max(0.,dot(-view,sun));
+  if(mu>.57){
+   float reach=min(96.,dist),density=0.;
+   for(int i=0;i<4;i++){
+    vec3 q=eye-view*(reach*(float(i)+.5)*.25);
+    vec2 shadowUV=(q.xz-sun.xz*q.y/max(.12,sun.y))*.009;
+    float gap=smoothstep(.32,.69,textureLod(grain,shadowUV,1.).r);
+    density+=gap*exp(-.055*max(0.,q.y-driver.y));
+   }
+   float scatter=1.-exp(-density*reach*(.00072+.0015*mist));
+   col+=vec3(1.,.77,.47)*scatter*smoothstep(.57,.99,mu)*shaftStrength*light*(1.-smoothstep(.3,.78,dusk))*(1.-storm.x*.8);
+  }
+ }
  if(k==1)col=mix(col,vec3(.86,.91,.97)*lit,broken60.z*smoothstep(.31,.89,n.y));
  if(k==2&&dents.x>.52){vec2 v=modelPos.xy-vec2(.24,.93);float crack=abs(sin(atan(v.y,v.x)*7.+length(v)*9.));col+=vec3(.4)*step(crack,.036);}
  if(k==6&&modelPos.z>1.5&&broken60.w*modelPos.x>.18)col*=.06;
@@ -552,7 +585,18 @@ function noise(g,s,fine){
  g.putImageData(im,0,0)
 }
 texture(0,'grain',64,(g,s)=>noise(g,s,false));
-texture(1,'asphalt',512,(g,s)=>{noise(g,s,true);for(let i=0;i<1600;i++){g.fillStyle='rgba(40,0,0,.14)';g.fillRect(rnd()*s,rnd()*s,1,rnd()*42)}});
+// R retains the original aggregate. GB encode periodic slopes for mip filtering.
+function packRoad(g,size){
+ const image=g.getImageData(0,0,size,size),d=image.data;
+ const height=(x,y)=>d[4*((y& (size-1))*size+(x& (size-1)))];
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const j=4*(y*size+x);
+  d[j+1]=128+.48*(height(x-1,y)-height(x+1,y));
+  d[j+2]=128+.48*(height(x,y-1)-height(x,y+1))
+ }
+ g.putImageData(image,0,0)
+}
+texture(1,'asphalt',512,(g,s)=>{noise(g,s,true);for(let i=0;i<1600;i++){g.fillStyle='rgba(40,0,0,.14)';g.fillRect(rnd()*s,rnd()*s,1,rnd()*42)}packRoad(g,s)});
 texture(2,'windows',512,(g,s)=>{
  g.fillStyle='#002214';g.fillRect(0,0,s,s);
  for(let y=0;y<16;y++)for(let x=0;x<24;x++){

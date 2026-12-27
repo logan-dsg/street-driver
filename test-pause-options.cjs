@@ -31,7 +31,7 @@ vm.runInContext(`
  assert.equal(cfg.adaptiveRes53,undefined);rows[3].find(o=>o.s==='Адаптивное разрешение').fn();assert.equal(cfg.adaptiveRes53,false);
  assert.equal(rows[4].find(o=>o.s==='Мини-карта').v,0);
  rows[4].find(o=>o.s==='Мини-карта').set(2);assert.equal(cfg.minimap54,2);
- assert.equal(rows[5].find(o=>o.s==='Музыка').v,0);
+ assert.equal(rows[5].find(o=>o.s==='Музыка').v,10);
  change('opacity');assert(pauseRaceView54());backGame();backGame();assert.equal(state,'pause');
  recoverPause54();assert.equal(state,'pause');assert.equal(player.x,0);assert.equal(player.s,routeBefore);
  player.v=12;assert(!canSwapPause54());
