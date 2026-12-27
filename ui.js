@@ -1,5 +1,5 @@
 'use strict';
-const orange='#ff5722',white='#f5f7fa',muted='#9ca8b8',ink='#141923',panelBg='rgba(12,17,27,.79)';
+const orange='#ff6724',white='#f5f7fa',muted='#aeb5bc',ink='#16181d',panelBg='rgba(13,15,18,.79)';
 let buttons=[],holds=[],drag=null,prev='home',transition=0,buttonDown={};
 const keyMap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyW:'gas',ArrowUp:'gas',ArrowDown:'brake',KeyS:'brake',Space:'hand',ShiftLeft:'nitro',KeyN:'nitro'};
 let backGame=window.backGame=function(){if(state==='opacity'){change('options');prev=desk64.fromPause?'pause':'home';save();return}
@@ -172,13 +172,18 @@ function text(s,x,y,size=22,col=white,align='left',race=false,maxW=1800){
  if(race&&/[А-Яа-яЁё]/u.test(String(s))){race=false;size*=.84}
  ui.font=size+'px '+(race?'Race':'Inter')+',sans-serif';ui.textAlign=align;ui.textBaseline='middle';ui.fillStyle=col;ui.fillText(s,x,y,maxW)
 }
+function upLabel63(s){
+ const label=cfg.lang&&typeof words!=='undefined'&&words[s]?.[cfg.lang]||s;
+ return String(label).toUpperCase()
+}
 function line(x,y,u,v,c,w=2){ui.strokeStyle=c;ui.lineWidth=w;ui.beginPath();ui.moveTo(x,y);ui.lineTo(u,v);ui.stroke()}
 function driverPanel(x,y,w,h,active,pressed=false){
  const cut=Math.min(15,h*.2,w*.13);
  ui.beginPath();ui.moveTo(x+cut,y);ui.lineTo(x+w,y);ui.lineTo(x+w-cut,y+h);ui.lineTo(x,y+h);ui.closePath();
- ui.fillStyle=active?gradient(x,y,x+w,y+h,'#ff852c','#ec3910'):pressed?'#394957':gradient(x,y,x,y+h,'#202731ed','#0b1018ed');
- ui.fill();ui.lineWidth=1.4;ui.strokeStyle=active?'#ffbe7b':'#ffffff26';ui.stroke();
- if(active||pressed)line(x+cut+4,y+2,x+w*.65,y+2,'#ffffff94',1.8)
+ ui.fillStyle=active?gradient(x,y,x+w,y+h,'#ff9838','#e85007','#ac3309'):pressed?'#3f3833':gradient(x,y,x,y+h,'#282a2eed','#101215ed');
+ ui.fill();ui.lineWidth=1.4;ui.strokeStyle=active?'#ffbb7b':'#ffffff29';ui.stroke();
+ line(x+cut+5,y+2,x+w-7,y+2,active?'#ffd9aeaa':'#ffffff14',1);
+ if(active||pressed)line(x+4,y+h-2,x+w-cut-3,y+h-2,active?'#ff702c':'#ff8a49',2)
 }
 function box(x,y,w,h,c,r=0,edge=null){
  ui.beginPath();if(r)ui.roundRect(x,y,w,h,r);else ui.rect(x,y,w,h);ui.fillStyle=c;ui.fill();
@@ -221,14 +226,14 @@ function btn(x,y,w,h,s,fn,hot=false,id=''){
  ui.restore(); tap(x,y,w,h,fn)
 }
 function backTitle(title,x=60){
- box(x,45,62,62,panelBg,13,'#ffffff45');icon('back',x+31,76,17);tap(x,45,62,62,backGame,7);
- text(title,x+88,76,35,white)
+ driverPanel(x,45,62,62,false);icon('back',x+31,76,17);tap(x,45,62,62,backGame,7);
+ text(title,x+88,76,35,white,'left',true)
 }
 function menuUI(){
  let x=max(51,W*.052),w=clamp(W*.284,337,438);
- let tint=gradient(0,0,W*.64,0,'#080d19fc','#0c1324d9','#12182a45','#09112000');
+ let tint=gradient(0,0,W*.64,0,'#0a0d10fc','#101318d9','#1a1c2145','#0c0d1000');
  if(state!=='home'&&!pauseRaceView54())box(0,0,W,H,tint);
- if(!pauseRaceView54())box(0,H-148,W,148,gradient(0,H-148,0,H,'#05091800','#070d1cee'));
+ if(!pauseRaceView54())box(0,H-148,W,148,gradient(0,H-148,0,H,'#090b0d00','#0a0c0fee'));
  if(state==='profile62'){profileUI62(x);return}
  if(state==='home')home64(x);
  else if(state==='modes')modes64(x);
@@ -276,7 +281,7 @@ function mapHud(x,y){
  ui.translate(mx,my);ui.rotate(-map.heading);ui.lineJoin='round';
  function mapPos(v){return [(v[0]-335)*map.scale,(48-v[2])*map.scale]}
  ui.beginPath();for(let i=0;i<points.length;i+=11)ui.lineTo(...mapPos(points[i]));ui.closePath();
- ui.strokeStyle='#090e18';ui.lineWidth=10;ui.stroke();ui.strokeStyle='#f6a66c';ui.lineWidth=3.5;ui.stroke();
+ ui.strokeStyle='#090e12';ui.lineWidth=10;ui.stroke();ui.strokeStyle='#74e8c9';ui.lineWidth=3.5;ui.stroke();
  for(const b of bots)circ(...mapPos(road(b.s,b.x)),4,'#77deee',ink,1);
  const next=mapPos(xyz(gate*gap));circ(...next,5,white,orange,2);
  ui.translate(...mapPos(road(p.s,p.x)));ui.rotate(yaw);
@@ -336,7 +341,7 @@ function gauge(x,y){
  car.dialNos=(car.dialNos??car.nos)+(car.nos-(car.dialNos??car.nos))*(1-Math.exp(-dt*9));
  const gx=x+48;
  if(cfg.dial60){
-  const tags=[cfg.absOn?'ABS':'',cfg.esp?'ESP':'',high60(car)?'ДАЛЬНИЙ':'',car.rpm>spec().redline*.88?'↑ SHIFT':''].filter(Boolean).join('  ');
+  const tags=[cfg.absOn?'ABS':'',cfg.tcs?'TCS':'',cfg.esp?'ESP':'',high60(car)?'ДАЛЬНИЙ':'',car.rpm>spec().redline*.88?'↑ SHIFT':''].filter(Boolean).join('  ');
   if(tags)text(tags,gx,y+96,15,car.rpm>spec().redline*.88?'#ff6545':ice25,'center',false,220);
   if(cfg.dial60===2)return classicDial(gx,y,car);
   return altGauge60(gx,y,car)
@@ -351,24 +356,35 @@ function gauge(x,y){
   ui.beginPath();ui.arc(0,0,radius,from,to);ui.strokeStyle=color;ui.lineWidth=width;ui.stroke()
  };
  ui.save();ui.translate(gx,y+8);ui.lineCap='round';
- circ(0,0,85,'#090d13ba','#ffffff42',1.5);
- arc(76,first,first+span,'#ffffff36',3);
- for(let i=0;i<=8;i++){
-  const a=first+span*i/8,c=Math.cos(a),v=Math.sin(a);
-  line(c*69,v*69,c*75,v*75,i===8?'#ff694c':'#e3e9f094',i%2?1:2)
+ circ(0,0,86,gradient(0,-86,0,86,'#171b20c6','#07090c90'),'#ffffff40',1.1);
+ const top=first+span;
+ arc(76,first,top,'#ffffff30',2.7);
+ arc(76,first+span*.88,top,'#ff5d45',3.7);
+ // Labels correspond to the actual engine's 1000-RPM increments, not a
+ // fixed 8k dial on an engine that redlines elsewhere.
+ const marks=Math.floor(redline/1000);
+ for(let i=0;i<=marks;i++){
+  const frac=i*1000/redline,a=first+span*frac,c=Math.cos(a),v=Math.sin(a);
+  line(c*67,v*67,c*73,v*73,frac>=.88?'#ff7c60':'#e4ebefae',i%2?1.3:2);
+  text(i,c*58,v*58,12,frac>=.88?'#ff8c73':'#dbdfe1','center',true,26)
  }
- arc(76,first+span*.88,first+span,'#ff614b',3);
  const a=first+span*min(1,rpm);
- if(rpm>.002)arc(76,first,a,red?'#ff614b':'#52efcc',3);
- line(64*Math.cos(a),64*Math.sin(a),80*Math.cos(a),80*Math.sin(a),'#fff5ec',2.5);
+ if(rpm>.002)arc(76,first,a,red?'#ff7052':'#59e7ca',3.7);
+ line(64*Math.cos(a),64*Math.sin(a),80*Math.cos(a),80*Math.sin(a),'#fff7ec',2.4);
  const gear=car.gear?(spec().motor==='Электро'?'D':car.gear):'R';
- text(gear,0,-32,22,red?'#ff795e':'#ffb085','center',true,55);
- text(Math.round(abs(car.v)*3.6),0,2,62,red?'#ff915c':'#78ffdf','center',true,106);
- text('КМ/Ч',0,38,13,white,'center');
- box(-35,59,70,3,'#ffffff3a',1.5);
- if(car.dialNos>.003)box(-35,59,70*clamp(car.dialNos,0,1),3,car.charge81>time&&car.gold81?'#ffce53':'#58e7ff',1.5);
- const tags=[cfg.absOn?'ABS':'',cfg.esp?'ESP':'',high60(car)?'ДАЛЬНИЙ':''].filter(Boolean).join('  ');
- if(tags)text(tags,-95,69,13,white,'right',false,135);
+ text(Math.round(abs(car.v)*3.6),0,-7,56,red?'#ff9868':'#78ffdf','center',true,106);
+ text('КМ/Ч',0,28,13,white,'center');
+ box(32,44,29,26,'#171b21da',6,'#ffffff53');
+ text(gear,46.5,57,22,red?'#ff795e':white,'center',true,23);
+ box(-54,54,73,4,'#ffffff29',2);
+ if(car.dialNos>.003)box(-54,54,73*clamp(car.dialNos,0,1),4,car.charge81>time&&car.gold81?'#ffce53':'#58e7ff',2);
+ const tags=[cfg.absOn?'ABS':'',cfg.tcs?'TCS':'',cfg.esp?'ESP':''].filter(Boolean);
+ tags.forEach((name,i)=>{
+  const x=(i-(tags.length-1)*.5)*34;
+  box(x-15,84,30,13,'#0b0f129b',5,'#ffffff42');
+  text(name,x,90.5,9.5,white,'center',false,28)
+ });
+ if(high60(car))text('ДАЛЬНИЙ',-67,88,12,ice25,'right',false,100);
  ui.restore()
 }
 // One 720-unit layout for landscape and rotated portrait. Padding never overlaps.
@@ -441,14 +457,27 @@ function pedals34(x){
   if(active){const alpha=ui.globalAlpha;ui.globalAlpha=alpha*press*.23;circ(0,0,(steer?61:55)*size,'#ff591e');ui.globalAlpha=alpha}
   if(steer){
    let d=id==='left'?-1:1;
-   circ(0,0,54*size,active?'#ff805638':'#0b131f50',active?accent:'#ffffff44',1.6);
-   chevron(0,0,44*size,57*size,d,active?accent:'#ffffffdc',7*size)
+   box(-62*size,-56*size,124*size,112*size,active?'#ff80564a':gradient(0,-56*size,0,56*size,'#30343a78','#080a0d4d'),18*size,active?accent:'#ffffff55');
+   chevron(0,0,39*size,55*size,d,active?'#ffb178':'#ffffffdc',6*size)
   }else{
    let fill=active?accent+Math.round(23+46*press).toString(16):'#0b131f56';
    if(gas||brake){
-    box(-tw/2,-th/2+2,tw,th-4,fill,19,active?accent:'#ffffff56');
-    ui.scale(size,size);ui.rotate(brake?PI/2:-PI/2);
-    for(let a of id==='gas'?[-12,12]:[0])chevron(a,0,28,46,1,active?accent:white,6)
+    // Clearly separated full/half gas, brake and tactile (slotted) pedal
+    // faces without changing any hitbox or held-input behavior.
+    const full=id==='gas',half=id==='cruise34';
+    const pw=tw*(full?.60:half?.74:.83),ph=th*(full?.90:half?.74:.79);
+    ui.save();ui.rotate(full?-.11:half?-.05:.03);
+    box(-pw/2,-ph/2,pw,ph,active?gradient(0,-ph/2,0,ph/2,'#ff9d656e','#ff612c55'):gradient(0,-ph/2,0,ph/2,'#b9c2c87a','#343a4290'),11,active?'#ffae74':'#d7dce69c');
+    box(-pw/2+4,-ph/2+4,pw-8,ph-8,'transparent',8,active?'#ffb48266':'#ffffff44');
+    const slotW=pw*.115,innerH=ph*(full?.52:.42);
+    for(let i=-1;i<=1;i++){
+     const tx=i*pw*.24;
+     ui.save();ui.translate(tx,-ph*.09);ui.rotate(-.39);
+     box(-slotW/2,-innerH/2,slotW,innerH,active?'#4d200ace':'#0b1014b8',3);
+     ui.restore()
+    }
+    text(full?'ГАЗ':half?'½':'ТОРМОЗ',0,ph*.37,full?12:half?19:11,active?'#ffdbc2':white,'center',false,pw-8);
+    ui.restore()
    }else{
     circ(0,0,49*size,fill,active?accent:'#ffffff56');
     if(id==='hand'){
@@ -525,8 +554,8 @@ function releaseSignal(){
 }
 function playing(){
  let p=player,x=max(35,W*.035),mid=W*.5,clean=cfg.cam===3&&cfg.cleanDriver&&!backLook;
- box(0,0,W,172,gradient(0,0,0,172,'#070c18a3','#0a0e1800'));
- box(0,500,W,220,gradient(0,500,0,720,'#0b0f1900','#080e1d88'));
+ box(0,0,W,135,gradient(0,0,0,135,'#06080b89','#090b0c00'));
+ box(0,540,W,180,gradient(0,540,0,720,'#090b0d00','#080a0c72'));
  if(cfg.speed63&&((p.flow90||0)>.02||p.jet>.01||p.air90>.01)){
  let flow=p.flow90||0,jet=p.jet||0;
  ui.save();ui.globalAlpha=min(.62,.31*flow+.31*jet+.22*(p.air90||0))*(clean?.5:1);
@@ -543,13 +572,14 @@ function playing(){
  let xb=x+241;
  if(mode===2){
  if(W<1110)xb=x+208;
- box(xb,33,130,80,panelBg,13);text('ПОЗИЦИЯ',xb+16,54,14,muted);text(place+' / 4',xb+16,87,35,white,'left',true)
+ driverPanel(xb,33,130,80,false);text('ПОЗИЦИЯ',xb+16,54,14,muted);text(place+' / 4',xb+16,87,35,white,'left',true)
  }
  speedDisplay(x);if(cfg.fps)text(Math.round(fps)+' FPS',cfg.timer?x+186:x,cfg.timer?151:290,15,white);
  if(!clean||![0,4].includes(mode)){
  let t=mode===0?time-lapStart:time;
  ui.save();ui.shadowBlur=7;ui.shadowColor='#000';
- text(formatTime(t),mid,58,43,white,'center',true);
+ box(mid-99,29,198,55,'#1114198a',8,'#ffffff22');
+ text(formatTime(t),mid,58,40,'#8df0d5','center',true);
  text(layout?statusLine():(mode===0?'КРУГ  '+lap:'КРУГ  '+lap+' / '+lapCount)+'      КП   '+((gate-1)%gates)+' / '+gates,mid,95,16,white,'center',false,300);ui.restore();
  }
  if(!trial){

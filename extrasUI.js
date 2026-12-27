@@ -95,8 +95,8 @@ function drivingMap(x){
    ui.strokeStyle=color;ui.lineWidth=width;ui.stroke()
   }
   strokeRoad(-1,'#778794',1.2);strokeRoad(1,'#778794',1.2);
-  strokeRoad(0,'#c58152',1);
-  strokeRoad(0,'#ffab70',2.2,origin-4,hi);
+  strokeRoad(0,'#607f7a',1);
+  strokeRoad(0,'#68eccc',2.5,origin-4,hi);
   function mark(a,x,r,color,edge){
    if(abs(a-origin)>reach)return;
    const b=world?yaw63(a):0,xx=(world?bend63(a):0)+cos(b)*x,zz=(world?z70(a):a)-sin(b)*x;
@@ -125,8 +125,8 @@ function drivingMap(x){
   const [,destX,destZ]=sites[point];
   const xFirst=abs(p.x-Math.round(p.x/120)*120)<abs(p.s-Math.round(p.s/120)*120);
   const tx=xFirst?p.x:destX,tz=xFirst?destZ:p.s,dx=mapX(destX,destZ),dy=mapY(destX,destZ);
-  line(mx,anchorY,mapX(tx,tz),mapY(tx,tz),'#ff9e61',3);
-  line(mapX(tx,tz),mapY(tx,tz),dx,dy,'#ff9e61',3);
+  line(mx,anchorY,mapX(tx,tz),mapY(tx,tz),'#68eccc',3);
+  line(mapX(tx,tz),mapY(tx,tz),dx,dy,'#68eccc',3);
   circ(dx,dy,5,orange,white);
   tap(x,33,218,175,()=>change('map'))
  }

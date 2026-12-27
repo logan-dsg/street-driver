@@ -116,7 +116,7 @@ const modeHints=['Без лимита','Один круг','Три соперн�
 const eventIds=[0,1,2,3,5,6,7,8];
 function modes64(x){
  const w=W-2*x,gap=16,card=(w-2*gap)/3,small=(w-3*gap)/4;
- box(0,0,W,H,gradient(0,0,0,H,'#0b121fee','#080d16fc'));
+ box(0,0,W,H,gradient(0,0,0,H,'#15181bef','#080a0dfb'));
  backTitle('Выбор режима',x);
  const step=checkpoint();
  const distance=step?(journeyStarts[step]/1000).toFixed(1):String(journeyLength/1000);
@@ -128,11 +128,13 @@ function modes64(x){
   press66(a,y,card,h,down);
   ui.beginPath();ui.roundRect(a,y,card,h,16);ui.clip();
   const scale=max(card/400,h/240);
-  ui.drawImage(panorama(i),a+(card-400*scale)/2,y+(h-240*scale)*.19,400*scale,240*scale);
-  box(a,y+109,card,144,gradient(0,y+109,0,y+h,'#06091200','#080e18d6','#080e18'));
+  const fallback=panorama(i),photo=typeof photoRouteCard63==='function'&&photoRouteCard63([5,3,3][i],a,y,card,h,i===2);
+  if(!photo)ui.drawImage(fallback,a+(card-400*scale)/2,y+(h-240*scale)*.19,400*scale,240*scale);
+  box(a,y+86,card,167,gradient(0,y+86,0,y+h,'#080a0c00','#0a0c10c9','#090b0d'));
   driverPanel(a+15,y+13,68,35,i===2);
   text('0'+(i+1),a+49,y+31,19,white,'center',true);
-  text(cards[i][0],a+19,y+190,27,white,'left',false,card-84);
+  if(photo)text('КОНЦЕПТ',a+card-16,y+27,12,white,'right',false,86);
+  text(upLabel63(cards[i][0]),a+19,y+187,31,white,'left',true,card-84);
   text(cards[i][1],a+19,y+225,17,i===2&&step?mint20:'#d1dce8','left',false,card-80);
   circ(a+card-36,y+205,20,i===0?orange:'#ffffff22');
   chevron(a+card-35,y+205,9,14,1,white,3);

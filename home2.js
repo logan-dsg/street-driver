@@ -20,7 +20,10 @@ for (const [name, path] of Object.entries({
   tune:'M14 6l4-3 3 3-4 4-4 1-8 9-2-2 9-9zM5 3l4 4M15 15l5 5',
   flag:'M5 22V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0m5-11v10m5-9v10M5 9c5-4 9 4 15 0',
   race:'m6 3 13 9-13 9z',
-  settings:'M12 7l4 2v6l-4 2-4-2V9zM12 2v3m0 14v3M3 7l3 2m12 6 3 2M3 17l3-2m12-6 3-2'
+  settings:'M12 7l4 2v6l-4 2-4-2V9zM12 2v3m0 14v3M3 7l3 2m12 6 3 2M3 17l3-2m12-6 3-2',
+  online:'M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c-6 4-6 14 0 18m0-18c6 4 6 14 0 18',
+  gift:'M3 10h18v11H3zM2 6h20v4H2zM12 6v15M12 6C1 6 6-3 12 6m0 0C23 6 18-3 12 6',
+  person:'M12 3a4.2 4.2 0 1 0 .01 0M4 21v-3q0-5 8-5t8 5v3'
 })) {
   if(typeof Path2D!=='undefined')dashboardIcons[name]=new Path2D(path);
 }
@@ -35,9 +38,10 @@ function dashboardIcon(name,x,y,size) {
 function dashboardButton(x,y,w,h,label,key,action,primary=false) {
   const down=Object.values(buttonDown).some(b=>b.x===x&&b.y===y);
   press66(x,y,w,h,down);
-  box(x,y,w,h,primary?gradient(x,y,x+w,y+h,'#ff7549','#e74322'):'#1a202bd9',10,primary?'#ff875b':'#ffffff1d');
-  dashboardIcon(key,x+15,y+(h-25)/2,25);
-  text(label,x+w/2+15,y+h/2,primary?26:18,white,'center',primary,w-50);
+  driverPanel(x,y,w,h,primary,down);
+  dashboardIcon(key,x+19,y+(h-25)/2,25);
+  text(upLabel63(label),x+60,y+h/2,primary?27:23,white,'left',true,w-100);
+  chevron(x+w-29,y+h/2,9,14,1,primary?white:'#b9bfc5',2.5);
   ui.restore();
   tap(x,y,w,h,action);
 }
@@ -46,7 +50,7 @@ function launchCareerPage(page) {
   openPage20(page);
 }
 
-const ice25='#43e6ad',dim25='#9ca8b8',slate25='#141923ed';
+const ice25='#65f1c9',dim25='#afb5ba',slate25='#171a1fe8';
 function money25(n){return n.toLocaleString('ru')+' CR'}
 function badge25(x,y,c){
  box(x,y,108,36,ice25,5);box(x+40,y+3,65,30,'#11202c',4);
@@ -54,48 +58,62 @@ function badge25(x,y,c){
  text(rating20(c),x+72,y+18,21,white,'center',true);
 }
 function streetHome(x){
+ // Independent navigation, actual studio camera and factual player progress.
+ // Native account/install/fullscreen controls remain unchanged.
  const r=W-x,p=careerProgress(),car=price20(garage.car),target=price20(p.target);
  const goal=target&&onSale(target.id)&&!garage.owned.includes(target.id)?target:null;
- const level=level20(),xp=(progress.xp-300*(level-1)**2)/(300*(2*level-1));
- box(0,0,W,222,gradient(0,0,0,222,'#040a15fa','#040a1500'));
- box(0,420,W,300,gradient(0,420,0,720,'#05091100','#050911fc','#050911'));
- box(x,28,64,64,'#ff5722',10);
- text(level,x+32,59,37,white,'center',true);
- text(String(cfg.nick62||'Водитель'),x+80,43,24,white,'left',false,216);
- text(rank20()+'   ·   '+progress.xp+' XP',x+80,73,16,dim25,'left',false,215);
- bar20(x+80,90,185,xp,ice25);
- tap(x,20,305,86,()=>openPage20(4));
- text(money25(cfg.cash),r-158,58,31,white,'right',true,195);
+ const level=level20(),xp=clamp((progress.xp-300*(level-1)**2)/(300*(2*level-1)),0,1);
+ const w=min(322,W*.28),a=r-min(300,W*.24),profileX=x+200,profileW=min(204,W*.165);
+ box(0,0,W,170,gradient(0,0,0,170,'#08090df7','#08090d9c','#08090d00'));
+ box(0,0,x+w+120,H,gradient(x+w*.58,0,x+w+120,0,'#07080adf','#07080a00'));
+ box(0,500,W,220,gradient(0,500,0,720,'#08090a00','#08090ad8','#08090a'));
+ // Sport wordmark is native text, not a pasted graphic.
+ text('STREET',x+4,48,43,white,'left',true,w-8);
+ text('DRIVER',x+5,84,43,white,'left',true,w-8);
+ text('ONLINE',x+4,118,29,'#ff6b20','left',true,w*.47);
+ line(x+min(w*.53,134),116,x+w-20,116,'#ff6720',3);
+ text('DRIVING SIMULATOR',x+4,145,12,dim25,'left',true,w);
+ box(profileX,25,profileW,75,gradient(0,25,0,100,'#1e2025df','#101216ec'),11,'#ffffff22');
+ circ(profileX+29,55,20,'#0b1014','#d5d9db55',1.5);
+ dashboardIcon('person',profileX+18,44,22);
+ text(String(cfg.nick62||'Водитель'),profileX+56,47,20,white,'left',false,profileW-66);
+ text('LVL '+level+' · '+progress.xp+' XP',profileX+56,72,15,dim25,'left',true,profileW-68);
+ bar20(profileX+10,89,profileW-20,xp,orange);
+ tap(profileX,25,profileW,75,()=>openPage20(4));
+ const moneyW=min(216,W*.17);
+ box(r-149-moneyW,26,moneyW,65,slate25,9,'#ffffff26');
+ circ(r-129-moneyW,58,12,null,'#ffac6f',1.7);
+ text('C',r-129-moneyW,58,13,'#ffac6f','center',true);
+ text(money25(cfg.cash),r-163,58,25,white,'right',true,moneyW-42);
  tile20(r-140,26,64,64,'',()=>change('records'),false,'cup');
  tile20(r-66,26,66,64,'',()=>open64('options'),false,'settings');
- text('STREET',x,145,27,white,'left',true,77);
- text('DRIVER',x+82,145,27,orange,'left',true);
- text('ДУШАНБЕ    /    6.3',x,175,15,dim25);
- tile20(x,207,202,76,'Ввести код',openCheatDialog);
- badge25(x,484,car);
- text(car.drive+'     /     '+car.motor+'     /     '+Math.round(car.limit*3.6)+' КМ/Ч',x+128,503,18,white,'left',false,W*.46-128);
- text(car.name.toUpperCase(),x,554,53,white,'left',true,W*.51);
- const w=Math.min(400,W*.31),a=r-w;
- box(a,116,w,112,slate25,12,'#ffffff25');
- text(goal?'МОЯ ЦЕЛЬ':'СЛЕДУЮЩИЙ КОНТРАКТ',a+19,140,15,ice25);
- text(goal?goal.name:contracts[p.rank]?.name||'Карьера пройдена',a+19,177,25,white,'left',true,w-66);
- chevron(r-25,174,10,17);bar20(a+19,205,w-38,goal?cfg.cash/goal.cost:p.rank/contracts.length,ice25);
- tap(a,116,w,112,()=>{openPage20(goal?3:0);if(goal){reset25();browser20.id=goal.id}});
- const nav=[['Гараж','garage',1],['Автосалон','shop',3],['Тюнинг','tune',2],['Карьера','flag',0],['Профиль','tasks',4]];
- const hot=Math.min(310,W*.21),step=(W-2*x-hot)/5;
- nav.forEach(([label,key,page],i)=>{
-  let a=x+i*step;
-  driverPanel(a,588,step-5,104,false,Object.values(buttonDown).some(b=>b.x===a&&b.y===588));
-  dashboardIcon(key,a+17,602,31);
-  text(label,a+17,663,21,white,'left',false,step-36);
-  if(i===0)text(garage.owned.length+'/'+collectionSize(),a+step-24,616,15,ice25,'right');
-  if(i===4&&progress.claimed<day20())circ(a+step-32,615,6,orange);
-  tap(a,588,step-10,104,()=>openPage20(page));
- });
- driverPanel(r-hot,588,hot,104,true);
- text('В ЗАЕЗД',r-hot+24,640,37,white,'left',true,hot-94);
- for(let j=0;j<2;j++)chevron(r-46+j*15,640,16,25,1,j?white:'#ffffff80',5);
- tap(r-hot,588,hot,104,()=>change('modes'));
+
+ const nav=[
+  ['В заезд','flag',()=>change('modes')],
+  ['Онлайн','online',()=>{change('modes');setTimeout(()=>{if(state==='modes')openNamedLobby58()},90)}],
+  ['Гараж','garage',()=>openPage20(1)],
+  ['Тюнинг','tune',()=>openPage20(2)],
+  ['Автосалон','shop',()=>openPage20(3)],
+  ['Карьера','cup',()=>openPage20(0)],
+  ['Профиль','tasks',()=>openPage20(4)]
+ ];
+ nav.forEach(([label,key,fn],i)=>dashboardButton(x,170+i*62,w,55,label,key,fn,i===0));
+ if(progress.claimed<day20())circ(x+w-50,170+6*62+15,4,orange);
+ dashboardButton(x,617,w,55,'Ввести код','gift',openCheatDialog);
+ box(a,129,r-a,114,slate25,10,'#ffffff26');
+ box(a+12,142,3,40,orange,1.5);
+ text(goal?'МОЯ ЦЕЛЬ':'СЛЕДУЮЩИЙ КОНТРАКТ',a+25,148,15,ice25,'left',false,r-a-48);
+ text(goal?goal.name:contracts[p.rank]?.name||'Карьера пройдена',a+25,182,24,white,'left',true,r-a-65);
+ chevron(r-24,181,10,16,1,'#ffffffbf',3);
+ bar20(a+25,216,r-a-50,goal?clamp(cfg.cash/goal.cost,0,1):p.rank/contracts.length,orange);
+ tap(a,129,r-a,114,()=>{openPage20(goal?3:0);if(goal){reset25();browser20.id=goal.id}});
+ // Offset the car descriptor below the actual 3D vehicle, no UI over its body.
+ const minX=x+w+35,maxW=r-minX;
+ text('ВАШ АВТОМОБИЛЬ',r,556,15,dim25,'right',false,maxW);
+ text(car.name.toUpperCase(),r,600,57,white,'right',true,maxW);
+ text(car.drive+'    /    '+car.motor+'    /    '+Math.round(car.limit*3.6)+' КМ/Ч',r,641,20,'#d4d8dc','right',false,maxW);
+ badge25(r-108,660,car);
+ text('Гараж: '+garage.owned.length+' / '+collectionSize(),r-122,679,18,ice25,'right',false,maxW-120);
 }
 
 function redeemDriverCode(value){

@@ -1,5 +1,5 @@
 'use strict';
-const gold20='#ff5722', mint20='#43e6ad', metal20='#b4bdca', panel20='#141923ec';
+const gold20='#ff6720', mint20='#65f1c9', metal20='#b7bcc1', panel20='#181a1fea';
 let browser20={id:grantaId,part:0,filter:0,make:0,drive:0,available:0,sort:0,flash:0};
 const makes20=['Марка',...new Set(stock20.filter(c=>onSale(c.id)).map(c=>c.make))];
 const drives20=['Привод','FWD','RWD','AWD'];
@@ -46,10 +46,30 @@ function goal20(x,y,w){
  text(left?'Ещё '+left.toLocaleString('ru')+' CR'+(runs?'  ·  ≈ '+runs+' заездов':''):'Можно купить',x,y+44,16,metal20,'left',false,w);
 }
 function heading20(x,label){
+ box(0,0,W,145,gradient(0,0,0,145,'#090a0ef0','#090a0e00'));
  tile20(x,28,68,66,'',home,false,'home');
- text(label,x+87,59,38,white,'left',true);
- text(cfg.cash.toLocaleString('ru')+' CR',W-x,58,31,gold20,'right',true);
+ text(upLabel63(label),x+87,59,43,white,'left',true,W*.53-110);
+ box(W-x-min(245,W*.18),28,min(245,W*.18),65,slate25,9,'#ffffff20');
+ text(cfg.cash.toLocaleString('ru')+' CR',W-x-12,58,28,mint20,'right',true,min(245,W*.18)-24);
 }
+function metricBars63(x,y,w,t){
+ const n=12,gap=3,b=(w-gap*(n-1))/n;
+ const ratio=clamp(Number(t)||0,0,1);
+ for(let i=0;i<n;i++){
+  box(x+i*(b+gap),y,b,4,i<Math.round(ratio*n)?mint20:'#ffffff20',1)
+ }
+}
+function garageMetrics63(car){
+ const stock=factoryRuns[car.id];
+ return [
+ ['Скорость',Math.round(car.limit*3.6)+' км/ч',car.limit/110,'gear'],
+ ['0–100 · сток',stock[0]+' с',2/stock[0],'turbo'],
+ car.hp?['Мощность',Number(car.hp.toFixed(1)).toLocaleString('ru')+' л.с.',car.hp/1050,'engine']:['Сцепление',Math.round(car.grip*100),car.grip/1.4,'tyre'],
+ ['Масса',car.mass+' кг',car.mass/3000,'weight'],
+ ['100–0 · сток',stock[1]+' м',22/stock[1],'brake']
+ ]
+}
+
 function showroom20(x){
  const store=careerPage===3, f=browser20, r=W-x;
  if(f.reveal){
@@ -74,7 +94,7 @@ function showroom20(x){
  }
  heading20(x,store?'Автосалон':'Мой гараж');
  const width=(W-2*x-40)/5;
- if(store){text('В коллекции  ·  1 / 1',x,136,20,ice25);tile20(r-225,108,225,62,'Мой гараж',()=>openPage20(1),false,'shop');
+ if(store){text('В коллекции  ·  '+garage.owned.length+' / '+collectionSize(),x,136,20,ice25);tile20(r-225,108,225,62,'Мой гараж',()=>openPage20(1),false,'shop');
  }else{
   text('В гараже · '+garage.owned.length,x,136,20,ice25);
   bar20(x+204,133,210,garage.owned.length/collectionSize(),ice25);
@@ -91,21 +111,29 @@ function showroom20(x){
  if(index<0){index=0;f.id=list[0].id}
  const car=list[index],owned=garage.owned.includes(car.id),active=car.id===garage.car,other=price20(garage.car);
  const stats=progress.stats[car.id]||{m:0,runs:0,top:0,cr:0},w=Math.min(338,W*.255),a=x+18;
- box(x,192,w,364,slate25,14,'#ffffff24');
- badge25(a,211,car);
- text(car.importedVaz?'1,5 л · RWD':car.drive+'  /  '+car.motor,x+w-16,229,17,dim25,'right',false,w-155);
- text(car.name,a,283,32,white,'left',true,w-36);
- const rows=store?[
- ['Скорость',Math.round(car.limit*3.6)+' км/ч',car.limit/110],
- ['0–100 • сток',factoryRuns[car.id][0]+' с',2/factoryRuns[car.id][0]],
- car.revuelto?['Коробка','8-DCT',1]:car.importedVaz?['Коробка','5-МКПП',5/6]:['100–0 • сток',factoryRuns[car.id][1]+' м',22/factoryRuns[car.id][1]],
- car.revuelto?['Мощность','1 015 л.с.',1]:car.importedVaz?['Мощность','71,4 л.с.',car.hp/150]:['Сцепление',Math.round(car.grip*100),car.grip/1.4],
- ['Масса',car.mass+' кг',car.mass/3000]]:
- [['Пробег',(stats.m/1000).toFixed(1)+' км'],['Заезды',stats.runs],['Рекорд',Math.round(stats.top)+' км/ч'],['Доход',money25(stats.cr)],['Детали',levels20(car.id).reduce((v,n)=>v+n,0)+' / 45']];
- rows.forEach(([label,v,t],i)=>{
-  const y=322+i*44;
-  text(label,a,y,17,dim25);text(String(v),x+w-18,y,18,white,'right',false,w-150);
-  if(store)bar20(a,y+18,w-36,t,ice25);
+ box(x,192,w,364,slate25,14,'#ffffff27');
+ // Performance and actual personal records are independently visible;
+ // never invent a manufacturer torque/acceleration value from the concept.
+ text(car.name.toUpperCase(),a,228,34,white,'left',true,w-36);
+ text(car.drive+'   /   КЛАСС '+classes20[car.grade]+'   /   '+car.motor,a,264,15,metal20,'left',false,w-36);
+ line(a,278,x+w-18,278,'#ffffff23',1);
+ const history=!store&&f.info63===1;
+ if(!store){
+  const bw=(w-42)/2;
+  tile20(a,281,bw,43,'Характеристики',()=>{f.info63=0},!history);
+  tile20(a+bw+6,281,bw,43,'Мои заезды',()=>{f.info63=1},history);
+ }
+ const rows=history?
+ [['Пробег',(stats.m/1000).toFixed(1)+' км',null,'flag'],['Заезды',stats.runs,null,'race'],['Рекорд',Math.round(stats.top)+' км/ч',null,'cup'],['Доход',money25(stats.cr),null,'gift'],['Детали',levels20(car.id).reduce((v,n)=>v+n,0)+' / 45',null,'tune']]:
+ garageMetrics63(car);
+ const first=store?315:345;
+ rows.forEach(([label,v,t,key],i)=>{
+  const y=first+i*43;
+  dashboardIcon(key,a,y-10,19);
+  text(label,a+26,y,16,metal20,'left',false,w*.44-25);
+  text(String(v),x+w-18,y,18,t!=null?mint20:white,'right',false,w*.46-14);
+  if(t!=null)metricBars63(a+26,y+15,w-64,t);
+  else if(i!==4)line(a+25,y+20,x+w-18,y+20,'#ffffff18',1);
  });
  const right=r-221;
  tile20(right,192,221,62,progress.favs.includes(car.id)?'★  В избранном':'☆  Избранное',()=>{
@@ -134,8 +162,8 @@ function showroom20(x){
  ui.save();ui.beginPath();ui.rect(x+62,578,step*slots,113);ui.clip();
  for(let j=base;j<slots+base+(shift?1:0);j++){
   const c=list[list.length<=5?j:wrap(index-2+j,list.length)],l=x+62+j*step+shift,b=step-7,sel=c.id===car.id;
-  box(l,579,b,111,sel?'#293e48':slate25,10,sel?ice25:'#ffffff22');
-  if(sel)box(l+12,580,b-24,3,ice25,1);
+  box(l,579,b,111,sel?'#29221b':slate25,10,sel?gold20:'#ffffff22');
+  if(sel)box(l+12,580,b-24,3,gold20,1);
   text(classes20[c.grade]+'  '+c.drive,l+b/2,593,12,ice25,'center',true,b-32);
   if(progress.favs.includes(c.id))text('★',l+b-12,593,13,gold20,'center');
   text(garage.owned.includes(c.id)?'В гараже':money25(c.cost),l+b/2,678,13,dim25,'center',false,b-10);

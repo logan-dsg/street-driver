@@ -1,6 +1,6 @@
 'use strict';
 const desk64={route:0,garage:0,options:0,modal:null,origin:'home',fromPause:false};
-const tint64='#182638ed',border64='#ffffff20',ice64='#79dfee';
+const tint64='#212327ed',border64='#ffffff25',ice64='#65e8c8';
 function tab64(n){cine66.tabState=state;cine66.oldTab=desk64[state];section66(Math.sign(n-desk64[state]));desk64[state]=n;buttonDown={};pad.index=n+1}
 function close64(){pad.index=desk64.modal.index;desk64.modal=null;buttonDown={};drag=null}
 function popup64(o){cine66.dialog=performance.now();desk64.modal={...o,index:pad.index};pad.index=o.items?o.value+1:0;buttonDown={};drag=null}
@@ -13,7 +13,7 @@ function open64(s){
 function action64(x,y,w,h,label,fn,hot=false,id=''){
  let down=Object.values(buttonDown).some(b=>b.x===x&&b.y===y);
  press66(x,y,w,h,down);
- box(x,y,w,h,down?'#38506b':hot?gradient(x,y,x+w,y+h,'#ff782d','#f34b18'):tint64,13,hot?null:border64);
+ driverPanel(x,y,w,h,hot,down);
  if(id)icon(id,x+32,y+h/2,17);
  text(label,x+w/2+(id?15:0),y+h/2+1,hot?24:21,white,'center',false,w-(id?75:28));
  ui.restore(); tap(x,y,w,h,fn)
@@ -77,10 +77,10 @@ function rows64(){
 }
 function row64(o,x,y,w,h){
  let cy=y+h/2,compact=state==='garage',part=w<470?w*.37:compact?w*.40:w*.51;
- box(x,y,w,h,'#132032f5',12,border64);
+ box(x,y,w,h,gradient(0,y,0,y+h,'#25282df5','#15171cf5'),9,border64);
  text(o.s,x+20,cy,compact?20:22,white,'left',false,part-29);
  if('on' in o){
- box(x+w-91,cy-18,70,36,o.on?orange:'#42536b',18);
+ box(x+w-91,cy-18,70,36,o.on?orange:'#454b53',18);
  circ(x+w-73+34*switch66(o),cy,13,white);
  text(o.on?'Вкл':'Выкл',x+w-111,cy,18,o.on?white:muted,'right');
  tap(x,y,w,h,o.fn)
@@ -88,7 +88,7 @@ function row64(o,x,y,w,h){
  let l=x+part,r=x+w,arrow=w<470?46:66;
  for(let d of [-1,1]){
  let b=d<0?l:r-arrow;
- box(b+4,y+5,arrow-8,h-10,'#23344b',9);
+ box(b+4,y+5,arrow-8,h-10,'#33383e',8,'#ffffff18');
  chevron(b+arrow/2,cy,10,17,d);
  tap(b,y,arrow,h,()=>o.set(wrap(o.v+d,o.a.length)))
  }
@@ -102,18 +102,18 @@ function row64(o,x,y,w,h){
 }
 function modal64(){
  let m=desk64.modal;
- buttons=[];box(0,0,W,720,'#030812da');
+ buttons=[];box(0,0,W,720,'#06080bde');
  if(m.world58){drawWorldPicker58(m);return}
  if(m.items){
  let cols=Math.ceil(m.items.length/6),n=Math.ceil(m.items.length/cols),w=min(W-130,max(525,cols*302)),x=(W-w)/2,y=(720-118-n*82)/2;
- box(x,y,w,118+n*82,'#101d30',18,border64);
+ box(x,y,w,118+n*82,'#171a1f',18,border64);
  text(m.s,x+24,y+45,26,white,'left',false,w-181);
  action64(x+w-147,y+12,130,64,'Назад',close64);
  let a=(w-32)/cols;
  m.items.forEach((s,i)=>action64(x+16+i%cols*a+4,y+93+floor(i/cols)*82,a-8,73,String(s),()=>{m.set(i);close64()},i===m.value))
  }else{
  let x=W/2-317,ok=m.n<3&&cfg.cash>=m.cost;
- box(x,201,634,318,'#122036',20,border64);
+ box(x,201,634,318,'#171a1f',20,border64);
  text(m.s+'   /   '+m.n+' из 3',x+34,253,29);
  text(m.n===3?'Максимальный уровень':ok?'Повысить до уровня '+(m.n+1)+' за '+m.cost+' CR?':'Не хватает '+(m.cost-cfg.cash)+' CR',x+34,319,24);
  text('Улучшение действует на все автомобили',x+34,365,19,muted);
@@ -123,13 +123,13 @@ function modal64(){
 }
 function dashboard64(x){
  let garage=state==='garage',roadMenu=state==='route',tabs=rows64(),idx=clamp(desk64[state],0,tabs.length-1),rows=tabs[idx].slice(1),r=W-x,w=r-x;
- if(!garage)box(0,0,W,H,!roadMenu&&desk64.fromPause?gradient(0,0,W,0,'#06101bc7','#0b152177','#07101d69'):'#07101dc9');
+ if(!garage)box(0,0,W,H,!roadMenu&&desk64.fromPause?gradient(0,0,W,0,'#0b0d10c7','#15171a77','#090b0d69'):'#090b0dc9');
  backTitle(garage?'Гараж':roadMenu?(namedSetup58?'Настройка комнаты':'Бесконечное шоссе'):'Настройки',x);
  text(garage?cfg.cash+' CR':roadMenu?spec().name:'Сохраняется автоматически',r,76,garage?27:21,garage?orange:muted,'right',false,w*.45);
  let bw=(w+9)/tabs.length;
  tabs.forEach(([s],i)=>{
  let a=x+i*bw,sel=i===idx;
- box(a,130,bw-9,69,sel?'#fa5c20':'#19283df5',11,sel?null:border64);
+ driverPanel(a,130,bw-9,69,sel);
  text(s,a+(bw-9)/2,165,22,sel?white:'#c4d2e4','center',false,bw-25);
  tap(a,130,bw-9,69,()=>tab64(i))
  });
@@ -166,14 +166,24 @@ function dashboard64(x){
  }else{
  let side=clamp(w*.321,306,480),l=r-side,ww=w-side-21;
  rows.forEach((o,i)=>{rowEnter66(i);row64(o,x,219+i*(rows.length>7?59:rows.length>6?67:79),ww,rows.length>7?54:rows.length>6?60:71);ui.restore()});
- box(l,219,side,465,!roadMenu&&desk64.fromPause?'#101e32b5':'#101e32f7',15,border64);
+ box(l,219,side,465,!roadMenu&&desk64.fromPause?'#1b1d22b5':'#1b1d22f7',13,border64);
  const setup=roadMenu?namedSetup58:null;
-  let title=roadMenu?(setup?setup.name:runs60[cfg.run60]):tabs[idx][0];
+  let title=roadMenu?(setup?setup.name:(runs60[cfg.run60]||runs60[0])):tabs[idx][0];
+  // Environment concept thumbnail belongs to the selector only. The 3D track
+  // keeps its real geometry and uses the original route ID and user settings.
+  if(roadMenu&&(cfg.tour60||setup?.journey)){
+   ui.save();ui.beginPath();ui.roundRect(l+1,220,side-2,130,11);ui.clip();
+   const artId=worldCards58[cfg.city60]?cfg.city60:0;
+   const photo=setup?.journey?photoRouteCard63(artId,l+1,220,side-2,130,true):drawRouteCard63(artId,l+1,220,side-2,130);
+   box(l,220,side,130,gradient(0,220,0,350,'#070a0c4d','#111316b0','#1b1d22'));
+   if(photo)text(photo==='game'?'КАДР ИГРЫ':'КОНЦЕПТ',r-22,236,11,'#d5d8dc','right',false,94);
+   ui.restore()
+  }
  text(roadMenu?(setup?'ОНЛАЙН-КОМНАТА · '+(setup.kind==='private'?'ПО ССЫЛКЕ':'ПУБЛИЧНАЯ'):'ВАШ ЗАЕЗД'):'РАЗДЕЛ   /   '+fmt(idx+1),l+24,256,16,ice64);
  text(title,l+24,306,31,white,'left',false,side-48);
  line(l+24,341,r-24,341,border64);
  if(roadMenu){
- let total=count63(setup?0:cfg.run60,setup?.journey?8:[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?places60[cfg.city60]:zones[cfg.land],['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63],skyTypes[cfg.highWeather],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
+ let total=count63(setup?0:cfg.run60,setup?.journey?8:[4,6,8,2,8,3][cfg.lanes63]);let details=[cfg.tour60?(places60[cfg.city60]||places60[0]):(zones[cfg.land]||zones[0]),['4 полосы','6 полос','8 полос','2 полосы','3–8 полос','3 полосы'][cfg.lanes63]||'4 полосы',skyTypes[cfg.highWeather]||skyTypes[0],total?total+' авто   /   '+cfg.trafficSpeed+' км/ч':'Без трафика'];
  if(setup?.journey)details.splice(0,3,'Journey · 12 км','Полосы по маршруту','Погода по маршруту');
   details.forEach((s,i)=>text(s,l+24,372+34*i,21,white,'left',false,side-48));
  const passHint=pass82();if(passHint&&!setup?.journey)text('Варзоб через '+(passHint.first/1000).toFixed(1)+' км',l+24,504,17,ice64,'left',false,side-48);

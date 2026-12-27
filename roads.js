@@ -21,11 +21,41 @@ function path91(m,side){
  }
  for(let z of [0,120])m.q([a,-.32,z],[b,-.32,z],[b,.28,z],[a,.28,z],c)
 }
+// Galvanised W-beam rails follow the asphalt's exact 3m stations.
+// Open their lower half on scenic roads so the river / verge remains visible.
+function scenicRail67(m,side,bridge){
+ const steel=0x82898a,face=0xb2b5b2,edge=0x5e6667;
+ const profile=[[10.09,.67],[9.99,.76],[10.13,.88],[9.99,1.01],[10.1,1.13]];
+ for(let z=0;z<120;z+=3){
+  for(let i=0;i<profile.length-1;i++){
+   const p=profile[i],q=profile[i+1],v=(a,Z)=>[side*a[0],a[1],Z];
+   m.q(v(p,z),v(p,z+3),v(q,z+3),v(q,z),i%2?face:steel,36)
+  }
+  for(const [x,y] of [profile[0],profile[4]])
+   m.q([side*x,y,z],[side*(x+.075),y,z],[side*(x+.075),y,z+3],[side*x,y,z+3],edge,36);
+  if(bridge)m.box(side*10.16,.24,z+1.5,.38,.48,3,0x928f86)
+ }
+ for(let z=3;z<120;z+=6){
+  m.box(side*10.23,.57,z,.17,1.16,.19,0x767e7e,36);
+  m.box(side*10.23,.06,z,.31,.14,.31,edge);
+  const bx=side*9.97;
+  m.q([bx,.81,z-.085],[bx,.81,z+.085],[bx,.93,z+.085],[bx,.93,z-.085],0x454d4b);
+ }
+ for(let z=5;z<120;z+=12){
+  m.box(side*9.88,.87,z,.17,.21,.45,0x353d40);
+  // Amber near the front-facing edge, red on the reverse side.
+  const x=side*9.792;
+  m.q([x,.8075,z-.145],[x,.8075,z+.145],[x,.9525,z+.145],[x,.9525,z-.145],0xffb13e,6);
+  m.q([side*9.83,.8075,z+.229],[side*9.99,.8075,z+.229],[side*9.99,.9525,z+.229],[side*9.83,.9525,z+.229],0xb83124);
+ }
+}
 function highwayTile(j,k=null,type=0){
  let m=new Mesh();
  const touring=k!==null&&cfg.tour60&&!varzob82(k*120+60),tokyo=touring&&city60(k*120+60)===0;
  const miami=touring&&city60(k*120+60)===4;
  const expanded=touring&&extraTour58(),place=expanded?city60(k*120+60):-1;
+ const openRail=k!==null&&type!==0;
+ const railBridge=openRail&&!!mountainBridge82(k*120+60);
  const authored=k!==null&&!expanded&&(['city','dushanbe','khujand','autobahn'].includes(vergeProfiles53[vergeRegion53(k*120+60)][0]));
  if(tokyo){
   const strength=visualWeights31(k*120+60)[5];
@@ -38,14 +68,17 @@ function highwayTile(j,k=null,type=0){
  let z=i*12;
  if(k===null)stretch(m,side*4.92,side*5.08,z,z+5,.022,0xe5e1d7);
  if(k===null&&side===1)stretch(m,-.083,.083,z,z+5,.024,0xffce77);
- if(k!==null)for(let j=0;j<4;j++)m.box(side*10.16,.44,z+j*3+1.5,.39,.88,3,0x6b7283);
- else m.box(side*10.16,.44,z+6,.39,.88,12,0x6b7283);
- for(let j=0;j<4;j++)m.box(side*9.95,.631,z+j*3+1.5,.043,.086,3,0x303649);
- m.box(side*9.926,.631,z+1,.045,.097,1.7,i%2?0xff7733:0xd5deed,6);
- m.box(side*10.12,1,z+3,.091,.49,.124,0x343749);
+ if(!openRail){
+  if(k!==null)for(let j=0;j<4;j++)m.box(side*10.16,.44,z+j*3+1.5,.39,.88,3,0x6b7283);
+  else m.box(side*10.16,.44,z+6,.39,.88,12,0x6b7283);
+  for(let j=0;j<4;j++)m.box(side*9.95,.631,z+j*3+1.5,.043,.086,3,0x303649);
+  m.box(side*9.926,.631,z+1,.045,.097,1.7,i%2?0xff7733:0xd5deed,6);
+  m.box(side*10.12,1,z+3,.091,.49,.124,0x343749);
+ }
  if(!(k!==null&&mountainBridge82(k*120+60))&&i%2===0&&(i===0||!type&&(k===null||visualProp31(k,z,side,visualWeights31(k*120+z)[0]))))lightPole(m,side*10.52,z,side)
  }
- for(let zz=1.5;zz<120;zz+=3)m.box(side*10.12,1.18,zz,.15,.105,3,type?0x909395:0x515662);
+ if(openRail)scenicRail67(m,side,railBridge);
+ else for(let zz=1.5;zz<120;zz+=3)m.box(side*10.12,1.18,zz,.15,.105,3,type?0x909395:0x515662);
  if(k===null)stretch(m,side*9.23,side*9.42,0,120,.023,0xffcc75);
  if(k!==null)scenery56(m,side,k,type);
  if(type)continue;
@@ -112,6 +145,7 @@ function highwayTile(j,k=null,type=0){
   if(bridge)passBridge82(m,k,bridge);
   if(riverBanks82(k*120)||riverBanks82(k*120+60)||riverBanks82((k+1)*120))water82(m,k);
   passUtilities82(m,k);
+  if(!expanded&&weight82(k*120+60)>.28)worldPass67(m,k,bridge);
   if(expanded)composeTour58(m,k,place);
   else{roadside(m,k,type,tokyo);if(!tokyo&&!miami)vergeDetails53(m,k);composeScenery56(m,k)}
   highwayMesh63(m,k)

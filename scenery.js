@@ -198,33 +198,49 @@ function water82(m,k){
  }
 }
 function passBridge82(m,k,kind){
- // Stay anchors share the same road-space stations as the deck.
- const concrete=kind===1?0xd3bc9f:0xa3b6be;
- for(let z=1.5;z<120;z+=3)m.box(0,-.65,z,23.4,1.2,3,0x595e62);
- for(const side of [-1,1]){
-  const x=side*11.06;
-  for(let z=3;z<120;z+=6){
-   m.box(x,.34,z,1.25,.82,6,0x929089);
-   m.box(side*10.4,.64,z,.08,.18,.44,0xff4321,6)
-  }
- }
- for(const z of (kind===1?[25,95]:[60])){
-  const h=kind===1?17:22;
-  m.box(0,h-3,z,19.6,1.36,1.48,concrete);
-  m.box(0,h-3.72,z,18.6,.14,1.25,0x594e47);
+ // One recognizable, tall cable-stayed portal per crossing. Deck sections
+ // keep a shared 3m spacing so the curved road and the edge never separate.
+ const stone=kind===1?0x99958c:0x8c9da1,steel=0x343b40,stay=0xa8402e;
+ const H=kind===1?22.3:25.2,z=60;
+ for(let zz=1.5;zz<120;zz+=3){
+  m.box(0,-.72,zz,23.8,1.35,3,0x555953);
   for(const side of [-1,1]){
-   const x=side*11.06,top=side*9.25;
-   beam(m,[x,-.5,z],[top,h,z],1.52,1.92,concrete);
-   m.box(top,h,z,1.56,.2,2,0xe5d5bc);
-   m.box(x,1,z,1.89,2.15,2.26,0x777777);
-   for(const d of [-1,1])for(let i=0;i<6;i++){
-    const y=h-.65-i*1.17,tx=mix(x,top,(y+.5)/(h+.5)),end=z+d*(kind===1?23-3.4*i:52-i*8);
-    m.box(tx,y,z+d*.98,.53,.49,.17,0x463e39);
-    beam(m,[tx,y,z+d*.93],[x,.56,end],.16,.16,0xdb3924);
-    m.box(x,.85,end,.42,.55,.64,0x383d44)
-   }
+   m.box(side*11.18,-.28,zz,1.01,1.28,3,stone);
+   m.box(side*11.12,.51,zz,1.18,.22,3,0xaca79c);
+   m.box(side*11.22,.76,zz,.13,.15,3,steel)
   }
  }
+ // Tapered hollow pier profiles, broad at deck and narrow at the crown.
+ for(const side of [-1,1]){
+  const at=(y,u,v)=>{
+   const t=clamp((y+.3)/(H+.3),0,1),x=mix(11.38,10.76,t)*side;
+   return [x+u*mix(1.04,.64,t),y,z+v*mix(1.34,.89,t)];
+  };
+  const ring=(y)=>[at(y,-1,-1),at(y,-1,1),at(y,1,1),at(y,1,-1)];
+  for(let j=0;j<3;j++){
+   const ys=[-1,1.3,H-2.25,H],A=ring(ys[j]),B=ring(ys[j+1]);
+   for(let f=0;f<4;f++)m.q(A[f],A[(f+1)%4],B[(f+1)%4],B[f],stone,37)
+  }
+  m.box(side*10.76,H,z,1.51,.22,1.94,0xbbb8ac);
+  m.box(side*11.44,-5.6,z,2.65,9.95,3.35,stone,37);
+  m.box(side*11.44,-10.65,z,4.25,1.05,5.1,0x6e706c);
+  // Stay heads use individual forged sockets and flat red cables, not a solid red web.
+  for(const d of [-1,1])for(let i=0;i<8;i++){
+   const y=H-1.05-i*1.46,tx=mix(11.38,10.76,clamp((y+.3)/(H+.3),0,1))*side;
+   const az=z+d*(52-i*6.22),start=[tx,y,z+d*1.035],end=[side*11.14,1.06,az];
+   m.box(tx,y,z+d*1.075,.51,.39,.17,steel);
+   m.box(tx,y,z+d*1.185,.21,.22,.13,0x8f8276);
+   const mid=add(mul(start,.52),mul(end,.48));
+   // Two straight sections are sufficient to follow a curved deck; the
+   // final segment exits the anchor above the parapet, beyond the road.
+   beam(m,start,mid,.124,.124,stay);beam(m,mid,end,.124,.124,stay);
+   m.box(side*11.19,.98,az,.52,.25,.58,steel);
+   m.box(side*11.17,1.17,az,.28,.19,.35,0x784033);
+  }
+ }
+ m.box(0,H-5.25,z,19.5,1.65,2.08,stone,37);
+ m.box(0,H-6.13,z,19.4,.18,1.96,0x62605a);
+ m.box(0,H-4.35,z,19.9,.17,2.16,0xb7b3a4);
 }
 function passUtilities82(m,k){
  const absolute=k*120;
@@ -244,18 +260,37 @@ function passUtilities82(m,k){
 function coastLandline56(s,w=visualWeights31(s)){
  return mix(120,49,ease(w[4]))
 }
+// Terrace sites are placed by absolute tile ID so they are stable after
+// rebases and independent of the vehicle/traffic random number streams.
+function cafeTile67(k){
+ const absS=k*120+60;
+ return weight82(absS)>.78&&!mountainBridge82(absS)&&wrap(k,5)!==2&&(k===26||k===38||wrap(k,11)===4)
+}
 function terrainHeight56(x,side,v,w,banks){
   let n=.48+.21*sin(v*.023+side*3+x*.038)+.19*sin(v*.054+x*.11)+.095*cos(v*.121-x*.15)+.085*sin(v*.33+side*x);
-  let peak=pow(max(0,x-12),1.03)*(.064+n*.49)+1.25;
+  // Distance to a ridge shapes the horizon independently of close-cut detail.
+  // Slow folds give real high/low silhouettes across successive terrain tiles.
+  const fold=.46*sin(v*.0104+side*.8)+.29*sin(v*.0062-x*.017)+.18*cos(v*.021+x*.011);
+  let peak=pow(max(0,x-12),1.03)*(.064+n*.49)+1.25+ease((x-67)/81)*(20+43*fold);
   let dune=(.54+.24*sin(v*.043+x*.081)+.22*sin(v*.024-x*.087))*min(16,(x-10)*.31);
   let hill=max(x-19,0)*(.16+.39*n);
   let h=-.31+(w[1]*peak+w[2]*dune+w[3]*hill+w[4]*(side<0?hill:0))*clamp((x-10)/5,0,1);
   if(banks){
    if(side<0){
     const shoulder=ease((x-10.6)/3),rock=max(0,x-12)*(1.04+.6*n)+max(0,min(x-13,9))*(.85+.33*sin(v*.17)+.2*cos(v*.47));
-    h=mix(h,-.25+shoulder*(rock+2.3*n),banks.valley*.96)
+    // Nearby fractured cutting. Alternating strata at different heights avoid
+    // the flat repeating diagonal facets of the old smooth embankment.
+    const layer=.53*sin(v*.071+x*.28)+.27*cos(v*.131-x*.29);
+    h=mix(h,-.25+shoulder*(rock+2.3*n+3.1*layer*ease((x-12)/7)),banks.valley*.96);
+    if(cafeTile67(floor(v/120))){
+     const z=wrap(v,120),shelf=ease((x-11.6)/2.1)*ease((28-x)/4)*ease((z-22)/9)*ease((82-z)/9);
+     h=mix(h,-.16+.18*sin(z*.071),shelf);
+    }
    }else if(x>11){
-    const flat=-.34+max(0,x-20)*(.14+n*.13);
+    // Floodplain rolls into an irregular forested hillside. Intersecting
+    // drainage gullies prevent the old single striped diagonal slope.
+    const d=max(0,x-banks.b),upland=ease(d/16),ridge=.52*sin(v*.038+x*.084)+.33*sin(v*.017-x*.123)+.20*cos(v*.071+x*.071);
+    const flat=-.34+max(0,x-23)*(.125+n*.13)+upland*(3.35*ridge+1.85*sin(x*.058-v*.013));
     h=mix(h,flat,max(banks.valley,banks.lake));
     const left=ease((x-banks.a+7)/5.5),right=ease((banks.b+12-x)/8);
     h=mix(h,banks.y-1.45,left*right*banks.fade)
@@ -271,7 +306,7 @@ function terrainHeight56(x,side,v,w,banks){
   return h
  }
 // Use the same cross-section on both sides of a river/lake transition.
-const terrainGrid56=[10.025,12,16,23,29,41,49,71,85,105,149,208,290,398];
+const terrainGrid56=[10.025,12,16,20,23,29,35,41,49,59,71,85,105,129,149,208,290,398];
 function terrainVergeHeight56(x,side,v,w,banks){
  if(extraTour58())return worldGround58(v,x,side);
  const h=terrainHeight56(x,side,v,w,banks);
@@ -289,7 +324,7 @@ function scenery56(m,side,k,type){
   const row=xs.map(x=>[side*x,terrainVergeHeight56(x,side,v,wv,banks),z]);
   if(!prior){prior=row;continue}
   const mid=v-6,w=visualWeights31(mid),valley=weight82(mid),lake=isJourney()?(riverBanks82(mid)?.lake||0):0;
-  const shore=coastLandline56(mid,w);const uv=[w[1],w[2],w[1],w[2]];
+  const shore=coastLandline56(mid,w);
   for(let i=0;i<xs.length-1;i++){
    const p=prior[i],q=row[i],r=row[i+1],s=prior[i+1];
    let c=[0,1,2].map(j=>w[0]*.28+w[1]*[.86,.924,1][j]+w[2]*[1,.711,.38][j]+w[3]*[.175,.39,.206][j]+w[4]*(side>0?[.95,.81,.58][j]:[.24,.46,.29][j]));
@@ -299,9 +334,24 @@ function scenery56(m,side,k,type){
     for(let j=0;j<3;j++)c[j]=mix(c[j],tint[j],w[5]*.86)
    }
    if(side<0&&valley&&xs[i]>=12){
-    const warmth=valley*ease((xs[i]-11)/5);
-    for(let n=0;n<3;n++)c[n]=mix(c[n],[.67,.54,.42][n],warmth)
+    const warmth=valley*ease((xs[i]-11)/5),elev=(p[1]+q[1]+r[1]+s[1])*.25;
+    for(let n=0;n<3;n++)c[n]=mix(c[n],[.60,.51,.41][n],warmth);
+    const distant=ease((xs[i]-72)/77)*ease((elev-44)/99),snow=distant*ease((elev-160)/95);
+    for(let n=0;n<3;n++)c[n]=mix(mix(c[n],[.43,.47,.48][n],distant*.69),[.83,.88,.91][n],snow*.83)
    }
+   // Green foothills instead of rock texturing on the bank opposite the cutting.
+   // Only the stony edge of the river keeps some rock shading.
+   let rock=w[1];
+   if(side>0&&valley>.05){
+    const X=(xs[i]+xs[i+1])*.5,bank=riverBanks82(mid),d=bank?X-bank.b:X-28;
+    const woods=ease((d-1.4)/4.7)*(1-ease((X-102)/160))*valley;
+    const patch=.48+.28*sin(mid*.044+X*.051)+.21*cos(mid*.018-X*.097);
+    const ground=[.25+.075*patch,.36+.10*patch,.17+.06*patch];
+    for(let n=0;n<3;n++)c[n]=mix(c[n],ground[n],woods*.93);
+    const shale=bank?max(0,1-abs(d)/4.5):0;
+    rock*=1-valley*.96*(1-shale*.55);
+   }
+   const uv=[rock,w[2],rock,w[2]];
    c.push(1);
    // Broad patches add colour variation without noisy roadside textures.
    const patch=.56+.14*sin(mid*.071+side+xs[i]*.18)+.21*cos(mid*.028-xs[i]*.12);
@@ -345,7 +395,9 @@ function scenery56(m,side,k,type){
   for(let i=0;i<13;i++){
    const z=i*9+3+rnd()*3,x=13.2+rnd()*8,h=5+rnd()*8,bank=riverBanks82(k*120+z);
    if(!visualProp31(k,z,side,visualWeights31(k*120+z)[1]))continue;
+   if(side<0&&cafeTile67(k)&&z>24&&z<86)continue;
    if(bank&&side>0){
+    if(bank.valley>.28)continue; // worldPass67 builds varied, dense stands.
     if(!bridge&&i%3!==0&&x+h*.19<bank.a){
      if(bank.valley>.25)riverPoplar(m,k,z,x,h*1.19);else jungle56(m,x,z,h*.79)
     }
@@ -467,24 +519,22 @@ function vergeAt53(k,z,side){
  const hash=(Math.imul(k*17+Math.round(z)*37+side*387+233,195377)^0x9e3779b9)>>>0;
  return {id:(hash%997)/997<t?b:a,variation:(hash>>>12)%7}
 }
+function terrainSample67(s,side,q){
+ const start=floor(s/12)*12,end=start+12;
+ const w0=visualWeights31(start),w1=visualWeights31(end),t=(s-start)/12;
+ const bank0=riverBanks82(start),bank1=riverBanks82(end),stations=terrainGrid56;
+ const i=stations.findIndex(v=>v>=q);
+ const h=(x,v,w,bank)=>terrainVergeHeight56(x,side,v,w,bank);
+ if(i<1)return mix(h(q,start,w0,bank0),h(q,end,w1,bank1),t);
+ const a=stations[i-1],b=stations[i],u=(q-a)/(b-a),h0=h(a,start,w0,bank0),h1=h(b,end,w1,bank1);
+ // Match the terrain triangles, not the idealized continuous sampler.
+ return u<t?h0+t*(h(a,end,w1,bank1)-h0)+u*(h1-h(a,end,w1,bank1)):
+  h0+t*(h1-h(b,start,w0,bank0))+u*(h(b,start,w0,bank0)-h0)
+}
 function vergeGround53(k,z,side,x,span){
  const s=k*120+z,bank=riverBanks82(s);
  if(side>0&&bank&&x+span>bank.a-1.35&&x-span<bank.b+1.35)return null;
- // Embed the footing on a grade. Use the same piecewise grid as the slope.
- const start=floor(s/12)*12,end=start+12;
- const w0=visualWeights31(start),w1=visualWeights31(end);
- const stations=terrainGrid56;
- const bank0=riverBanks82(start),bank1=riverBanks82(end),t=(s-start)/12;
- const sample=q=>{
-  const i=stations.findIndex(v=>v>=q);
-  if(i<1)return mix(terrainVergeHeight56(q,side,start,w0,bank0),terrainVergeHeight56(q,side,end,w1,bank1),t);
-  const a=stations[i-1],b=stations[i],u=(q-a)/(b-a);
-  const h0=terrainVergeHeight56(a,side,start,w0,bank0),h1=terrainVergeHeight56(b,side,end,w1,bank1);
-  // Terrain triangles use the diagonal from the near inner corner to far outer.
-  return u<t?h0+t*(terrainVergeHeight56(a,side,end,w1,bank1)-h0)+u*(h1-terrainVergeHeight56(a,side,end,w1,bank1)):
-    h0+t*(h1-terrainVergeHeight56(b,side,start,w0,bank0))+u*(terrainVergeHeight56(b,side,start,w0,bank0)-h0)
- };
- const a=sample(x-span),b=sample(x+span);
+ const a=terrainSample67(s,side,x-span),b=terrainSample67(s,side,x+span);
  if(abs(a-b)>2.3)return null;
  return min(a,b)-.07
 }
@@ -495,6 +545,7 @@ function vergeDetails53(m,k,fixed=null){
  for(const side of [-1,1])for(let j=0;j<3;j++){
   const z=17+38*j+5*sin(k*7.1+j*2.6+side);
   if(fixed===null&&zoneAt(k*120+60)===1&&wrap(k,5)===2&&z>12&&z<109)continue;
+  if(fixed===null&&side<0&&cafeTile67(k)&&z>20&&z<87)continue;
   const {id,variation:v}=fixed===null?vergeAt53(k,z,side):{id:fixed,variation:wrap(k*3+side+j,7)};
   const [kind,accent,trim]=vergeProfiles53[id];
   const hero=j===wrap(k+(side>0?2:0),3);
@@ -632,6 +683,68 @@ function vergeDetails53(m,k,fixed=null){
 
 // Scene-scale compositions live in the tile batch: contiguous foreground,
 // recognizable silhouettes in the middle distance and a clear horizon.
+// Historic-style ornamental city gateway. The lowest cross-road stonework
+// is above truck height; geometry outside the driving corridor is grounded.
+function nativePortal67(m,z,c,turquoise){
+ const D=1.2;
+ for(const side of [-1,1]){
+  const x=side*16.1;
+  m.box(x,.64,z,4.25,1.22,4.08,0xac9172,37);
+  m.box(x,4.73,z,3.47,7.10,3.43,c,37);
+  m.box(x,8.16,z,4.15,.47,3.96,turquoise);
+  m.box(x,8.56,z,3.68,.36,3.53,0xf2d8ac);
+  for(let j=0;j<4;j++){
+   const y=1.7+j*1.48;
+   m.box(x,y,z-D-.64,2.89,.15,.12,0xc0a17d);
+   m.box(x,y,z-D-.73,1.43,.78,.12,turquoise);
+   m.box(x,y,z-D-.81,.62,.42,.06,0x99b2a3);
+  }
+  // Stone outer pilasters and a subtle inset tile stripe.
+  for(const e of [-1,1]){
+   m.box(x+e*1.40,4.75,z-D-.48,.28,6.89,.17,0xe0c49d,37);
+   m.box(x+e*1.39,6.95,z-D-.59,.15,2.12,.055,turquoise)
+  }
+ }
+ const A=(t,outer)=>{
+  // A pointed arch profile, softening near its springing.
+  const sn=sin(t),r=outer?15.0:14.17;
+  return [r*cos(t),7.92+(outer?5.42:4.46)*pow(max(0,sn),.81),z];
+ };
+ for(let j=0;j<20;j++){
+  const t=j*PI/20,u=(j+1)*PI/20,a=A(t,false),b=A(u,false),c0=A(u,true),d=A(t,true);
+  const p=(v,w)=>[v[0],v[1],v[2]+w];
+  for(const q of [-D,D])m.q(p(a,q),p(b,q),p(c0,q),p(d,q),j%2?c:0xd9bf98,37);
+  m.q(p(a,-D),p(b,-D),p(b,D),p(a,D),0xb7916f,37);
+  m.q(p(d,-D),p(c0,-D),p(c0,D),p(d,D),0xccac83,37);
+  beam(m,p(d,-D-.06),p(c0,-D-.06),.14,.14,turquoise);
+ }
+}
+// Rolling fields with distant fixed wind turbines (authored farmland ribbon).
+function autobahnFields67(m,k){
+ const grass=0x9c8d49,straw=0xc6aa65;
+ for(const side of [-1,1]){
+  // Ground is sampled at each corner, so fields don't float above the hill.
+  for(let row=0;row<5;row++){
+   const x1=38+row*13,x2=x1+12.7;
+   for(let z=3;z<118;z+=19){
+    let e=min(119,z+18.7);
+    let p=(x,t)=>[side*x,terrainSample67(k*120+t,side,x)+.018,t];
+    m.q(p(x1,z),p(x2,z),p(x2,e),p(x1,e),row%2?grass:straw,13,[0,0,3,5])
+   }
+  }
+  if(wrap(k+side,3)!==0)continue;
+  const x=side*(68+hashBeauty56(k,side)*18),z=39+hashBeauty56(k,side+10)*40,y=terrainSample67(k*120+z,side,abs(x));
+  m.at([x,y-.42,z]);frustum56(m,0,0,0,1.1,.47,32.5,0xd0d3cd,8);
+  const yaw=side*.58+.47,top=[0,32.55,0],blade=(a,r,v)=>[r*cos(a)*cos(yaw)+v*sin(yaw),32.55+r*sin(a),-r*cos(a)*sin(yaw)+v*cos(yaw)];
+  const hub=[0,32.55,.38];m.box(0,32.55,0,1.87,1.62,3.08,0xe3e4df);
+  for(let j=0;j<3;j++){
+   const a=.77+TAU*j/3;
+   m.q(blade(a-.1,1.1,-.44),blade(a-.017,13.9,.13),blade(a+.017,13.9,.12),blade(a+.10,2.1,.3),0xe5e6e0,14);
+   beam(m,hub,blade(a,2.1,.2),.19,.25,0xaeb5b2)
+  }
+  m.at();
+ }
+}
 function composeScenery56(m,k){
  const absolute=k*120+60,id=vergeRegion53(absolute),[kind,accent,trim]=vergeProfiles53[id],v=wrap(k,6);
  const B=(x,y,z,w,h,l,c,mat=0)=>m.box(x,y,z,w,h,l,c,mat);
@@ -639,9 +752,9 @@ function composeScenery56(m,k){
   m.q([x1,h,z1],[x2,h,z1],[x2,h,z2],[x1,h,z2],c,mat,[x1/4,z1/4,x2/4,z2/4]);
  };
  const treeline=(side,z,x,h,color)=>{
-  const c=side*x,spread=h*.46;
-  m.q([c-spread,0,z],[c+spread,0,z],[c+spread,h,z],[c-spread,h,z],color,19,[0,1,1,0]);
-  m.q([c,0,z-spread],[c,0,z+spread],[c,h,z+spread],[c,h,z-spread],color,19,[0,1,1,0])
+  const c=side*x,spread=h*.46,base=terrainSample67(k*120+z,side,x)-.12;
+  m.q([c-spread,base,z],[c+spread,base,z],[c+spread,base+h,z],[c-spread,base+h,z],color,19,[0,1,1,0]);
+  m.q([c,base,z-spread],[c,base,z+spread],[c,base+h,z+spread],[c,base+h,z-spread],color,19,[0,1,1,0])
  };
  const face=(side,x,y,z,w,h,c)=>{
   m.q([side*x,y,z-side*w/2],[side*x,y,z+side*w/2],[side*x,y+h,z+side*w/2],[side*x,y+h,z-side*w/2],c,6)
@@ -724,6 +837,11 @@ function composeScenery56(m,k){
   }
   B(inland*x,3.02,z0,6.2,.33,21.7,c);
   B(inland*(x-3.08),2.92,z0,.10,.10,21.7,0xffcd8a,6);
+  if(kind==='coast')for(let j=0;j<10;j++){
+   const z=8+j*11.4,x=coastLandline56(k*120+z)-3.4+hashBeauty56(k,j+16)*2.2;
+   const y=terrainSample67(k*120+z,1,x),sz=.72+hashBeauty56(k,j+17)*.89;
+   stone67(m,x,y-.35,z,sz,sz*.88+.51,1+sz*.49,k*81+j,20,0xb5aba0)
+  }
   if(bank?.lake>.52&&v%2===0){
    const a=bank.a-5.5,b=bank.a+27;
    B((a+b)/2,-1.37,z0,b-a,.72,7.2,0x86675b);
@@ -737,6 +855,7 @@ function composeScenery56(m,k){
   for(const side of [-1,1]){
    for(let j=0;j<4;j++){
     const z=15+j*30,q=wrap(k+j+side,3),x=23.8+(q%2)*2.6,h=(q+2)*2.72+(v%3)*.72,c=colors[q];
+    if(blue&&wrap(k+j+side,4)!==0)continue;
     B(side*x,h*.5,z,15,h,25.4,c);
     B(side*x,h+.22,z,15.43,.44,25.83,native?0xf1dab7:0x738b97);
     B(side*(x-7.62),2.47,z,.17,1.01,25.5,native?0x3a7770:blue?0x43659e:accent);
@@ -746,16 +865,31 @@ function composeScenery56(m,k){
      face(side,x-7.53,4.38,z+t,3.01,1.2,0x597e96)
     }
     if(!native&&j%2===0){tower(m,side*(x+21),z+3,18.7,18.66,(j+2)*6.1+hashBeauty56(k,j)*18,0,true);m.at()}
-    if(native&&j%2===0)treeline(side,z,15.44,6.2,0xece5b7);
+    if(native){
+     const X=side*(x-7.66),cornice=native?0xe4c79f:0xa5b8bc;
+     for(let floorY=5.5;floorY<h-.6;floorY+=2.65){
+      B(X,floorY-.97,z,.23,.18,24.6,cornice);
+      for(const tz of [-9.2,-4.6,0,4.6,9.2]){
+       face(side,x-7.76,floorY-1.03,z+tz,1.38,1.59,0x789a9c);
+       B(X-side*.14,floorY+.73,z+tz,.35,.19,1.72,cornice);
+       B(X-side*.10,floorY-.96,z+tz,.34,.17,1.86,cornice);
+      }
+     }
+     if(j%2===0)treeline(side,z,15.44,6.2,0xece5b7)
+    }
    }
   }
+  if(blue)autobahnFields67(m,k);
   if(v===1||v===4){
    const z=56,wall=native?0xddbc8e:0x647c90,roof=native?0x348d84:0x3e6899;
-   B(-15.5,3.72,z,3.3,7.4,2.8,wall);B(15.5,3.72,z,3.3,7.4,2.8,wall);
-   B(0,8.68,z,33.8,1.76,2.7,wall);
-   B(0,9.68,z,34.5,.31,3.21,roof);
-   B(0,8.08,z-1.37,28.4,.074,.08,0xffd8a2,6);
-   banner(m,0,8.83,z-1.36,11.2,1.22,kind==='khujand'?21:kind==='dushanbe'?1:8)
+   if(native)nativePortal67(m,z,wall,roof);
+   else{
+    B(-15.5,3.72,z,3.3,7.4,2.8,wall);B(15.5,3.72,z,3.3,7.4,2.8,wall);
+    B(0,8.68,z,33.8,1.76,2.7,wall);
+    B(0,9.68,z,34.5,.31,3.21,roof);
+    B(0,8.08,z-1.37,28.4,.074,.08,0xffd8a2,6);
+    banner(m,0,8.83,z-1.36,11.2,1.22,8)
+   }
   }
   return
  }
@@ -767,8 +901,16 @@ function composeScenery56(m,k){
   for(let j=0;j<13;j++){
    const z=6+j*8.93,side=j%3===0?1:-1,x=22+hashBeauty56(k,j)*14.5;
    const bank=riverBanks82(k*120+z);
+   if(side<0&&cafeTile67(k)&&z>20&&z<88&&x<32)continue;
    if(side>0&&bank&&x>bank.a-2&&x<bank.b+2)continue;
    treeline(side,z,x,(green?7.8:9.2)+5.4*hashBeauty56(k+3,j),green?0xc9e7b0:0xcde5e4)
+  }
+  if(!green)for(let j=0;j<8;j++){
+   const side=j%3?-1:1,z=9+j*14,x=14.4+hashBeauty56(k,j+81)*3.1;
+   const at=k*120+z,G=terrainSample67(at,side,x)-.18,H=.75+1.1*hashBeauty56(k+1,j+88),r=.65+.48*hashBeauty56(k,j+89);
+   stone67(m,side*x,G,z,r,.9+r*.31,H,k*43+j,20,0x979a94);
+   const a=side*(x-r*.34),b=side*(x+r*.36),y=G+H*.91;
+   m.q([a,y,z-r*.30],[b,y,z-r*.29],[b,y+.09,z+r*.31],[a,y+.06,z+r*.33],0xd7e8ed,14);
   }
   if(v===1||v===4){
    const z0=31+(k%3)*7,d=1,bank=riverBanks82(absolute);
@@ -798,6 +940,20 @@ function composeScenery56(m,k){
    B(side*18.77,5.25,zz,.71,.31,.71,accent);
    if(j%2===0)palm56(m,side*14.8,zz+(j%3)*1.12,6.8+j%4);
   }
+  if(!city){
+   for(let j=0;j<9;j++){
+    const z=7+j*12.8,side2=j%3===0?1:-1,x=15.2+hashBeauty56(k,j+122)*4.5;
+    const base=terrainSample67(k*120+z,side2,x),sz=.74+hashBeauty56(k+1,j+4)*1.12;
+    stone67(m,x*side2,base-.18,z,sz,.8+sz*.72,sz*1.25,k*43+j,21,0xc38b62);
+    if(j%3===0){
+     const c=x*side2+side2*2.28,y=terrainSample67(k*120+z,side2,x+2.28);
+     for(let n=0;n<4;n++){
+      let a=n*TAU/4+j;
+      m.q([c,y,z],[c+.62*cos(a),y+.85,z+.62*sin(a)],[c+.27*cos(a),y+.50,z+.27*sin(a)],[c,y,z],0x7a8050)
+     }
+    }
+   }
+  }
   if(city&&v%2===0)for(let j=0;j<5;j++){
    const y=3.25+j*5.5,w=20.2-j*2.82;
    B(side*(38+j*.71),y,z+12,w,5.52,w*.76,j%2?0xb59b9c:0x94bac6,4);
@@ -812,6 +968,13 @@ function composeScenery56(m,k){
     const zz=7+j*13,xx=23+hashBeauty56(k+side,j)*23.4,h=11+hashBeauty56(k,j+6)*10;
     treeline(side,zz,xx,h,j%2?0xb4de86:0x87c47c)
    }
+   for(let j=0;j<10;j++){
+    const zz=6+j*11.9,x=13.24+hashBeauty56(k+side,j+98)*1.6,h=.65+hashBeauty56(k,j+9)*1.22,c=side*x,y=terrainSample67(k*120+zz,side,x);
+    for(let n=0;n<5;n++){
+     const a=n*TAU/5+k*.17,tip=[c+1.1*cos(a),y+h*.43,zz+1.1*sin(a)],root=[c,y,zz];
+     m.q(root,[c+.57*cos(a)-.18*sin(a),y+h,zz+.57*sin(a)+.18*cos(a)],tip,[c+.57*cos(a)+.18*sin(a),y+h,zz+.57*sin(a)-.18*cos(a)],n%2?0x618343:0x365c33,29)
+    }
+   }
    if(wrap(k+side,4)===0){
     mesa56(m,side*41,z,10,21);mesa56(m,side*48,z+8,16,26);
     for(let j=0;j<4;j++){
@@ -821,6 +984,191 @@ function composeScenery56(m,k){
    }
   }
  }
+}
+// Angular, uneven solid rock; vertices are shared between rings, so there are
+// no holes / floating planar props. The existing granite shader textures it.
+function stone67(m,x,y,z,rx,rz,h,key,mat=20,tone=0x8a8071){
+ const count=6,phase=hashBeauty56(key,11)*TAU,point=(i,j)=>{
+  const n=wrap(i,count),a=n*TAU/count+phase,g=.83+.22*hashBeauty56(key,n+3),v=[1,.78,.36][j];
+  return [x+rx*cos(a)*g*v+.13*rx*sin(j*.9+phase),y+h*([0,.52,.93][j]+(j===0?0:.15*(hashBeauty56(key,n+19)-.55))),z+rz*sin(a)*g*v];
+ };
+ for(let j=0;j<2;j++)for(let i=0;i<count;i++){
+  const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
+  const shade=.87+hashBeauty56(key,i+j*9)*.20,C=color(tone);
+  m.q(a,b,c,d,[C[0]*shade,C[1]*shade,C[2]*shade,1],mat);
+ }
+ for(let i=0;i<count;i++){
+  let a=point(i,2),b=point(i+1,2),c=[x+.13*rx,y+h,z+rz*.09];
+  m.q(a,b,c,c,tone,mat)
+ }
+}
+function mountainCafe67(m,k){
+ // A real stone / timber rest stop nestled in the level excavation.
+ const x=-20.1,z=54,h=3.38,w=5.5,l=10.5,stone=0xb3a48d,wood=0x6f4c2e,trim=0xae8050,
+ roof=0x55423a;
+ const B=(X,Y,Z,W,H,L,C,M=0)=>m.box(x+X,Y,z+Z,W,H,L,C,M);
+ // Foundations end in the slope, not unsupported in the air.
+ B(.3,-.72,0,11.5,1.58,19,0x88887c,20);
+ B(0,.21,0,w+.5,.46,l+.6,stone,37);
+ B(0,1.67,0,w,3.12,l,stone,37);
+ B(w*.524,2.62,0,.125,.24,l+.15,0x8a795e);
+ // Four window bays, warm interior and recessed timber trim. Roadward wall.
+ for(const p of [-3.6,-1.3,1.27,3.6]){
+  B(w*.508,1.82,p,.08,1.35,1.42,0x403e38);
+  B(w*.524,1.83,p,.075,1.14,1.22,0x78674b);
+  B(w*.536,1.82,p,.026,1.04,1.13,0xffcf83,6);
+  B(w*.56,1.82,p,.065,1.13,.075,wood);
+  B(w*.56,1.82,p,.065,.075,1.17,wood);
+  B(w*.58,1.19,p,.30,.12,1.51,trim);
+ }
+ // Approach-facing entrance in the gable end, with porch step.
+ B(0,1.44,-l*.506,1.31,2.42,.10,wood);
+ B(0,1.74,-l*.518,.96,1.1,.06,0xb38c53);
+ for(const d of [-1,1])B(d*.67,1.42,-l*.528,.11,2.56,.10,trim);
+ B(0,.17,-l*.57,1.8,.24,.99,0xb19c80,20);
+ // Sloping wooden roof, gable planks and weathered rafters.
+ for(const side of [-1,1]){
+  const foot=x+side*(w*.5+.67),y=3.05,peak=h+1.56;
+  m.q([foot,y,z-l*.58],[x,peak,z-l*.58],[x,peak,z+l*.58],[foot,y,z+l*.58],roof,14);
+  m.q([foot,y-.12,z+l*.58],[x,peak-.12,z+l*.58],[x,peak-.12,z-l*.58],[foot,y-.12,z-l*.58],wood);
+  for(const e of [-1,1]){
+   const ZZ=z+e*l*.58;
+   beam(m,[foot,y,ZZ],[x,peak,ZZ],.17,.22,trim);
+   m.q([x,peak-.12,z+e*l*.5],[foot+side*-.67,3.22,z+e*l*.5],[x,3.22,z+e*l*.5],[x,3.22,z+e*l*.5],wood);
+  }
+  for(let j=0;j<7;j++){
+   const Z=z-l*.51+j*l*.17;
+   beam(m,[foot,y+.03,Z],[x,peak+.025,Z],.061,.053,0x81705b);
+  }
+ }
+ // Veranda along the roadside with timber posts, fascia and café seating.
+ const porch=4.4;
+ B(porch,.2,0,3.55,.4,l+1.2,0xaa9983,20);
+ B(porch,2.91,0,3.60,.22,l+1.45,wood);
+ B(6.05,2.79,0,.16,.19,l+1.49,trim);
+ for(const d of [-1,0,1]){
+  B(5.93,1.46,d*4.75,.19,2.78,.22,wood);
+  B(5.93,.81,d*4.75,.31,.34,.32,stone);
+  if(d!==0){
+   B(4.52,.52,d*3.10,1.04,.095,1.05,trim);
+   B(4.52,.27,d*3.10,.12,.48,.14,wood);
+   for(const q of [-1,1]){
+    B(4.52,.33,d*3.10+q*.81,.73,.13,.43,trim);
+    B(4.52,.16,d*3.10+q*.81,.12,.32,.14,wood);
+   }
+  }
+ }
+ // Raised dark timber sign with carved "КАФЕ" lettering, not a floating icon.
+ B(6.15,2.47,-2.78,.15,.79,2.52,0x4e3829);
+ const glyphs=[[[0,0],[0,1],[0,.5],[.9,0],[.9,1],[0,.5]],[[0,0],[.5,1],[1,0],[.22,.43],[.78,.43]],[[.5,0],[.5,1],[.08,.8],[.08,.27],[.92,.27],[.92,.8],[.08,.8]],[[1,1],[0,1],[0,0],[1,0],[0,.5],[.8,.5]]];
+ const X=x+6.244,Y=2.16;
+ for(let j=0;j<4;j++){
+  const p=glyphs[j],Z=z-3.85+j*.57;
+  for(let i=0;i<p.length-1;i++){
+   const a=p[i],b=p[i+1];
+   beam(m,[X,Y+a[1]*.57,Z+a[0]*.46],[X,Y+b[1]*.57,Z+b[0]*.46],.052,.052,0xe5cfa3,6)
+  }
+ }
+ // Flower troughs and stone retaining wall break the rigid veranda outline.
+ for(const d of [-1,1]){
+  B(6.22,.38,d*5.4,.72,.43,1.24,0x88634e);
+  B(6.22,.63,d*5.4,.66,.20,1.12,0x53673a);
+  for(let j=0;j<3;j++)B(6.22,.77,d*5.4-.39+j*.38,.19,.19,.21,j%2?0xe99b83:0xe9c48a);
+ }
+}
+// A broad bedrock slab follows the terrain at every ring vertex, with a
+// protruding rim along the roadward face. It never grows freestanding needles.
+function cuttingSlab67(m,k,z,x,rx,rz,relief,key){
+ const ring=(i,level)=>{
+  const a=wrap(i,7)*TAU/7+.37*hashBeauty56(key,5);
+  const spread=[1,.88,.69][level],b=.78+.38*hashBeauty56(key,wrap(i,7)+9);
+  const X=x+rx*cos(a)*spread*b+(level?rx*.10:0),Z=z+rz*sin(a)*spread*b;
+  const base=terrainSample67(k*120+Z,-1,X);
+  const rise=[-.75,relief*.35,relief*.91][level]+(level?.22*relief*hashBeauty56(key,wrap(i,7)+13):0);
+  return [-X,base+rise,Z]
+ };
+ const tint=[0x9d8d7c,0xa69a87,0x898982][wrap(key,3)];
+ for(let row=0;row<2;row++)for(let i=0;i<7;i++){
+  m.q(ring(i,row),ring(i+1,row),ring(i+1,row+1),ring(i,row+1),tint,20)
+ }
+ const top=[-x-.1*rx,terrainSample67(k*120+z,-1,x+.1*rx)+relief,z];
+ for(let i=0;i<7;i++)m.q(ring(i,2),ring(i+1,2),top,top,tint,20);
+}
+// A world-space canopy grows from the actual triangle mesh height, including
+// in bends; crossed textured cards are cheap at mid-distance and don't float.
+// Near deciduous trees also have a tapered solid trunk.
+function woodland67(m,k,z,side,x,h,breadth,tint,mat,slices,solid=false){
+ const r=h*breadth,width=clamp(r,1,6.8);
+ const phase=hashBeauty56(k,Math.round(z*14+x*7))*PI;
+ // Tile-local plant footprints are never clipped by tile boundaries.
+ z=clamp(z,width+1.05,118.95-width);
+ const at=k*120+z,bank=riverBanks82(at);
+ if(side>0&&bank&&x<bank.b+1.2)return;
+ const c=side*x,Y=terrainSample67(at,side,x)-.18;
+ if(solid)frustum56(m,c,Y,z,h*.025,h*.014,h*.42,0x6a5c45,5);
+ for(let j=0;j<slices;j++){
+  const a=phase+j*PI/slices,u=width*cos(a),v=width*sin(a);
+  m.q([c-u,Y,z-v],[c+u,Y,z+v],[c+u,Y+h,z+v],[c-u,Y+h,z-v],tint,mat,[0,1,1,0])
+ }
+}
+function worldPass67(m,k,bridge){
+ const key=k*79,z0=k*120;
+ // Layered rock faces along the cut. Different footprints and silhouettes on
+ // each tile, and every rock is embedded in the actual terrain sampler.
+ for(let j=0;j<8;j++){
+  const z=8+j*14.6+hashBeauty56(k,j)*2.2;
+  for(let row=0;row<2;row++){
+   const n=key+j*11+row,x=16.5+row*12.6+hashBeauty56(n,2)*3.1,rx=2.65+hashBeauty56(n,5)*1.58,rz=3.3+hashBeauty56(n,7)*2.58;
+   if(cafeTile67(k)&&z>19&&z<89&&x<29)continue;
+   cuttingSlab67(m,k,z,x,rx,rz,1.25+hashBeauty56(n,9)*1.8,n);
+  }
+ }
+ // River banks: large embedded irregular rock clusters and small rapids.
+ for(let j=0;j<10;j++){
+  const z=5+j*11.9+hashBeauty56(k,j+15)*1.9,at=z0+z,r=riverBanks82(at);
+  if(!r||r.fade<.5||r.lake>.68)continue;
+  const n=key+j*13;
+  for(const d of [-1,1]){
+   const x=(d<0?r.a:r.b)+d*(.6+hashBeauty56(n,d+5)*.39);
+   if(x<12.2)continue;
+   const ground=terrainSample67(at,1,x),size=.52+.70*hashBeauty56(n,d+2);
+   stone67(m,x,min(ground,r.y)-.3,z,size,.7+size*.43,max(.58,r.y-ground+.55+size*.39),n+d,20,0x999c96);
+  }
+  if(j%2===0&&!bridge&&r.a>12.9&&r.b-r.a>6){
+   const x=mix(r.a,r.b,.28+hashBeauty56(n,5)*.47),y=r.y,sz=.55+.62*hashBeauty56(n,6);
+   stone67(m,x,y-.49,z,sz,.9+sz*.56,.68+sz*.40,n+9,20,0x8b9390);
+   // Stream foam hugs the wake of the boulder; irregular short strokes only.
+   for(let q=0;q<3;q++){
+    const Z=z+.9+q*.59,W=sz*(1.3+.28*q),X=x+(.22-q*.07),Y=y+.014;
+    m.q([max(r.a+.2,X-W),Y,Z],[X-W*.32,Y,Z-.35],[min(r.b-.2,X+W),Y,Z+.42],[X+W*.45,Y,Z+.19],0xa8d2cc,13);
+   }
+  }
+ }
+ // Mixed riparian stands: broadleaf understory, dense irregular poplar
+ // groups near the water, and a few lighter woodland bands on the slope.
+ for(let j=0;j<9;j++){
+  const z=8+j*12.65,r=riverBanks82(z0+z);if(!r||r.fade<.6)continue;
+  const key=k*127+j*19,near=r.b+3.7+hashBeauty56(key,3)*3.1;
+  const tint=[0xd0dcb6,0xe5d9a3,0xbccf9b][wrap(j+k,3)];
+  const thick=.54+hashBeauty56(key,9)*.46;
+  woodland67(m,k,z,1,near,11+6.4*hashBeauty56(key,12),.24,tint,35,3);
+  woodland67(m,k,z+2.7,1,near+2.8,8.8+8.1*hashBeauty56(key,5),.26,tint,35,3);
+  if(thick>.67)woodland67(m,k,z-2.65,1,near+4.9,9+5.4*hashBeauty56(key,6),.24,0xbdd3ae,35,3);
+  woodland67(m,k,z+.25,1,r.b+8.6+hashBeauty56(key,17)*3.8,5.6+4.2*hashBeauty56(key,14),.54,0xc0c998,19,3,true);
+  woodland67(m,k,z+3.7,1,r.b+3.3,1.9+1.5*hashBeauty56(key,15),.72,0xb4c18a,19,2);
+  for(let row=0;row<3;row++){
+   const t=z+(hashBeauty56(key,row+32)-.5)*4.8,x=r.b+17+row*15.6+hashBeauty56(key,row+61)*9;
+   const hue=[0x96b18c,0xc3c79f,0xa7bb91,0x839d81][wrap(k+j+row*3,4)];
+   woodland67(m,k,t,1,x,7.1+6.9*hashBeauty56(key,row+52),.48+hashBeauty56(key,row+54)*.12,hue,19,2);
+   if(row===0&&thick>.79)woodland67(m,k,t+4.3,1,x+7.4,10.8+3.7*hashBeauty56(key,57),.23,0xd0dbb2,35,2);
+  }
+  // Sparse, grounded trees interrupt the left-side fractured rock face.
+  if(j%2===0&&!cafeTile67(k)){
+   const x=26+hashBeauty56(key,80)*15;
+   woodland67(m,k,z,-1,x,4.4+3.7*hashBeauty56(key,83),.49,0x9daa7f,19,2);
+  }
+ }
+ if(!bridge&&cafeTile67(k))mountainCafe67(m,k)
 }
 function hashBeauty56(k,j){
  let x=Math.imul(k*101+j*211+735,0x45d9f3b);

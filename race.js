@@ -3,8 +3,18 @@ let ready=false,camYaw=0,camDistance=0,camFov=60,last=0,accum=0,fps=60,rev=0;
 function resetCam(){normalizeCamera();cameraBlend=null;lastView=null;resetDriveLook();resetCameraFeel();camYaw=angle(player.s)+player.yaw;camDistance=0;camFov=57;rev=0}
 // Time auxiliary passes independently of display refresh and physics.
 let renderSeconds=0;
+// A few entry points (start/home) set state directly. Keep native overlays in
+// sync with the actual screen, including direct test drives and online starts.
+let htmlHome63=null;
+function syncHomeControls63(){
+ const home=state==='home';
+ if(htmlHome63===home)return;
+ htmlHome63=home;
+ window.streetInstall?.showOnHome(home);
+ window.streetFullscreen?.showOnHome(home)
+}
 function rendering(dt){
- normalizeCamera();renderSeconds+=dt;
+ syncHomeControls63();normalizeCamera();renderSeconds+=dt;
  const model=cfg.model;
  const preview=state==='career'&&[1,3].includes(careerPage);
  const look=preview&&browser20.id!==model?snapshotPaint():null;

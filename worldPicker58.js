@@ -15,6 +15,52 @@ const worldCards58=[
  ['ИТАЛИЯ','Серпантин у моря','amalfi','#335581','#ffdcb0','#438982'],
  ['НИДЕРЛАНДЫ','Порт, мосты и краны','rotterdam','#334970','#ffc5a2','#507690']
 ];
+// Preview artwork is derived from the owner's visual concept sheet and
+// labelled as concept art. It is used ONLY in the selector, not in 3D scenes.
+// A procedural fallback remains available while the compact atlas loads.
+const routeConcept63=new Image(),varzobConcept63=new Image(),routeGamePreview64=new Image();
+const routeConceptCells63={0:1,1:6,3:0,4:2,5:7,10:5};
+// In-game preview atlas: eight otherwise unmatched World Tour locations,
+// captured in the actual current WebGL scene using the game's photo mode.
+const routeGameCells64={2:0,6:1,7:2,8:3,9:4,11:5,12:6,13:7};
+const requestedRouteArt63=new WeakSet();
+function requestRouteArt63(img,url){
+ if(!requestedRouteArt63.has(img)){
+  requestedRouteArt63.add(img);img.src=url
+ }
+}
+function drawRouteRaster63(img,sx,sy,sw,sh,x,y,w,h,edge){
+ // Crop inside each contact sheet tile; fit without stretching the photo.
+ const cw=sw-2*edge,ch=sh-2*edge,aspect=w/h,ratio=cw/ch;
+ const rw=ratio>aspect?ch*aspect:cw,rh=ratio>aspect?ch:cw/aspect;
+ ui.drawImage(img,sx+edge+(cw-rw)*.5,sy+edge+(ch-rh)*.5,rw,rh,x,y,w,h)
+}
+function photoRouteCard63(id,x,y,w,h,journey=false){
+ const img=journey?varzobConcept63:routeConcept63,cell=routeConceptCells63[id];
+ if(!journey&&cell==null)return false;
+ requestRouteArt63(img,journey?'varzob-concept63.webp':'route-concept-atlas63.webp');
+ if(!img.naturalWidth)return false;
+ const sw=img.naturalWidth/(journey?1:3),sh=img.naturalHeight/(journey?1:3);
+ const sx=journey?0:Math.floor(cell%3*sw),sy=journey?0:Math.floor(cell/3)*sh;
+ drawRouteRaster63(img,sx,sy,sw,sh,x,y,w,h,journey?0:3);
+ return true
+}
+function gameRouteCard64(id,x,y,w,h){
+ const cell=routeGameCells64[id],img=routeGamePreview64;
+ if(cell==null)return false;
+ requestRouteArt63(img,'route-game-preview64.webp');
+ if(!img.naturalWidth)return false;
+ const sw=img.naturalWidth/4,sh=img.naturalHeight/2;
+ drawRouteRaster63(img,cell%4*sw,Math.floor(cell/4)*sh,sw,sh,x,y,w,h,0);
+ return true
+}
+function drawRouteCard63(id,x,y,w,h){
+ const v=worldCardArt58(id),k=max(w/v.width,h/v.height);
+ if(photoRouteCard63(id,x,y,w,h))return 'concept';
+ if(gameRouteCard64(id,x,y,w,h))return 'game';
+ ui.drawImage(v,x+(w-v.width*k)/2,y+(h-v.height*k)*.30,v.width*k,v.height*k);
+ return false
+}
 const worldArtCache58=new Map();
 function worldCardArt58(id){
  if(worldArtCache58.has(id))return worldArtCache58.get(id);
@@ -174,15 +220,15 @@ function drawWorldPicker58(m){
  const margin=max(24,min(54,W*.035)),w=W-2*margin,ix=margin+18,inner=w-36;
  const title=['Мировой тур','World Tour','Саёҳати ҷаҳонӣ'][cfg.lang]||'Мировой тур';
  const t=(ru,en,tj)=>[ru,en,tj][cfg.lang]||ru;
- box(margin,24,w,672,'#101727f9',24,'#ffffff31');
+ box(margin,24,w,672,gradient(0,24,0,696,'#141619','#080b0ef9'),17,'#ffffff31');
  const label=t('ВЫБОР СТАРТОВОЙ ЛОКАЦИИ','CHOOSE YOUR STARTING LOCATION','ИНТИХОБИ ҶОЙИ ОҒОЗ');
  text(label,ix+6,56,16,'#ffae82');
- text(title,ix+6,91,39,white,'left',false,inner-190);
+ text(title.toUpperCase(),ix+6,91,42,white,'left',true,inner-190);
  action64(W-ix-142,50,142,56,t('Назад','Back','Бозгашт'),close64);
  // New cards first, then the original locations, without changing route IDs.
  const all=places60.map((_,i)=>i).filter(i=>worldCards58[i]);
  const ids=all.filter(i=>i>=7).concat(all.filter(i=>i<7));
- const cols=5,gap=11,card=(inner-(cols-1)*gap)/cols,active=Object.values(buttonDown);
+ const cols=5,gap=10,heroW=min(368,max(272,inner*.265)),heroX=ix+inner-heroW,gridW=heroX-ix-15,card=(gridW-(cols-1)*gap)/cols,active=Object.values(buttonDown);
  text(t('Все локации','All locations','Ҳамаи ҷойҳо')+' · '+ids.length,ix+6,121,16,'#a7b8cc');
  ids.forEach((id,i)=>{
   const title=places60[id],meta=worldCards58[id];if(!title||!meta)return;
@@ -190,20 +236,41 @@ function drawWorldPicker58(m){
   const down=active.some(b=>b.x===a&&b.y===y);
   press66(a,y,card,h,down);
   ui.save();ui.beginPath();ui.roundRect(a,y,card,h,16);ui.clip();
-  const v=worldCardArt58(id),z=max(card/v.width,h/v.height);
-  ui.drawImage(v,a+(card-v.width*z)/2,y+(h-v.height*z)*.30,v.width*z,v.height*z);
-  box(a,y+42,card,h-42,gradient(0,y+42,0,y+h,'#0b122000','#0b1320bb','#0b1320fa'));
+  drawRouteCard63(id,a,y,card,h);
+  box(a,y+32,card,h-32,gradient(0,y+32,0,y+h,'#080a0c00','#080a0cc0','#080a0cf8'));
   if(id>=7){
    box(a+10,y+10,58,20,'#161d31d2',7);
    text(t('НОВАЯ','NEW','НАВ'),a+39,y+20,11,'#fbe2d3','center',false,52)
   }
-  text(title,a+12,y+94,24,white,'left',false,card-24);
-  text(meta[1],a+12,y+117,15,'#c8d1df','left',false,card-24);
+  text(title.toUpperCase(),a+10,y+94,22,white,'left',true,card-20);
+  text(meta[1],a+10,y+117,14,'#ccd2d4','left',false,card-20);
   if(sel){circ(a+card-24,y+24,12,'#ff6b33');strokeWorldCheck58(a+card-24,y+24)}
   ui.restore();
-  box(a+1,y+1,card-2,h-2,down?'#ffffff13':'transparent',15,sel?'#ff935c':'#ffffff35');
+  box(a+1,y+1,card-2,h-2,down?'#ffffff13':'transparent',15,sel?'#ff873c':'#ffffff35');
+  if(sel)box(a+11,y+h-4,card-22,2,'#ff6c24',1);
   ui.restore();tap(a,y,card,h,()=>{m.selected=id;m.error=false});
  });
+ // The selected location has its own hero image and route setup facts,
+ // while all fourteen cards stay together in the same grid (no sub-tab).
+ const selected=worldCards58[m.selected]&&places60[m.selected]?m.selected:0;
+ const selectedMeta=worldCards58[selected];
+ box(heroX,140,heroW,433,'#1a1d21eb',13,'#ffffff2d');
+ ui.save();ui.beginPath();ui.roundRect(heroX+1,141,heroW-2,234,12);ui.clip();
+ const artType=drawRouteCard63(selected,heroX+1,141,heroW-2,234);
+ box(heroX,258,heroW,117,gradient(0,258,0,375,'#080a0c00','#101216f7'));
+ const artLabel=artType==='game'?t('КАДР ИГРЫ','IN-GAME FRAME','АКС АЗ БОЗӢ'):
+  artType==='concept'?t('КОНЦЕПТ ЛОКАЦИИ','LOCATION CONCEPT','КОНСЕПТИ МАКОН'):t('ИЛЛЮСТРАЦИЯ','ILLUSTRATION','ТАСВИР');
+ box(heroX+9,151,min(160,heroW-18),24,'#0a0d10a9',5);
+ text(artLabel,heroX+15,162,12,white,'left',false,min(149,heroW-30));
+ text((places60[selected]||'').toUpperCase(),heroX+16,331,35,white,'left',true,heroW-32);
+ text(selectedMeta[0],heroX+17,359,14,'#ffba91','left',false,heroW-34);
+ ui.restore();
+ text(selectedMeta[1],heroX+16,405,17,white,'left',false,heroW-32);
+ line(heroX+16,429,heroX+heroW-16,429,'#ffffff30',1);
+ text(t('МАРШРУТ','ROUTE','МАСИР'),heroX+16,449,14,'#afb5bc');
+ text(t('Мировой тур','World Tour','Саёҳати ҷаҳонӣ'),heroX+16,480,25,'#65f1c9','left',false,heroW-32);
+ text(t('Выбор сохранится после применения','Saved when you apply','Пас аз сабт интихоб нигоҳ дошта мешавад'),heroX+16,514,14,'#ced3da','left',false,heroW-32);
+ text(t('Можно начать прямо из этой локации','Start directly from this location','Оғоз аз ҳамин ҷой'),heroX+16,540,14,'#ced3da','left',false,heroW-32);
  const chosen=places60[m.selected]||places60[0];
  const by=608,chooseW=172,startW=236,buttonsX=W-ix-chooseW-startW-gap;
  text(t('СТАРТ','START','ОҒОЗ')+'   /   '+chosen,ix+4,617,20,'#ffad7f','left',false,buttonsX-ix-23);
