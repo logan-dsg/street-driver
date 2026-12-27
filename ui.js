@@ -173,6 +173,13 @@ function text(s,x,y,size=22,col=white,align='left',race=false,maxW=1800){
  ui.font=size+'px '+(race?'Race':'Inter')+',sans-serif';ui.textAlign=align;ui.textBaseline='middle';ui.fillStyle=col;ui.fillText(s,x,y,maxW)
 }
 function line(x,y,u,v,c,w=2){ui.strokeStyle=c;ui.lineWidth=w;ui.beginPath();ui.moveTo(x,y);ui.lineTo(u,v);ui.stroke()}
+function driverPanel(x,y,w,h,active,pressed=false){
+ const cut=Math.min(15,h*.2,w*.13);
+ ui.beginPath();ui.moveTo(x+cut,y);ui.lineTo(x+w,y);ui.lineTo(x+w-cut,y+h);ui.lineTo(x,y+h);ui.closePath();
+ ui.fillStyle=active?gradient(x,y,x+w,y+h,'#ff852c','#ec3910'):pressed?'#394957':gradient(x,y,x,y+h,'#202731ed','#0b1018ed');
+ ui.fill();ui.lineWidth=1.4;ui.strokeStyle=active?'#ffbe7b':'#ffffff26';ui.stroke();
+ if(active||pressed)line(x+cut+4,y+2,x+w*.65,y+2,'#ffffff94',1.8)
+}
 function box(x,y,w,h,c,r=0,edge=null){
  ui.beginPath();if(r)ui.roundRect(x,y,w,h,r);else ui.rect(x,y,w,h);ui.fillStyle=c;ui.fill();
  if(edge){ui.lineWidth=1.6;ui.strokeStyle=edge;ui.stroke()}
@@ -344,7 +351,7 @@ function gauge(x,y){
   ui.beginPath();ui.arc(0,0,radius,from,to);ui.strokeStyle=color;ui.lineWidth=width;ui.stroke()
  };
  ui.save();ui.translate(gx,y+8);ui.lineCap='round';
- circ(0,0,85,'#0b1320b8','#ffffff36',1.5);
+ circ(0,0,85,'#090d13ba','#ffffff42',1.5);
  arc(76,first,first+span,'#ffffff36',3);
  for(let i=0;i<=8;i++){
   const a=first+span*i/8,c=Math.cos(a),v=Math.sin(a);
@@ -352,11 +359,11 @@ function gauge(x,y){
  }
  arc(76,first+span*.88,first+span,'#ff614b',3);
  const a=first+span*min(1,rpm);
- if(rpm>.002)arc(76,first,a,red?'#ff614b':'#ff9a63',3);
+ if(rpm>.002)arc(76,first,a,red?'#ff614b':'#52efcc',3);
  line(64*Math.cos(a),64*Math.sin(a),80*Math.cos(a),80*Math.sin(a),'#fff5ec',2.5);
  const gear=car.gear?(spec().motor==='Электро'?'D':car.gear):'R';
  text(gear,0,-32,22,red?'#ff795e':'#ffb085','center',true,55);
- text(Math.round(abs(car.v)*3.6),0,2,62,white,'center',true,106);
+ text(Math.round(abs(car.v)*3.6),0,2,62,red?'#ff915c':'#78ffdf','center',true,106);
  text('КМ/Ч',0,38,13,white,'center');
  box(-35,59,70,3,'#ffffff3a',1.5);
  if(car.dialNos>.003)box(-35,59,70*clamp(car.dialNos,0,1),3,car.charge81>time&&car.gold81?'#ffce53':'#58e7ff',1.5);

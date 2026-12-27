@@ -109,7 +109,7 @@ class PerformanceManager {
  get compact(){return cfg.quality===0||this.level>=8}
  // Fixed resolution percentages win over every automatic quality decision.
  // The "Auto" option uses a preset baseline when adaptation is off.
- get adaptiveResolution(){return !!cfg.auto60&&cfg.adaptiveRes53!==false&&!cfg.resolution}
+ get adaptiveResolution(){return !!cfg.auto60&&cfg.adaptiveRes53===true&&!cfg.resolution}
  get scale(){return !this.adaptiveResolution||this.level<6?1:this.level===6?.92:this.level===7?.83:.75}
  get renderScale(){return [0,.6,.75,.9,1][cfg.resolution]||[.61,.82,1,1][cfg.quality]*this.scale}
  pixelHeightLimit(aspect){

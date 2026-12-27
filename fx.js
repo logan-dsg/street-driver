@@ -266,11 +266,11 @@ function fxScene(cars,dusk){
  if(cfg.particles>1)fx.sprite(add(p.pos,[.12,w*.37,.09]),w*.86,w*.81,p.kind?0xe2be98:0xe4edf8,.21*a,17)
  }
  }
- if(!inStudio)for(let p of layout?streetLights:lamps)if(visible(p,1,135)){
+ if(!inStudio)for(let p of layout?streetLights:lamps)if((dusk>.21||wx.fog>.36||indoor>.1)&&visible(p,1,135)){
  glow.sprite(p,2.4,1.9,0xffbd6e,.44+.42*dusk);
  glow.sprite(p,3,.28,0xffdb96,.59);
  if(cfg.beams&&cfg.quality&&layout&&p[1]>8){
- let base=[p[0],.062,p[2]],axis=cam.slice(0,3),strength=.14+.56*dusk;
+ let base=[p[0],p[1]-9.48,p[2]],axis=cam.slice(0,3),strength=.14+.56*dusk;
  glow.quad(sub(p,mul(axis,.48)),add(p,mul(axis,.48)),add(base,mul(axis,4.7)),sub(base,mul(axis,4.7)),0xffcd86,strength*(wx.fog>.18?.34:.19),18);
  glow.plane(base,[4.2,0,0],[0,0,6.6],0xffbc70,strength*.36,11);
  if(wet)glow.plane(base,[.66,0,0],[0,0,8.7],0xffd08d,wet*strength*.55,11)

@@ -28,7 +28,7 @@ vm.runInContext(`
   W=width;H=720;desk64.options=i;drawUI(true,false);
   for(const b of buttons)assert(b.x>=0&&b.x+b.w<=W&&b.y>=0&&b.y+b.h<=H);
  }
- assert.equal(cfg.adaptiveRes53,undefined);rows[3].find(o=>o.s==='Адаптивное разрешение').fn();assert.equal(cfg.adaptiveRes53,false);
+ assert.equal(cfg.adaptiveRes53,undefined);rows[3].find(o=>o.s==='Адаптивное разрешение').fn();assert.equal(cfg.adaptiveRes53,true);rows[3].find(o=>o.s==='Адаптивное разрешение').fn();assert.equal(cfg.adaptiveRes53,false);
  assert.equal(rows[4].find(o=>o.s==='Мини-карта').v,0);
  rows[4].find(o=>o.s==='Мини-карта').set(2);assert.equal(cfg.minimap54,2);
  assert.equal(rows[5].find(o=>o.s==='Музыка').v,10);

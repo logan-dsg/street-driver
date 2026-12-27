@@ -32,8 +32,8 @@ function castShadows(cars,pose,dusk){
  if(!active){maskCache.owner=null;return}
  const n=perfManager.level>=2?320:[0,384,768,1024][cfg.quality];
  const t=(1-indoor)*(1-dusk);
- const sweep=cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0;
- gl.uniform2f(u.lightSlope,-(.32+1.92*sweep)*t-.16,-1.91*t-.32);
+ const sweep=solarSweep();
+ gl.uniform2f(u.lightSlope,-(.99+1.92*sweep)*t-.16,-1.91*t-.32);
  const cache=maskCache;
  if(state==='play'&&!player.tumbling&&cache.owner===player&&cache.size===n&&
     cache.model===cfg.model&&cache.count===cars.length&&abs(cache.yaw-player.yaw)<.02&&
@@ -100,4 +100,58 @@ function rearMirror(dusk){
  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);
  gl.disable(gl.SCISSOR_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.viewport(0,0,view.width,view.height);
  eye=oldEye;cam=oldCam;lens=oldLens;setup(main,dusk);
+}
+
+// Sun-space depth of the road and its surroundings. MAX keeps the nearest
+// blocker to the sun without a depth attachment or a CPU readback.
+const sunTarget=renderTexture(14);
+const sunDepth=program(`
+layout(location=0) in vec3 pos;layout(location=3) in vec3 st;
+uniform vec3 off,anchor;uniform mat3 basis,axes;
+out vec3 matUV;
+void main(){
+ vec3 p=(basis*pos+off-anchor)*axes;
+ matUV=st;gl_Position=vec4(p/vec3(55.,34.,155.),1.);
+}`,`
+in vec3 matUV;uniform sampler2D foliage;out vec4 depthOut;
+void main(){
+ int k=int(matUV.z+.5);
+ if((k==19||k==28||k==16||k==35)&&texture(foliage,vec2((matUV.x*(k==35?1.:2.)+(k==35?2.:0.))/3.,matUV.y)).a<.47)discard;
+ depthOut=vec4(gl_FragCoord.z);
+}`);
+const solarCache={power:0,owner:null,anchor:[0,0,0],axes:I};
+function solarSweep(){
+ return cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0
+}
+function traceSun(pose,dusk){
+ const c=solarCache,enabled=layout===1&&!inStudio&&cfg.beams&&cfg.quality>=2&&perfManager.level<3&&dusk<.57&&indoor<.98;
+ const strength=enabled?(1-ease((clamp(dusk,.14,.57)-.14)/.43))*(1-.84*wx.rain)*(1-.73*wx.snow)*(1-indoor):0;
+ const sweep=solarSweep(),n=cfg.quality===3?768:448;
+ if(strength>.005&&(c.owner!==player||c.base!==distanceBase||c.n!==n||
+    abs(sweep-c.sweep)>.006||abs(dusk-c.dusk)>.012||hypot(...sub(pose,c.anchor))>10)){
+  const f=unit([.51+sweep,.136-.247*dusk,.973]),x=unit(cross(up,f));
+  c.axes=[...x,...cross(f,x),...f];c.anchor=pose.slice();c.owner=player;c.base=distanceBase;c.n=n;c.sweep=sweep;c.dusk=dusk;
+  sunTarget.bind(n,n);
+  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendEquation(gl.MAX);
+  gl.useProgram(sunDepth.p);const u=sunDepth.u;
+  gl.uniformMatrix3fv(u.axes,false,c.axes);gl.uniform3fv(u.anchor,c.anchor);gl.uniform1i(u.foliage,4);
+  const k=floor(player.s/120);
+  try{
+   for(let j=k-1;j<=k+1;j++){
+    const z=j*120,scenic=landscape();
+    const draw=scenic?scenicPiece(j+Math.round(distanceBase/120)):routePieces[wrap(j,10)];
+    if(draw)draw([0,0,scenic?z70(z+distanceBase)-z70(distanceBase):z],I,u)
+   }
+  }finally{
+   gl.blendEquation(gl.FUNC_ADD);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);sunTarget.end()
+  }
+ }
+ solarCache.power=strength>.005?strength:0;
+ for(const p of [sky,main]){
+  gl.useProgram(p.p);
+  gl.uniform1i(p.u.sunMap,14);
+  gl.uniform1f(p.u.solarPower,solarCache.power);
+  if(strength>.005){gl.uniform3fv(p.u.sunAnchor,c.anchor);gl.uniformMatrix3fv(p.u.sunAxes,false,c.axes)}
+ }
 }

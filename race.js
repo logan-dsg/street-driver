@@ -124,10 +124,12 @@ function renderScene20(dt){
  [from,target,fov]=steadyView(p,from,target,fov,dt,pose);
  }
  bank90=damp(bank90,!menu&&landscape()&&externalCamera(cfg.cam)&&state==='play'&&cfg.shakeOn?-.032*p.steer*ease(speed/36):0,6,dt);
+ solarCache.power=0;
  begin(from,target,fov,dusk,perfManager.renderScale);
  let cars=collectCars(perfManager.compact?145:[194,120,258][cfg.dist60]);
  gl.uniform1f(main.u.studio,inStudio?1:0);
  gl.uniform3f(main.u.pave63,landscape()?(isJourney()?-1:cfg.pave63):0,half63(),pitch63());gl.uniform1f(main.u.freeway,layout===1?1:0); roadProbe(dusk,pose);rearMirror(dusk);castShadows(cars,pose,dusk);optics(cars,pose[1],dusk);
+ traceSun(pose,dusk);
  if(inStudio){
   studioScene(dusk,pose);
   if(state==='garage'&&!desk64.garage){

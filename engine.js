@@ -5,7 +5,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 6.1 Preview';
+document.title='Street Driver 6.3';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 // Avoid multisampling the entire back buffer on memory-constrained devices.
 const limitedGPU=(navigator.deviceMemory>0&&navigator.deviceMemory<=2)||
@@ -65,7 +65,7 @@ function visualFrameAt31(){
 }
 function inTokyo32(){return visualFrameAt31()[5]>.5}
 function setup(p,d){
- gl.useProgram(p.p);let u=p.u;if(u.shaftStrength)gl.uniform1f(u.shaftStrength,!inStudio&&cfg.beams&&cfg.quality>=2&&!perfManager.compact&&perfManager.level<3&&!reflectPass?(cfg.quality===3?1:.7):0);const visual=visualFrameAt31();if(u.tintTour58)gl.uniform4fv(u.tintTour58,!inStudio&&player&&landscape()?skyTint58||plainSky58:plainSky58);if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0,t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
+ gl.useProgram(p.p);let u=p.u;if(u.solarPower)gl.uniform1f(u.solarPower,solarCache.power);const visual=visualFrameAt31();if(u.tintTour58)gl.uniform4fv(u.tintTour58,!inStudio&&player&&landscape()?skyTint58||plainSky58:plainSky58);if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,solarSweep(),t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
 }
 let bank90=0;
 function begin(a,b,fov,d=0,scale=1){
@@ -80,7 +80,7 @@ function begin(a,b,fov,d=0,scale=1){
  ui.setTransform(ww/W,0,0,hh/H,0,0);ui.clearRect(0,0,W,H);
  eye=a;let z=unit(sub(b,a)),x=unit(cross(up,z));cam=compose([...x,...cross(z,x),...z],rot(0,0,bank90));let fy=1/Math.tan(fov*PI/360);lens=[fy*h/w,fy];
  gl.clearColor(.83,.54,.5,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.enable(gl.DEPTH_TEST);setup(main,d);gl.uniform1f(main.u.tunnelLight,indoor);gl.uniform1f(main.u.tm,clock);gl.uniform3fv(main.u.driver,driverPos);gl.uniform1f(main.u.speed,blur);
+ gl.enable(gl.DEPTH_TEST);setup(main,d);gl.uniform1f(main.u.tunnelLight,indoor);gl.uniform1f(main.u.rockOrigin,landscape()?z70(distanceBase):0);gl.uniform1f(main.u.tm,clock);gl.uniform3fv(main.u.driver,driverPos);gl.uniform1f(main.u.speed,blur);
 }
 function color(c){return typeof c=='number'?[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255,1]:c}
 // Every Mesh emits the same two triangles per quad. Share their GPU indices.
