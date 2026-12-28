@@ -35,7 +35,7 @@ function renderScene20(dt){
  const p=player,pose=road(p.s,p.x),speed=abs(p.v),menu=['road63','profile62','tune60','home','garage','catalog','modes','records','options','route','shop','paint','driver','effects','opacity','climate','career','lan'].includes(state);
  const pausedView=typeof pauseRaceView54==='function'?pauseRaceView54():state==='options'&&prev==='pause';
  inStudio=!pausedView&&['career','home','garage','shop','paint','catalog'].includes(state);
- const dusk=inStudio?.06:sun63(duo?.live?duo.clock:time);
+ const dusk=visualDusk67(inStudio?.06:sun63(duo?.live?duo.clock:time),player.s+distanceBase,inStudio);
  sampleWeather(p);
  let target,from,fov,a=angle(p.s);
  driverPos=pose;indoor=wx.cover;blur=cfg.speed63?max((p.flow90||0)*.29,(speed-40)/40):0;

@@ -1,8 +1,19 @@
 'use strict';
 let indoor=0,driverPos=zero,blur=0;
-const air=`
+// Legacy atlas columns 0–2 are intact; additional alpha-tested tree species
+// use columns 3–6. The exact UV mapping is shared by the sun-depth pass.
+const leafUv67=`
+bool foliageMat67(int k){return k==16||k==19||k==28||k==35||k==39||k==40||k==41||k==42;}
+vec2 leafCoord67(vec2 uv,int k){
+ float part=k==35?2.:k==39?3.:k==40?4.:k==41?5.:k==42?6.:0.;
+ float size=(k==16||k==19||k==28)?2.:1.;
+ return vec2((part+mix(.003,size-.003,uv.x))/7.,uv.y);
+}
+`;
+const air=leafUv67+`
 uniform float detail30;uniform vec3 solar60;uniform float tokyo31;uniform vec4 tintTour58;
-#define sun normalize(vec3(.51+solar60.x,.19-.302*dusk,.973))
+uniform vec3 sunDir67;
+#define sun sunDir67
 uniform sampler2D grain;uniform vec4 climate,storm;
 uniform sampler2D sunMap;
 uniform mat3 sunAxes;uniform vec3 sunAnchor;uniform float solarPower;
@@ -51,7 +62,7 @@ vec3 rays(vec3 rd,float distanceToHit){
  // Forward-scattering phase, concentrated toward the sun, plus a low
  // broad lobe. Transmission is exponential and bounded at any step count.
  float phase=.18*smoothstep(.50,.93,mu)+.82*pow(clamp(mu,0.,1.),9.);
- return vec3(1.,.748,.465)*solarPower*phase*(1.-exp(-sum*spacing*(.012+.010*storm.w)));
+ return vec3(1.,.786,.535)*solarPower*phase*(1.-.55*climate.y)*(1.+.42*climate.z)*(1.-exp(-sum*spacing*(.019+.014*storm.w+.023*climate.z)));
 }
 vec3 horizon(vec3 rd){
  float warmth=pow(max(0.,dot(rd,sun)),5.);
@@ -67,7 +78,7 @@ vec3 zenith(vec3 rd){
 const sky=program(cameraGL+`
 out vec2 uv;
 void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(uv,1.,1.);}`,cameraGL+air+`
-in vec2 uv;out vec4 result;uniform float skyTime;
+in vec2 uv;out vec4 result;uniform float skyTime;uniform sampler2D cloudPanorama67;uniform float cloudReady67;
 void main(){
  vec3 r=normalize(cam*vec3(uv/lens,1.));float h=r.y;vec3 col=zenith(r);
  float a=atan(r.x,r.z)/6.2831853;
@@ -93,6 +104,23 @@ void main(){
  vec3 cloudColor=mix(shadowCloud,litCloud,clamp(.22+.66*silver+.14*rim,0.,1.));
  cloudColor+=vec3(.31,.147,.045)*exp(-s*3.3)*rim*(1.-dusk);
  col=mix(col,cloudColor,vapor*.96);
+ // A photographic sky-only panorama on the dome, with a narrow wrap blend.
+ // Separate dynamic sun, fog, weather and sky brightness remain in the shader.
+ if(cloudReady67>.5&&detail30>=0.&&h>-.025){
+  float u=fract(a+.615+skyTime*.00016),v=clamp(.915-asin(clamp(h,0.,1.))*.82,.025,.97);
+  vec3 px=texture(cloudPanorama67,vec2(u,v)).rgb;
+  float seam=1.-smoothstep(.0,.045,min(u,1.-u));
+  if(seam>.001)px=mix(px,.5*(texture(cloudPanorama67,vec2(.025,v)).rgb+texture(cloudPanorama67,vec2(.975,v)).rgb),seam);
+  float density=clamp((max(px.r,px.g)-px.b+.18)*3.1,0.,1.);
+  float sunset=smoothstep(.13,.43,dusk)*(1.-smoothstep(.50,.82,dusk));
+  vec3 natural=mix(px,px*vec3(1.16,.92,.72)+vec3(.06,.024,-.012),sunset*.75);
+  natural=mix(natural,natural*vec3(.16,.22,.37),smoothstep(.48,.92,dusk));
+  natural=mix(natural,horizon(r),1.-smoothstep(.005,.105,h));
+  float useSky=smoothstep(-.022,.045,h)*(.93-.22*storm.w);
+  col=mix(col,natural,useSky);
+  vapor=mix(vapor,density,useSky);cloud=mix(cloud,density,useSky);
+ }
+
  float sunVisible=1.-.93*vapor;
  col+=vec3(1.,.63,.29)*(.13*exp(-s*6.5)+.27*exp(-s*21.))*(1.-.72*dusk)*(1.-.46*vapor)
   +vec3(1.,.92,.73)*sunVisible*(1.-smoothstep(.013,.018,s));
@@ -153,7 +181,7 @@ void main(){
  }
  col+=rays(r,76.)*(1.-.76*col);
  col=max(col,vec3(0.));
- col-=.92*max(col-.80,0.)*smoothstep(.018,.074,s);
+ col-=.36*max(col-.91,0.)*smoothstep(.018,.074,s);
  if(solar60.z>.001)col+=solar60.z*vec3(.09,.74,.58)*exp(-abs(h-.38-.079*sin(a*40.+skyTime*.25))*10.)*(.65+.32*cos(a*280.))*dusk;
  if(solar60.y>.0){float dx=abs(r.x-.16-.021*sin(h*41.)-.012*sin(h*97.));col+=solar60.y*vec3(.65,.77,1.)*(.62+2.*exp(-dx*410.));}
  result=vec4(col*(1.-.46*dusk*dusk),1.);
@@ -209,7 +237,7 @@ void main(){
  float light=1.-tunnelLight*.83;
  int k=int(T.z+.5);
  float sunShade=0.;
- if(solarPower>0.&&mirror<.5&&dist<113.&&k!=6&&k!=7&&k!=8&&k!=10&&k!=11&&k!=17&&k!=18&&k!=27)
+ if(solarPower>0.&&mirror<.5&&dist<113.&&k!=6&&k!=7&&k!=8&&k!=10&&k!=11&&k!=17&&k!=18&&k!=27&&k!=38)
   sunShade=surfaceShadow((P-sunAnchor)*sunAxes,n)*(1.-smoothstep(82.,113.,dist))*solarPower;
  vec3 lit=mix(vec3(.64,.72,.84),vec3(.36,.455,.72),dusk)*(.70+.30*n.y)
   +vec3(1.,.78,.52)*ndl*(.88-.67*dusk)*light*(1.-sunShade*.82);
@@ -465,6 +493,12 @@ void main(){
    float edge=smoothstep(pave63.y-2.26,pave63.y-.34,abs(uv.x*4.)+.62*stain);
    col=mix(col,vec3(.8,.875,.94)*(.72+.37*noise)*(1.-dusk*.61),climate.x*edge);
    col+=vec3(.34,.151,.054)*climate.y*edge;
+   if(climate.x*storm.y>.02){
+    float wheel=fract((uv.x*4.+pave63.y)/max(2.6,pave63.z));
+    float tracks=smoothstep(.055,.17,min(abs(wheel-.26),abs(wheel-.74)));
+    float powder=climate.x*storm.y*tracks*(.18+.28*stain);
+    col=mix(col,vec3(.54,.63,.73)*(.73+.36*noise)*(1.-.53*dusk),powder);
+   }
    col*=1.-climate.z*.19*smoothstep(.35,.75,stain);
    float wheelPath=abs(abs(mod(uv.x*4.,pave63.z)-.5*pave63.z)-.88);
    float scuff=(1.-smoothstep(.08,.51,wheelPath))*(.11+.1*stain);
@@ -523,6 +557,10 @@ void main(){
   float m=length((uv-.5)*2.);alpha*=1.-smoothstep(.52,1.,m);col=C.rgb;
  }else if(k==11){
   float m=length((uv-.5)*2.);alpha*=pow(max(0.,1.-m),2.6);col=C.rgb;
+ }else if(k==38){
+  float across=pow(max(0.,1.-abs(uv.x*2.-1.)),1.65);
+  float breakup=.40+.60*texture(grain,vec2(P.x*7.,(P.z+rockOrigin)*1.2)).r;
+  alpha*=across*breakup;col=C.rgb;
  }else if(k==17){
  vec2 p=uv*2.-1.;
  float tex=texture(grain,uv*.43+P.xz*.058+vec2(tm*.042,tm*.017)).r;
@@ -596,8 +634,24 @@ void main(){
    col=mix(col,bedrock*(.54+.67*pat),stone*.98*rockBlend);
    col+=rockBlend*vec3(.08,.073,.042)*pow(max(0.,dot(view,sun)),6.);
   }
-  if(sandBlend>.001)col*=mix(1.,.95+.05*sin(P.y*5.+pat*3.)+.04*sin(P.y*13.),sandBlend);
+  if(sandBlend>.001){
+   float grain67=texture(grain,stableXZ*.081+vec2(P.y*.047,0.)).r;
+   float band67=.94+.08*sin(P.y*2.1+pat*3.)+.04*sin(P.y*13.);
+   col*=mix(1.,band67*(.86+.28*grain67),sandBlend);
+   float earth=dot(col,vec3(.33,.50,.17));
+   col=mix(col,vec3(earth*1.22,earth*.97,earth*.74),.19*sandBlend);
+   if(detail30>1.5&&dist<140.){
+    float grit67=textureLod(granite,vec2(stableXZ.y+.42*P.x,P.y)*.09,max(0.,log2(max(1.,dist)*.075))).r;
+    col*=mix(1.,.76+.47*grit67,sandBlend*(1.-smoothstep(85.,140.,dist)));
+   }
+  }
   col*=mix(vec3(1.07,1.,.97),vec3(.32,.39,.60),dusk);
+  if(k==30&&climate.x>.01){
+   float powder=climate.x*(.32+.68*storm.y);
+   float settled=(.45+.55*smoothstep(.18,.89,abs(normal.y)))*(.72+.28*pat);
+   vec3 snowCover=vec3(.76,.83,.89)*(.77+.25*max(0.,dot(normal,sun)))*(1.-.52*dusk);
+   col=mix(col,snowCover,powder*settled*.88);
+  }
  }
  if(k==23){
   vec2 waterUV=vec2(P.x,P.z+rockOrigin);
@@ -614,8 +668,8 @@ void main(){
   col+=vec3(1.,.79,.45)*pow(max(0.,dot(wr,sun)),34.)*light*(1.-dusk)*(1.-sunShade);
   col*=1.-.62*dusk;
  }
- if(k==16||k==19||k==28||k==35){
- vec4 leaf=texture(leaves,vec2((uv.x*(k==35?1.:2.)+(k==35?2.:0.))/3.,uv.y));if(leaf.a<.47)discard;
+ if(foliageMat67(k)){
+ vec4 leaf=texture(leaves,leafCoord67(uv,k));if(leaf.a<.47)discard;
  vec3 foliage=leaf.rgb;
  if(k==35){
   float daylight=(1.-dusk)*(1.-.88*storm.x);
@@ -625,7 +679,12 @@ void main(){
   foliage+=leaf.rgb*vec3(.21,.16,.032)*transmission*(1.-sunShade*.7);
  }
  if(k==28)foliage=mix(leaf.rgb,vec3(1.52,.62,.81)*leaf.g+vec3(.29,.055,.072),smoothstep(.15,.34,leaf.g));
- col=foliage*C.rgb*mix(vec3(1.08,1.0,.95),vec3(.40,.53,.72)+tokyo31*vec3(.44,.33,.36),dusk);
+ float backlight=pow(max(0.,dot(-view,sun)),4.)*(1.-dusk)*(1.-.64*storm.x);
+ col=foliage*C.rgb*mix(vec3(1.04,1.03,.86),vec3(.37,.51,.72)+tokyo31*vec3(.44,.33,.36),dusk);
+ col+=foliage*C.rgb*vec3(.38,.27,.07)*backlight*(1.-sunShade*.67);
+ col*=.86+.14*abs(n.y)+.15*ndl;
+ if(k==39)col*=vec3(1.10,1.12,1.15);
+ else if(climate.x*storm.y>.01)col=mix(col,vec3(.66,.74,.81)*(1.-.50*dusk),climate.x*storm.y*smoothstep(.10,.80,1.-uv.y)*.38);
  }
  if(k==5&&detail30>=0.&&dampRoad>.01){
  vec2 at=gl_FragCoord.xy/viewport;
@@ -634,8 +693,8 @@ void main(){
  float grit=textureRoad.r-.5;
  if(storm.x>.04)grit+=storm.x*(texture(grain,roadPos*.16+tm*.17).r-.5)*.36;
  float wetPatch=.66*texture(grain,roadPos*.017).r+.34*texture(grain,roadPos*.057).r;
- float pool=smoothstep(.52,.76,wetPatch+.05*grit);
- vec2 deform=(textureRoad.gb-vec2(128./255.))*vec2(.021,.058)*(1.-.76*pool);
+ float pool=smoothstep(.43,.70,wetPatch+.06*grit);
+ vec2 deform=(textureRoad.gb-vec2(128./255.))*vec2(.010,.029)*(1.-.78*pool);
  float rim=0.;
  if(storm.x>.04&&dist<37.){
   for(int j=0;j<2;j++){
@@ -648,28 +707,28 @@ void main(){
    rim+=ring;deform+=normalize(v+.0001)*ring*vec2(.009,.018);
   }
  }
- vec3 reflected=mirror<-.5?texture(reflections,at+deform).rgb:zenith(r)*.49;
+ vec3 reflected=mirror<-.5?texture(reflections,clamp(at+deform,vec2(.002),vec2(.998))).rgb:zenith(r)*.53;
  if(detail30>1.5&&mirror<-.5&&dist<68.){
    // Rough-surface blur is intentionally anisotropic: the elongated sun
    // glint survives, while whole trees or bridge cables no longer appear
    // as sharp mirror images across normal (non-puddle) asphalt.
-   vec2 stretch=vec2(.003+.009*(1.-pool),.007+.021*(1.-pool))*(.52+f);
+   vec2 stretch=vec2(.002+.006*(1.-pool),.017+.045*(1.-pool))*(.52+f);
    vec3 broad=texture(reflections,at+deform+stretch).rgb+texture(reflections,at+deform-stretch).rgb;
    vec3 blur30=(broad+texture(reflections,at+deform+vec2(-stretch.x,stretch.y)).rgb
      +texture(reflections,at+deform+vec2(stretch.x,-stretch.y)).rgb)*.25;
-   reflected=mix(reflected,blur30,(1.-smoothstep(38.,68.,dist))*(.80-.53*pool));
+   reflected=mix(reflected,blur30,(1.-smoothstep(38.,68.,dist))*(.88-.30*pool));
    col*=1.-.07*pool*dampRoad;
  }
- float slick=clamp(dampRoad*(.043+.19*pow(f,1.4)+.20*pool),0.,.43);
+ float slick=clamp(dampRoad*(.11+.28*pow(f,1.25)+.36*pool),0.,.65);
  if(mirror<-.5){
-  vec3 bright33=max(vec3(0.),reflected-.49);
-  reflected+=bright33*(.19+.20*pool);
-  reflected=mix(vec3(dot(reflected,vec3(.21,.72,.07))),reflected,.90+.13*pool);
+  vec3 bright33=max(vec3(0.),reflected-.30);
+  reflected+=bright33*(.26+.28*pool+.30*tokyo31*dusk);
+  reflected=mix(vec3(dot(reflected,vec3(.21,.72,.07))),reflected,.99+.14*pool);
  }else if(tokyo31>.0){
   float streak33=pow(.5+.5*sin(P.z*.31+grit*.36+uv.x*1.5),4.);
   reflected+=tokyo31*mix(vec3(.14,.54,.89),vec3(1.,.33,.12),step(0.,uv.x))*streak33*smoothstep(.33,1.95,abs(uv.x))*.48;
  }
- col=mix(col*(1.-.19*dampRoad),reflected,slick)+rim*vec3(.19,.21,.24);
+ col=mix(col*(1.-.25*dampRoad),reflected,slick)+rim*vec3(.15,.17,.20);
  // Narrow bright sparkles are modulated by aggregate and lit visibility.
  float sparkle=pow(max(dot(r,sun),0.),36.+textureRoad.r*26.);
  float shinePatch=.26+.74*smoothstep(.35,.67,.66*wetPatch+.34*textureRoad.r);
@@ -689,7 +748,7 @@ void main(){
  col*=1.-occ*fade*shadePower;
  }
  float low=exp(-max(0.,P.y-driver.y)*.092);
- float haze=(.00135+.0014*climate.z+.00054*climate.y+.007*mist)*low*smoothstep(18.,122.,dist);
+ float haze=(.00135+.0038*climate.z+.00054*climate.y+.007*mist)*low*smoothstep(18.,122.,dist);
  float fog=1.-exp(-(.00174+.008*mist+haze)*dist-.000002*dist*dist);
  col+=vec3(1.,.54,.26)*pow(max(0.,dot(-view,sun)),16.)*fog*.14*(1.-.74*dusk);
  vec3 airTone=mix(horizon(-view),vec3(.53,.59,.67)*(1.-.53*dusk),mist*.82);
@@ -700,13 +759,13 @@ void main(){
  if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),tokyo31*(.32+.53*dusk)*(1.-storm.w));
  col=mix(col,airTone,k==27?fog*.68:fog);
  if(solarPower>0.&&mirror<.5){
-  if(k!=6&&k!=7&&k!=11&&k!=18)col*=1.-sunShade*vec3(.20,.16,.12);
+  if(k!=6&&k!=7&&k!=11&&k!=18&&k!=38)col*=1.-sunShade*vec3(.20,.16,.12);
   col+=rays(-view,dist)*max(vec3(0.),1.-.92*col)*(k==5?.66:1.);
  }
  if(k==1)col=mix(col,vec3(.86,.91,.97)*lit,broken60.z*smoothstep(.31,.89,n.y));
  if(k==2&&dents.x>.52){vec2 v=modelPos.xy-vec2(.24,.93);float crack=abs(sin(atan(v.y,v.x)*7.+length(v)*9.));col+=vec3(.4)*step(crack,.036);}
  if(k==6&&modelPos.z>1.5&&broken60.w*modelPos.x>.18)col*=.06;
- if(studio<.5&&k!=6&&k!=7&&k!=11&&k!=18)col*=1.-.19*(1.-dusk)*(1.-tunnelLight)*smoothstep(.39,.62,texture(grain,P.xz*.00082+vec2(tm*.004,tm*.001)).r);
+ if(studio<.5&&k!=6&&k!=7&&k!=11&&k!=18&&k!=38)col*=1.-.19*(1.-dusk)*(1.-tunnelLight)*smoothstep(.39,.62,texture(grain,P.xz*.00082+vec2(tm*.004,tm*.001)).r);
  // Wheel-local polar coordinates rotate with the mesh, including reverse.
  // Approximate angular exposure analytically, without sampling the road or body.
  if(wheelFinish.x>0. && modelPos.x>.012){
@@ -738,7 +797,7 @@ void main(){
  if(rim68>.5&&abs(modelPos.x)>.12&&length(modelPos.yz)<.277)col=mix(col,(rim68<1.5?vec3(.055,.06,.08):rim68<2.5?vec3(.94,.57,.19):rim68<3.5?vec3(.85,.89,.99):vec3(.84,.054,.03))*(.35+col.r),.84);
  if(abs(flash68)>.5&&(flash68>1.5||flash68*modelPos.x>0.)&&abs(modelPos.x)>.595&&abs(modelPos.z)>1.55&&(k==6||k==7||(k==0&&C.r>.87&&C.b<.23)))col=vec3(1.55,.436,.015);
  col+=vec3(.32,.39,.52)*solar60.y;
- result=vec4(col*(k==6||k==7||k==11?1.:1.-.21*dusk*dusk),alpha);
+ result=vec4(col*(k==6||k==7||k==11||k==38?1.:1.-.21*dusk*dusk),alpha);
 }`);
 function texture(slot,name,size,paint,repeat=true,width=size){
  const c=document.createElement('canvas');c.width=width;c.height=size;const g=c.getContext('2d');paint(g,size);
@@ -818,6 +877,7 @@ function panel(m,a,b,c,d,id){
 }
 
 // Generate a leaf atlas once. The trunk and branch silhouettes are part of each crossed card.
+let forestReady67=false;
 const treeAtlas=texture(4,'leaves',512,(g,s)=>{
  g.strokeStyle='#2a2630';g.lineCap='round';
  function branch(x,y,r,h,w){g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(r,h);g.stroke()}
@@ -836,8 +896,22 @@ const treeAtlas=texture(4,'leaves',512,(g,s)=>{
  g.fillStyle='rgb('+floor(15+98*t*t)+','+floor(33+102*t)+','+floor(37+39*t)+')';
  g.beginPath();g.ellipse(x,y,2+rnd()*7,1+rnd()*4,rnd()*PI,0,TAU);g.fill()
  }}
- if(g.canvas)g.drawImage(g.canvas,0,0,512,512,512,0,256,512);
-},false,768);
+ if(g.canvas){
+  g.drawImage(g.canvas,0,0,512,512,512,0,256,512);
+  // Safe per-species fallback while alpha assets load.
+  g.drawImage(g.canvas,0,0,512,512,1024,0,256,512);
+  g.drawImage(g.canvas,0,0,512,512,1280,0,256,512);
+  g.drawImage(g.canvas,0,0,512,512,1536,0,256,512);
+  const x=896;
+  g.fillStyle='#51483c';g.fillRect(x-9,395,18,110);
+  for(let j=0;j<6;j++){
+   const y=70+j*66,w=30+j*17;
+   g.fillStyle=j%2?'#5c776b':'#335245';
+   g.beginPath();g.moveTo(x,y-52);g.lineTo(x-w,y+88);g.lineTo(x+w,y+88);g.closePath();g.fill();
+   g.fillStyle='#d9e8ed';g.beginPath();g.moveTo(x,y-52);g.lineTo(x-w*.85,y+63);g.lineTo(x+w*.85,y+63);g.closePath();g.fill();
+  }
+ }
+},false,1792);
 function uploadPoplar(img){
  const g=treeAtlas.c.getContext('2d');
  g.clearRect(512,0,256,512);g.drawImage(img,512,0,256,512);
@@ -848,7 +922,16 @@ function uploadPoplar(img){
 if(typeof Image!=='undefined'){
  const poplar=new Image();
  poplar.onload=()=>uploadPoplar(poplar);
- poplar.src='poplar.png?v=63'
+ poplar.src='poplar.png?v=63';
+ const forest=new Image();
+ forest.onload=()=>{
+  const g=treeAtlas.c.getContext('2d');g.clearRect(768,0,1024,512);g.drawImage(forest,768,0,1024,512);
+  gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(gl.TEXTURE_2D,treeAtlas.handle);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,treeAtlas.c);
+  gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);forestReady67=true;
+  if(typeof solarCache!=='undefined')solarCache.owner=null
+ };
+ forest.src='foliage67.webp?v=67'
 }
 // HDR studio and street probes are packed as fourth-root encoded RGB.
 {
@@ -876,4 +959,26 @@ if(typeof Image!=='undefined'){
  const stoneImage=new Image();
  stoneImage.onload=()=>uploadGranite(stoneImage);
  stoneImage.src='granite.png?v=63'
+}
+
+
+// Source asset: generated sky-only photograph, used as sky texture, never a
+// pre-rendered street. Neutral fallback is complete even before image load.
+const skyPanorama67=gl.createTexture();
+let skyReady67=false;
+function uploadSky67(img){
+ gl.activeTexture(gl.TEXTURE0+15);gl.bindTexture(gl.TEXTURE_2D,skyPanorama67);
+ if(img)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+ else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([102,151,196,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.generateMipmap(gl.TEXTURE_2D);
+ gl.bindTexture(gl.TEXTURE_2D,graniteMap);gl.activeTexture(gl.TEXTURE0);
+ skyReady67=!!img
+}
+uploadSky67(null);gl.useProgram(sky.p);gl.uniform1i(sky.u.cloudPanorama67,15);
+if(typeof Image!=='undefined'){
+ const img=new Image();img.onload=()=>uploadSky67(img);img.src='sky-panorama67.webp?v=67'
 }

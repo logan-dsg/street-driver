@@ -149,19 +149,20 @@ void main(){
  matUV=st;gl_Position=vec4(p.xy/vec2(55.,34.),-p.z/155.,1.);
 }`,`
 in vec3 matUV;uniform sampler2D foliage;
+${leafUv67}
 void main(){
  int k=int(matUV.z+.5);
- if((k==19||k==28||k==16||k==35)&&texture(foliage,vec2((matUV.x*(k==35?1.:2.)+(k==35?2.:0.))/3.,matUV.y)).a<.47)discard;
+ if(foliageMat67(k)&&texture(foliage,leafCoord67(matUV.xy,k)).a<.47)discard;
  // Fixed-function depth writes; no opaque colour readback.
 }`);
 const solarCache={power:0,owner:null,anchor:[0,0,0],axes:I,valid:false};
-function sunDirection(dusk){return unit([.51+solarSweep(),.19-.302*dusk,.973])}
+function sunDirection(dusk){return unit([.51+solarSweep(),.54-.99*dusk,.973])}
 function solarSweep(){
- return cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0
+ return (cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0)-.30*visualFrameAt31()[3]
 }
 function traceSun(pose,dusk){
  const c=solarCache,enabled=layout===1&&!inStudio&&cfg.beams&&cfg.quality>=2&&perfManager.level<3&&dusk<.57&&indoor<.98;
- const strength=enabled?(1-ease((clamp(dusk,.14,.57)-.14)/.43))*(1-.84*wx.rain)*(1-.73*wx.snow)*(1-indoor):0;
+ const strength=enabled?(1-ease((clamp(dusk,.26,.67)-.26)/.41))*(1-.67*wx.rain)*(1-.73*wx.snow)*(1-indoor):0;
  const sweep=solarSweep(),n=cfg.quality===3?768:448,k=floor(player.s/120);
  if(strength>.005&&(c.owner!==player||c.base!==distanceBase||c.n!==n||c.tile!==k||
     abs(sweep-c.sweep)>.006||abs(dusk-c.dusk)>.012||hypot(...sub(pose,c.anchor))>10)){

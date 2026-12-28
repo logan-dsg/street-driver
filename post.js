@@ -3,7 +3,7 @@
 const grade=program(`
 out vec2 uv;
 void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}`,`
-in vec2 uv;uniform sampler2D scene,halos;uniform vec2 tone62;uniform float shimmer60;uniform vec2 rainLens;uniform float intensity;uniform float velocity;uniform float flare;out vec4 frag;
+in vec2 uv;uniform sampler2D scene,halos;uniform vec2 tone62;uniform float shimmer60;uniform vec2 rainLens;uniform float intensity;uniform float velocity;uniform float flare;uniform vec3 sceneGrade67;out vec4 frag;
 void main(){
  vec2 delta=uv-.5;vec2 d=delta*vec2(1.45,.89);
  float weight=smoothstep(.32,.79,length(d));
@@ -28,7 +28,7 @@ void main(){
  vec3 bloom=textureLod(halos,uv,1.1).rgb*.39+textureLod(halos,uv,2.3).rgb*.38+textureLod(halos,uv,3.65).rgb*.39;
  vec2 offset=vec2(2.5/float(textureSize(halos,0).x),0.);
  vec3 streakGlow=textureLod(halos,uv+offset,1.).rgb+textureLod(halos,uv-offset,1.).rgb;
- a+=intensity*(bloom+light*.15+streakGlow*.095)*(1.-a*.59);
+ a+=intensity*(bloom+light*.19+streakGlow*.13)*(1.-a*.57);
  }
  if(rainLens.x>.02&&weight>.09){
   vec2 grid=uv*vec2(39.,18.);
@@ -46,11 +46,17 @@ void main(){
   }
  }
  float luma30=dot(a,vec3(.2126,.7152,.0722));
- a=mix(vec3(luma30),a,1.055);
+ a=mix(vec3(luma30),a,sceneGrade67.z);
+ // Split-tone colour grading: warm lit surfaces, cool shadow separation,
+ // soft highlight roll-off rather than a flat orange/blue overlay.
+ float shadow67=1.-smoothstep(.04,.48,luma30),high67=smoothstep(.34,.91,luma30);
+ a+=vec3(.8,.17,-.65)*sceneGrade67.x*high67;
+ a+=vec3(-.16,.08,.27)*sceneGrade67.y*shadow67;
+ a=mix(a,smoothstep(vec3(0.),vec3(1.),a),sceneGrade67.y*.38);
  a+=vec3(.001,.009,.021)*(1.-smoothstep(.04,.39,luma30));
  a+=vec3(.019,.007,-.008)*smoothstep(.54,.94,luma30);
- a=(a-.39)*1.046+.395;
- a*=1.-.155*weight;
+ a=(a-.39)*(1.046+sceneGrade67.y*.30)+.395;
+ a*=1.-.10*weight;
  a+=vec3(.0,.088,.15)*flare*weight;
  if(tone62.x==1.)a=mix(a,a*vec3(1.17,1.015,.915)+vec3(.022,.003,.0),.85);
  if(tone62.x==2.)a=a*vec3(.85,1.04,1.16)+vec3(.002,.004,.027);
@@ -85,8 +91,8 @@ function finishFrame(v,boost){
  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,sw,sh);
  if(first&&gl.getError()!==gl.NO_ERROR){disablePost=true;return}
  gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);if(cfg.halo&&!limited)bloomPass();
- gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,cfg.halo&&!limited?9:5);gl.uniform1f(grade.u.intensity,(limited?0:cfg.halo)*(inStudio?.17:.34+.18*visualFrameAt31()[5]));
- gl.uniform2f(grade.u.tone62,filter,exposure);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
+ gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,cfg.halo&&!limited?9:5);gl.uniform1f(grade.u.intensity,(limited?0:cfg.halo)*(inStudio?.17:.39+.24*visualFrameAt31()[5]));
+ gl.uniform3f(grade.u.sceneGrade67,sceneAmbience67[1],sceneAmbience67[2],inStudio?1.055:sceneAmbience67[3]);gl.uniform2f(grade.u.tone62,filter,exposure);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
  gl.uniform1i(grade.u.scene,5);gl.uniform1f(grade.u.velocity,state==='photo'&&focus80?-1:cfg.speed63&&v>0?clamp((v-29)/45+.21*(player.flow90||0),.18*(player.flow90||0),1):0);gl.uniform1f(grade.u.flare,boost?1:0);
  gl.drawArrays(gl.TRIANGLES,0,3)
 }

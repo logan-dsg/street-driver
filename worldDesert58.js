@@ -1,7 +1,7 @@
 'use strict';
 // Authored landmark sequences; one static mesh per road tile. Coordinates are
 // tile-local before highwayMesh63 widens the shoulders and follows the curve.
-const desertBands58=[0x873d32,0xb95038,0xd07146,0xf3b577,0xaf5438,0xc96743,0x8e4433,0xd58250];
+const desertBands58=[0x97644b,0xb77953,0xc78e62,0xe1b181,0xaf7651,0xc18b60,0x9b6c4c,0xcfa079];
 const marqueeFont58={
  A:[0,1,.5,0,.5,0,1,1,.22,.58,.78,.58],
  E:[1,0,0,0,0,0,0,1,0,.5,.77,.5,0,1,1,1],
@@ -138,14 +138,14 @@ function canyonWall58(m,k,d,strength,s){
   const local=s+site-k*120,t=site*.0191;
   const gap=max(0,min(1,(min(local-1140,1620-local))/96));
   const opening=gap*gap*(3-2*gap),base=22+21*opening;
-  const face=base+5.8*sin(t)+2.9*sin(site*.081+d)+1.4*cos(site*.21+level*.59);
+  const face=base+5.8*sin(t)+2.9*sin(site*.081+d)+1.4*cos(site*.21+level*.59)+.72*sin(site*.63+level*1.2);
   const lift=(30+14*sin(t*.61+d*.42)+8*sin(site*.011+d*2))*(.47+.53*strength)*(1-.42*opening);
   const slope=[0,.8,2.4,4.7,6.1,7,12.6,15.5,22][level];
   const y=-3+lift*[0,.13,.23,.35,.405,.51,.70,.83,1][level]+1.1*sin(site*.045+level+.67);
   return [d*(Math.max(17.2,face)+slope),y,site-k*120]
  };
- for(let z=0;z<120;z+=12)for(let i=0;i<8;i++){
-  const s=k*120+z,e=s+12;
+ for(let z=0;z<120;z+=6)for(let i=0;i<8;i++){
+  const s=k*120+z,e=s+6;
   const a=sample(s,i),b=sample(e,i),u=sample(s,i+1),v=sample(e,i+1);
   if(d===1)m.q(a,b,v,u,desertBands58[i],21);else m.q(b,a,u,v,desertBands58[i],21)
  }

@@ -157,6 +157,26 @@ function effects(dt,p){
  }
  for(let m of marks)if(m.life>0)m.life-=dt
 }
+// Wet lamp highlights use a tapered, textured strip that follows the real
+// road stations (rather than a flat plane passing through slopes and bends).
+function tailReflection67(p,side,car,dusk){
+ if(inStudio||p.tumbling||!cfg.reflect||cfg.quality<1||perfManager.compact)return;
+ const water=visualWet67(wet,wx.snow),lamp=p.brake?1:.58;
+ const energy=(.018+.52*water)*lamp*(.52+.63*dusk);
+ if(energy<.023||hypot(...sub(eye,road(p.s,p.x)))>42)return;
+ const reach=2.3+6.9*water+2.3*dusk*water,n=cfg.quality>1?5:3;
+ const sy=sin(p.yaw),cy=cos(p.yaw),tail=2.23*car.size;
+ const point=(along,lateral)=>{const s=p.s+along*cy-lateral*sy,x=p.x+lateral*cy+along*sy;
+  const bound=layout===1?half63(s)-.24:layout===0?5.15:9.5;
+  return road(s,clamp(x,-bound,bound),.047)
+ };
+ for(let j=0;j<n;j++){
+  const a=j/n,b=(j+1)/n,near=-tail-reach*a,far=-tail-reach*b;
+  const wa=.17+.23*water+a*.37,wb=.17+.23*water+b*.37,offset=side*.65;
+  const opacity=energy*Math.pow(1-(a+b)*.5,1.25);
+  glow.quad(point(near,offset-wa),point(near,offset+wa),point(far,offset+wb),point(far,offset-wb),0xff281d,opacity,38)
+ }
+}
 function shadow(p,dusk){
  let car=vehicle(p),m=p.tumbling?rot(angle(p.s)+p.yaw):frameFor(p,true),pos=road(p.s,p.x,.053);
  let x=m.slice(0,3),z=m.slice(6,9);
@@ -178,17 +198,12 @@ function shadow(p,dusk){
  }
  if(p.cop)glow.sprite(local(p,side*.44,1.59,0),1.75,.66,sin(clock*27)*side>0?0xff1535:0x184aff,1);
  if(dot(sub(eye,pos),z)<0){
- if(!inStudio&&wet>.13&&cfg.quality>0&&hypot(...sub(eye,pos))<46){
-  let length33=(.88+wet*.75)*(p.brake?1.22:1);
-  let pool33=add(pos,trans(m,[side*.65,.019,-2.27*car.size-length33*.54]));
-  glow.plane(pool33,mul(x,.48),mul(z,length33),0xff2015,wet*(p.brake?.34:.145)*(.71+.29*dusk));
-  if(cfg.quality>1)glow.plane(pool33,mul(x,.16),mul(z,length33*.76),0xff4027,wet*(p.brake?.25:.09))
- }
+ tailReflection67(p,side,car,dusk);
  if(cfg.quality>1&&p.brake&&!inStudio&&hypot(...sub(eye,pos))<30){
   glow.plane(add(pos,trans(m,[side*.68,.014,-2.55*car.size])),mul(x,.72),mul(z,1.04),0xff1c14,.17+.32*dusk);
  }
- glow.sprite(rear,p.brake?.94:.66,p.brake?.52:.31,0xff1020,p.brake?1:.74);
- glow.sprite(rear,.83,.074,0xff2621,inStudio?.33:.78);
+ glow.sprite(rear,p.brake?.64:.43,p.brake?.31:.20,0xff1722,p.brake?.82:.51);
+ glow.sprite(rear,.57,.055,0xff3024,inStudio?.25:.55);
  if(car.motor!=='Электро'&&(p.boost||p.shift>.08&&p.v>12)){
  let a=p.boost?.82:.36;let c=p.boost?0x3ebfff:0xff7220;
  for(let [x,y] of car.tips)if(side===(Math.sign(x)||1))for(let j=0;j<6;j++)glow.sprite(local(p,x,y,-2.448*car.size-j*a*.275),(.35-j*.042)*(.84+.16*sin(clock*90)),.32-j*.042,c,1)
@@ -207,8 +222,6 @@ function shadow(p,dusk){
  glow.sprite(front,1.02,.85,0xc7eaff,.74*brightness)
  }
  if(wet){
- let tailLight=p.brake?1:.54;
- glow.plane(add(pos,trans(m,[side*.68,.018,-3.24*car.size])),mul(x,.37),mul(z,1.86),0xf21227,tailLight*wet*.42,11);
  glow.plane(add(pos,trans(m,[side*.82,.018,4.38])),mul(x,.42),mul(z,3.8),0xb8dbff,brightness*.54,11)
  }
  if(cfg.quality&&cfg.beams&&hypot(...sub(pos,eye))<54){

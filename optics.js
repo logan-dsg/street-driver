@@ -35,14 +35,16 @@ function mirrorBasis(v,n){
  const h=2*dot(v,n);
  return [v[0]-h*n[0],v[1]-h*n[1],v[2]-h*n[2]]
 }
+// Render-only moisture/ice; never write the wet value consumed by driving.
+function visualWet67(water,snow){return clamp(max(water,.22*snow),0,1)}
 function optics(cars,ground,dusk){
- let u=main.u;
+ let u=main.u;const film=visualWet67(wet,wx.snow);
  gl.uniform2f(u.viewport,view.width,view.height);
- gl.uniform1f(u.dampRoad,wet);gl.uniform1f(u.mist,inStudio?0:wx.fog);
+ gl.uniform1f(u.dampRoad,film);gl.uniform1f(u.mist,inStudio?0:wx.fog);
  gl.uniform1f(u.mirror,0);gl.uniform1f(u.coat,0);gl.uniform1f(u.tint,1);
 
  if(perfManager.compact)return;
- if(inStudio?cfg.quality===0:perfManager.level>=6||wet<.1||!cfg.reflect||cfg.quality<1)return;
+ if(inStudio?cfg.quality===0:perfManager.level>=6||film<.1||!cfg.reflect||cfg.quality<1)return;
  if(!inStudio&&state==='play'&&!player.tumbling&&reusePlanar(ground)){
   gl.uniform1f(u.mirror,-1);return
  }
@@ -54,7 +56,8 @@ function optics(cars,ground,dusk){
  const anchor=[driverPos[0],ground,driverPos[2]];
  eye=add(anchor,mirrorBasis(sub(eye,anchor),normal));
  cam=[...mirrorBasis(cam.slice(0,3),normal),...mirrorBasis(cam.slice(3,6),normal),...mirrorBasis(cam.slice(6,9),normal)];
- let w=floor(view.width*(cfg.quality===3?.6:.34)),h=floor(view.height*(cfg.quality===3?.6:.34));
+ const scale=cfg.quality===3?.60:cfg.quality===2?.36:.34;
+ let w=max(1,floor(view.width*scale)),h=max(1,floor(view.height*scale));
  gl.viewport(0,0,w,h);reflectPass=true;setup(main,dusk);gl.uniform1f(u.mirror,1);
  if(inStudio){
  gl.clearColor(.16,.196,.235,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);drawCar(player,true)

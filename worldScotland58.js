@@ -73,6 +73,20 @@ function sceneScotland58(m,k,id,s,strength){
   }
  }
 
+ // An authored pine corridor between the exposed moor and castle.
+ // Actual trunk and alpha-tested crown geometry uses the terrain height at
+ // each station. The original open Highlands remain on either side.
+ if(s>=120&&s<480&&strength>.55){
+  for(const side of [-1,1])for(let j=0;j<11;j++){
+   const z=5+j*10.4+2.2*h58(k,j+110),x=side*(15.4+6.6*h58(k+side,j+208));
+   const y=worldGround58(absolute+z,Math.abs(x),side)-.08;
+   greenPine67(m,x,z,7.4+7.2*h58(k+16,j+3),y);
+   if(j%2===0){
+    const off=side*(24+12*h58(k+34,j)),zz=Math.min(116,z+3.8);
+    greenPine67(m,off,zz,10.8+6.2*h58(k+21,j),worldGround58(absolute+zz,Math.abs(off),side)-.08)
+   }
+  }
+ }
  // Roofless keep and curtain wall. One large landmark in the sequence
  // per pass; its silhouette starts reading far ahead of the approach.
  if(s>=480&&s<600&&strength>.30){

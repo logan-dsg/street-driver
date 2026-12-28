@@ -1,0 +1,11 @@
+# Street Driver 6.7 — Atmosphere
+The supplied nine driving concepts guided this release. This is a real WebGL2 game build, not composited concept art or a claim of photo-realism.
+
+## Rendering and environment
+- A generated sky-only cloud panorama (113 KB) is mapped to the sky dome. Directional light, sun disc, regional colour, weather, fog and shadow-map ray marching remain dynamic. The sky and stone texture reuse one texture unit in separate passes, including mirror captures; a procedural fallback works before assets load.
+- Generated snow spruce, tropical broadleaf, date palm and evergreen pine alpha textures are packed into a single small atlas (274 KB). Actual terrain-anchored cross-plane meshes with solid trunks share the same UV and alpha-test in the main and sun-depth shaders. Replacing dense procedural branch geometry reduces tree triangle counts. A pine corridor in Scotland, tropical undergrowth, Dushanbe's arched windows and flower planters, finer Arizona strata and snow-covered ground give the existing locations more distinct detail.
+- Region-specific visual tone and auto-time are smoothly blended; manual time, weather selection and Journey progression are untouched. No change to physics or weather simulation. Snow's extra reflectivity is render-only.
+- Actual reduced-resolution planar reflection of geometry, signs, lights, sky and cars is stronger in wet film, anisotropically softened on asphalt. Road-following textured lamp ribbons and selective bloom amplify glow without forcing mirrors on dry asphalt or replacing road geometry. Reflection settings and low-end fallback remain respected.
+- No new maps, no new interface controls, no changes to account/progress, physics, online, audio or camera code. Street Photo / Belvedere retained.
+- 69/69 Node scripts passed in final candidate; tests cover region transition, manual time, light direction, bounded reflection ribbons, atlas limits and low settings. Source file comparisons confirmed protected physics, online, weather and progress code unchanged.
+- Physical OnePlus GPU FPS, power/thermal impact and cross-network multiplayer not measured. Sky texture and foliage cards improve appearance but do not represent full hardware ray tracing.

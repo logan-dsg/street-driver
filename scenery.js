@@ -63,6 +63,42 @@ function visualWeights31(m){
  add(from,1-t);add(to,t);
  return w
 }
+// Visual-only creative direction. Region transitions use the same continuous
+// blend as scenery, but never change physics/weather or player settings.
+const ambienceProfiles67=Object.freeze([
+ [.10,.035,.09,1.085], // city
+ [.12,-.026,.06,1.035], // snow and mountain
+ [.16,.065,.09,1.10], // desert
+ [.24,.025,.13,1.15], // jungle
+ [.32,.045,.09,1.11], // coast
+ [.86,-.012,.12,1.20], // Tokyo
+ [.14,-.022,.07,1.045], // Alps
+ [.13,.052,.08,1.09], // Dubai
+ [.10,.035,.09,1.09], // Dushanbe
+ [.33,.045,.09,1.12], // Miami
+ [.24,.055,.08,1.10], // Autobahn
+ [.19,-.022,.08,1.05], // Norway
+ [.85,.008,.12,1.21], // Las Vegas
+ [.24,.018,.10,1.08], // Scotland
+ [.84,-.013,.12,1.19], // Hong Kong
+ [.17,.067,.10,1.13], // Arizona
+ [.19,-.031,.09,1.06], // Iceland
+ [.34,.047,.09,1.13], // Amalfi
+ [.55,-.005,.08,1.09] // Rotterdam
+]);
+const neutralAmbience67=[.12,0,0,1];
+let sceneAmbience67=neutralAmbience67;
+function atmosphereProfile67(m){
+ const [a,b,t]=visualTransition31(m),A=ambienceProfiles67[a]||neutralAmbience67,B=ambienceProfiles67[b]||A;
+ return A.map((v,i)=>mix(v,B[i],t))
+}
+function visualDusk67(base,m,studio=false){
+ sceneAmbience67=studio||!landscape()?neutralAmbience67:atmosphereProfile67(m);
+ if(studio||!landscape()||isJourney()||cfg.day!==0)return base;
+ // Only the automatic mode gets region-specific times; the explicit time
+ // of day and complete Journey sunset remain untouched.
+ return clamp(mix(base,sceneAmbience67[0],.86),.02,.98)
+}
 function visualProp31(k,z,side,weight){
  if(weight>=.999)return true;
  const h=Math.imul((k*193+Math.round(z*13)+side*491)^370261,1103515245);
@@ -108,36 +144,31 @@ function frustum56(m,x,y,z,r,t,h,col,sides=8,k=0,lean=0){
   m.q(p(i,0),p(i,1),p(i+1,1),p(i+1,0),col,k)
  }
 }
-function fir56(m,x,z,h){
- frustum56(m,x,-.5,z,.24,.14,h*.57,0x584443,5);
- for(let i=0;i<4;i++){
-  let y=.58+i*h*.192,r=h*(.267-i*.045);
-  let peak=[x,y+h*.35,z];
-  for(let b=0;b<14;b++){
-   let tip=n=>{
-    let a=n*PI/7+i*.87,rate=n%2?.62:.94+.13*sin(x+n+i);
-    return [x+cos(a)*r*rate,y+(n%2?.063:.018*sin(n+x))*h,z+sin(a)*r*rate]
-   };
-   let a=tip(b),c=tip(b+1);
-   m.q(a,c,peak,peak,0x173a39);
-   let frost=v=>[mix(v[0],x,.18)*1+.013*cos(b),mix(v[1],peak[1],.18)+.044,mix(v[2],z,.18)];
-   m.q(frost(a),frost(c),peak,peak,0xd0ebf5,20)
-  }
+// Billboard foliage is a real alpha-tested mesh crossing a solid trunk.
+// The three planes preserve silhouette through camera rotation and shadow map.
+function forestCards67(m,x,z,h,halfWidth,mat,y=-.43,lean=0){
+ const w=Math.max(.33,halfWidth),phase=z*.37+x*.13;
+ for(let j=0;j<3;j++){
+  let a=phase+j*PI/3,dx=w*cos(a),dz=w*sin(a);
+  m.q([x-dx,y,z-dz],[x+dx,y,z+dz],
+   [x+dx+lean,y+h,z+dz],[x-dx+lean,y+h,z-dz],0xffffff,mat,[0,1,1,0])
  }
 }
+function fir56(m,x,z,h){
+ frustum56(m,x,-.5,z,.22,.11,h*.48,0x63544a,5);
+ forestCards67(m,x,z,h+.48,Math.min(h*.269,Math.max(.75,abs(x)-10.8)),39)
+}
+function greenPine67(m,x,z,h,y){
+ frustum56(m,x,y-.24,z,Math.max(.15,h*.025),h*.012,h*.59,0x75583b,6);
+ forestCards67(m,x,z,h,Math.min(h*.28,Math.max(.55,abs(x)-10.75)),42,y-.15)
+}
 function palm56(m,x,z,h){
- let lean=sin(x+z)*h*.17;
- frustum56(m,x,-.41,z,h*.031,h*.014,h,0x765438,6,0,lean);
- x+=lean;
- for(let i=0;i<11;i++){
-  let a=i*2.399+z,d=h*(.28+.195*rnd()),l=i%3;
-  let pt=(t,s)=>[x+cos(a)*t*d-sin(a)*s*d,h-.41+(.42*sin(PI*t)-t*l*.23)*d,z+sin(a)*t*d+cos(a)*s*d];
-  let shade=[0x6caa39,0x418442,0x23623a][l];
-  for(let b=0;b<4;b++){
-   let t=b*.25,u=t+.25;
-   m.q(pt(t,-.119*sin(t*PI)),pt(t,.119*sin(t*PI)),pt(u,.119*sin(u*PI)),pt(u,-.119*sin(u*PI)),shade,29)
-  }
- }
+ // Keep the original RNG consumption, so replacing vegetation doesn't
+ // reshuffle any other objects in the deterministic tile.
+ for(let i=0;i<11;i++)rnd();
+ const lean=sin(x+z)*h*.075;
+ frustum56(m,x,-.41,z,h*.025,h*.013,h*.73,0x83664b,6,0,lean*.73);
+ forestCards67(m,x,z,h*1.04,Math.min(h*.277,Math.max(.90,abs(x)-10.7)),41,-.41,lean)
 }
 function riverPoplar(m,k,z,x,h){
  const y=vergeGround53(k,z,1,x,.14);
@@ -148,11 +179,29 @@ function riverPoplar(m,k,z,x,h){
   m.q([x-u,y,z-v],[x+u,y,z+v],[x+u,y+h,z+v],[x-u,y+h,z-v],j===1?0xfff2da:0xd4edc8,35,[0,1,1,0])
  }
 }
-function jungle56(m,x,z,h){
+function jungle56(m,x,z,h,tropical=false){
+ if(tropical){
+  frustum56(m,x,-.40,z,Math.max(.12,h*.031),h*.015,h*.63,0x615242,6);
+  forestCards67(m,x,z,h,Math.min(h*.39,Math.max(.7,abs(x)-10.55)),40);return
+ }
  m.box(x,h*.24,z,.49,h*.54,.49,0x413e33);
  for(let j=0;j<3;j++){
   let a=j*PI/3+z,u=h*.53*cos(a),v=h*.53*sin(a);
   m.q([x-u,-.4,z-v],[x+u,-.4,z+v],[x+u,h,z+v],[x-u,h,z-v],j%2?0x9ef9bd:0xb1ff8d,19,[0,1,1,0])
+ }
+}
+// Broad tropical undergrowth breaks up the plain ground, anchored at the
+// verge's actual height. Low leaves stay clear of the carriageway.
+function jungleFloor67(m,x,z,y,h,key){
+ const shade=[0x537c33,0x3d7132,0x71963c,0x255733,0x66934a];
+ for(let j=0;j<6;j++){
+  const a=j*2.399+key*.72,reach=h*(.58+.43*hashBeauty56(key,j+91));
+  const dx=cos(a),dz=sin(a),wide=reach*.19;
+  const pt=(u,w)=>[x+dx*reach*u-dz*wide*w,y+h*(.64*sin(u*PI*.70)+.19*u),z+dz*reach*u+dx*wide*w];
+  const root=[x,y+.05,z],mid=pt(.55,0),tip=pt(1,0),l=pt(.55,-1),r=pt(.55,1);
+  // Rising midrib and softly curved leaf surface.
+  m.q(root,l,tip,mid,shade[j%shade.length]);m.q(root,mid,tip,r,shade[(j+1)%shade.length]);
+  beam(m,root,mid,.025,.026,0x8b9b42);beam(m,mid,tip,.021,.022,0x9da85f);
  }
 }
 function mesa56(m,x,z,r,h){
@@ -421,11 +470,13 @@ function scenery56(m,side,k,type){
   for(let i=0;i<3;i++){const z=i*40+21,w=visualWeights31(k*120+z)[2];if(visualProp31(k,z,side,w))mesa56(m,side*(53+rnd()*60),z,18+rnd()*23,(27+rnd()*59)*(.56+.44*w))}
   for(let i=0;i<8;i++){const z=i*15+5;if(visualProp31(k,z,side,visualWeights31(k*120+z)[2]))cactus56(m,side*(12.6+rnd()*5),z,2.4+rnd()*3.4)}
  }else if(type===3){
-  for(let i=0;i<19;i++){const z=i*6+3,w=visualWeights31(k*120+z)[3];if(visualProp31(k,z,side,w))jungle56(m,side*(19+rnd()*13),z,(14+rnd()*18)*(.64+.36*w))}
+  for(let i=0;i<19;i++){const z=i*6+3,w=visualWeights31(k*120+z)[3];if(visualProp31(k,z,side,w))jungle56(m,side*(19+rnd()*13),z,(14+rnd()*18)*(.64+.36*w),true)}
   for(let i=0;i<9;i++){
    const z=i*13+6;if(!visualProp31(k,z,side,visualWeights31(k*120+z)[3]))continue;
    palm56(m,side*(12+rnd()*5),z,8+rnd()*9);
-   jungle56(m,side*(11.8+rnd()*3),z+4,3.7+rnd()*4)
+   jungle56(m,side*(11.8+rnd()*3),z+4,3.7+rnd()*4,true);
+   const xx=13.15+1.35*hashBeauty56(k,i+73),zz=z+1.7,y=terrainSample67(k*120+zz,side,xx)-.07;
+   jungleFloor67(m,side*xx,zz,y,1.29+1.20*hashBeauty56(k,i+12),k*37+i+side)
   }
  }else{
   for(let i=0;i<(side<0?11:3);i++){const z=6+i*(side<0?10:42);if((!railCrossing||abs(z-60)>=17)&&visualProp31(k,z,side,visualWeights31(k*120+z)[4]))palm56(m,side*(13+rnd()*7),z,8+rnd()*7)}
@@ -856,7 +907,7 @@ function composeScenery56(m,k){
    for(let j=0;j<4;j++){
     const z=15+j*30,q=wrap(k+j+side,3),x=23.8+(q%2)*2.6,h=(q+2)*2.72+(v%3)*.72,c=colors[q];
     if(blue&&wrap(k+j+side,4)!==0)continue;
-    B(side*x,h*.5,z,15,h,25.4,c);
+    B(side*x,h*.5,z,15,h,25.4,c,native?37:0);
     B(side*x,h+.22,z,15.43,.44,25.83,native?0xf1dab7:0x738b97);
     B(side*(x-7.62),2.47,z,.17,1.01,25.5,native?0x3a7770:blue?0x43659e:accent);
     face(side,x-7.71,.26,z,22.3,1.77,0xb6a08f);
@@ -866,6 +917,29 @@ function composeScenery56(m,k){
     }
     if(!native&&j%2===0){tower(m,side*(x+21),z+3,18.7,18.66,(j+2)*6.1+hashBeauty56(k,j)*18,0,true);m.at()}
     if(native){
+     // Recessed dark glazing and warm carved arch surrounds break up the
+     // bright blank façades. Flower beds have real geometry behind guardrail.
+     for(const t of [-7.6,0,7.6]){
+      const Xw=side*(x-7.79),Xf=side*(x-7.88),Y=.40,Z=z+t;
+      m.q([Xw,Y,Z-1.44],[Xw,Y,Z+1.44],[Xw,1.74,Z+1.44],[Xw,1.74,Z-1.44],0x395666,37);
+      B(Xf,1.08,Z-1.44,.18,1.58,.20,0xe8cda4);
+      B(Xf,1.08,Z+1.44,.18,1.58,.20,0xe8cda4);
+      B(Xf,1.04,Z,.12,1.50,.07,0xad997d);
+      for(let n=0;n<7;n++){
+       const f=PI*n/7,g=PI*(n+1)/7;
+       m.q([Xf,1.70+.61*sin(f),Z+1.44*cos(f)],[Xf,1.70+.61*sin(g),Z+1.44*cos(g)],
+           [Xf,1.70+.79*sin(g),Z+1.65*cos(g)],[Xf,1.70+.79*sin(f),Z+1.65*cos(f)],0xe8c69a,37);
+       m.q([Xw,1.70,Z],[Xw,1.70+.61*sin(f),Z+1.44*cos(f)],[Xw,1.70+.61*sin(g),Z+1.44*cos(g)],[Xw,1.70,Z],0x496273,37)
+      }
+     }
+     const bed=side*12.9,ZZ=z+4;
+     B(bed,.42,ZZ,1.31,.30,5.9,0xb9a487,37);
+     B(bed,.59,ZZ,1.19,.07,5.68,0x57623d);
+     for(let n=0;n<9;n++){
+      const Z=ZZ-2.45+n*.60,Xf=bed+side*.20*sin(n*7.1+v),Y=.73+.12*sin(n*2.7),c=n%3?0xe33143:0xf9b847;
+      m.q([Xf-.14,Y-.10,Z],[Xf+.14,Y-.10,Z],[Xf+.11,Y+.15,Z],[Xf-.12,Y+.15,Z],c);
+      m.q([Xf,Y-.10,Z-.14],[Xf,Y-.10,Z+.14],[Xf,Y+.15,Z+.11],[Xf,Y+.15,Z-.12],c)
+     }
      const X=side*(x-7.66),cornice=native?0xe4c79f:0xa5b8bc;
      for(let floorY=5.5;floorY<h-.6;floorY+=2.65){
       B(X,floorY-.97,z,.23,.18,24.6,cornice);

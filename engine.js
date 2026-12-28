@@ -5,7 +5,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 6.6';
+document.title='Street Driver 6.7';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 // Avoid multisampling the entire back buffer on memory-constrained devices.
 const limitedGPU=(navigator.deviceMemory>0&&navigator.deviceMemory<=2)||
@@ -65,7 +65,7 @@ function visualFrameAt31(){
 }
 function inTokyo32(){return visualFrameAt31()[5]>.5}
 function setup(p,d){
- gl.useProgram(p.p);let u=p.u;if(u.solarPower)gl.uniform1f(u.solarPower,solarCache.power);const visual=visualFrameAt31();if(u.tintTour58)gl.uniform4fv(u.tintTour58,!inStudio&&player&&landscape()?skyTint58||plainSky58:plainSky58);if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,solarSweep(),t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
+ gl.useProgram(p.p);let u=p.u;if(u.solarPower)gl.uniform1f(u.solarPower,solarCache.power);if(u.sunDir67)gl.uniform3fv(u.sunDir67,sunDirection(d));const visual=visualFrameAt31();if(u.tintTour58)gl.uniform4fv(u.tintTour58,!inStudio&&player&&landscape()?skyTint58||plainSky58:plainSky58);if(u.tokyo31)gl.uniform1f(u.tokyo31,visual[5]);if(u.detail30)gl.uniform1f(u.detail30,perfManager.compact?-1:cfg.quality);if(u.solar60){let t=time-(player?.bolt??-9);gl.uniform3f(u.solar60,solarSweep(),t>=0&&t<.37?exp(-7*t):0,visual[6])}if(u.climate)gl.uniform4f(u.climate,visual[1],visual[2],visual[3],visual[4]);if(u.storm)gl.uniform4f(u.storm,wx.rain,wx.snow,wx.dust,wx.fog);gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);gl.uniform1f(u.dusk,d)
 }
 let bank90=0;
 function begin(a,b,fov,d=0,scale=1){
@@ -154,5 +154,11 @@ class Mesh{
 }
 
 function backdrop(d){
- gl.depthFunc(gl.LEQUAL);gl.depthMask(false);setup(sky,d);gl.uniform1f(sky.u.skyTime,clock);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.useProgram(main.p)
+ gl.depthFunc(gl.LEQUAL);gl.depthMask(false);setup(sky,d);gl.uniform1f(sky.u.skyTime,clock);gl.bindVertexArray(null);
+ // Sky and main use mutually exclusive textures on the last guaranteed slot.
+ // Keep all existing main-material bindings intact for following passes.
+ gl.activeTexture(gl.TEXTURE0+15);gl.bindTexture(gl.TEXTURE_2D,skyPanorama67);
+ gl.uniform1f(sky.u.cloudReady67,skyReady67?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindTexture(gl.TEXTURE_2D,graniteMap);gl.activeTexture(gl.TEXTURE0);
+ gl.depthMask(true);gl.depthFunc(gl.LESS);gl.useProgram(main.p)
 }
