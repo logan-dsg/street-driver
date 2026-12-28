@@ -237,6 +237,207 @@ function shadow(p,dusk){
  if(p.brake||p.boost)glow.plane(add(pos,trans(m,[side*.78,.018,-2.73])),mul(x,.91),mul(z,1.73),p.boost?0x1e9aff:0xff1618,.36)
  }
 }
+// Region-specific visual ambience. Values correspond to petals, foliage,
+// pollen, street steam, dry dust, coastal/forest mist, and birds. Original
+// driving, weather, RNG streams and persistent state are never modified.
+const envProfiles68=Object.freeze([
+ [.30,.36,.30,.18,.10,.10,.45], // generic city
+ [0,.05,.06,0,.04,.18,.18], // alpine
+ [0,.02,.06,0,.88,.04,.10], // desert
+ [.03,.93,.92,0,.06,.82,.75], // jungle
+ [.04,.30,.28,0,.10,.57,1], // coast
+ [1,.13,.09,.88,.03,.10,.08], // Tokyo
+ [0,.04,.06,0,.04,.30,.15], // Alps
+ [.01,.06,.09,.08,.62,.07,.22], // Dubai
+ [.33,.46,.37,.10,.16,.12,.62], // Dushanbe
+ [.10,.44,.38,.05,.09,.72,.95], // Miami
+ [.05,.43,.72,0,.20,.12,.58], // Autobahn
+ [0,.04,.08,0,.05,.25,.20], // Norway
+ [.02,.07,.11,.39,.44,.06,.12], // Vegas
+ [.02,.66,.75,0,.04,.85,.68], // Scotland
+ [.24,.10,.11,.64,.02,.35,.26], // Hong Kong
+ [0,.015,.14,0,1,.03,.11], // Arizona
+ [0,.01,.05,0,.08,.69,.57], // Iceland
+ [.06,.30,.32,.01,.05,.65,.84], // Amalfi
+ [.05,.16,.10,.40,.03,.44,.55] // Rotterdam
+]);
+function envProfile68(m){
+ const [a,b,t]=visualTransition31(m),A=envProfiles68[a]||envProfiles68[0],B=envProfiles68[b]||A;
+ return A.map((v,i)=>mix(v,B[i],t))
+}
+function fxHash68(cell,slot,salt=0){
+ let n=Math.imul(cell+8191,0x45d9f3b)^Math.imul(slot+127,0x27d4eb2d)^Math.imul(salt+61,0x165667b1);
+ n=Math.imul(n^(n>>>16),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296
+}
+function ambientBudget68(){
+ if(!cfg.particles||perfManager.compact||perfManager.level>=6)return 0;
+ return perfManager.level>=3||cfg.quality===0?1:cfg.particles===1?1:cfg.particles===2?2:3
+}
+function fxShape68(batch,p,w,h,angle,col,opacity,mat){
+ const c=cos(angle),s=sin(angle),X=cam.slice(0,3),Y=cam.slice(3,6);
+ batch.plane(p,add(mul(X,w*c),mul(Y,w*s)),add(mul(X,-h*s),mul(Y,h*c)),col,opacity,mat)
+}
+function ambientParticles68(dusk,profile,detail){
+ const m=player.s+distanceBase,base=Math.floor((m-24)/12),last=Math.floor((m+91)/12);
+ const dry=1-clamp(visualWet67(wet,wx.snow),0,1),outside=1-wx.cover;
+ const wind=.66+.58*(wx.gust||.4),blown=Math.max(wx.dust,profile[4]*dry*.55),snow=wx.snow;
+ for(let cell=base;cell<=last;cell++){
+  for(let i=0;i<detail;i++){
+   const h=fxHash68(cell,i,11),j=fxHash68(cell,i,12),v=fxHash68(cell,i,13),t=wrap(clock*(.12+.13*h)+j,1);
+   const station=cell*12+v*12+wind*(t-.5)*8,s=station-distanceBase,rel=station-m;
+   const distFade=ease((rel+23)/12)*(1-ease((rel-63)/25));
+   const fade=sin(PI*t)*distFade*outside;
+   if(fade<.025)continue;
+   const sign=h<.5?-1:1,half=half63(s),w=fxHash68(cell,i,14);
+   const x=sign*(half*(1.17-1.85*t)+.52*sin(clock*.5+j*8)),y=.15+(1-t)*(1.15+2.5*w);
+   const p=road(s,x,y);
+   const petal=profile[0]*(1-.65*wx.rain)*(1-snow),leaf=profile[1]*(1-.82*snow);
+   // Distinct falling surfaces, gently tumbling in perspective; no camera overlay.
+   if(petal>.025&&visible(p,.34,87)){
+    const sz=.064+.072*w;
+    fxShape68(fx,p,sz,sz*(.70+.3*j),clock*(1.9+h)+j*TAU, [1,.56+.24*v,.72+.19*v],petal*fade*.87,44)
+   }
+   if(leaf>.025){
+    const p2=road(s+1.9*j,clamp(x+sign*1.25,-half-1.5,half+1.5),y*.66);
+    if(visible(p2,.44,87)){
+     const size=.105+.092*h;
+     fxShape68(fx,p2,size,size*(.53+.25*w),clock*(1.35+j)+h*TAU,
+      v<.44?0xa9b741:v<.78?0xd09b4a:0x6f933f,leaf*fade*.92,43)
+    }
+   }
+   // Warm sunlit pollen and firefly-like points are restrained to green places.
+   const sunlight=profile[2]*(1-.78*wx.rain)*(1-snow);
+   if(sunlight>.035&&rel<55){
+    const px=sign*(half*.88-1.5+j*3.2),py=.28+1.8*w+.26*sin(clock*1.7+h*TAU);
+    const mote=road(s+.9,px,py),shine=(.55+.45*sin(clock*2.1+j*TAU)**2)*fade;
+    if(visible(mote,.12,58))glow.sprite(mote,.025+.032*v,.025+.032*v,
+      dusk>.65?0xc2eb8b:0xffdda0,sunlight*shine*(dusk>.65?.62:.34),11)
+   }
+  }
+  // Sparse atmosphere layers at road stations. Depth-tested, feathered
+  // billboards stay low so sight lines and the HUD remain readable.
+  const h=fxHash68(cell,0,77),j=fxHash68(cell,0,78),t=wrap(clock*.105+h,1);
+  const s=cell*12+5.9-distanceBase,rel=s-player.s;
+  const edge=sin(PI*t)*ease((rel+20)/13)*(1-ease((rel-64)/24))*outside;
+  if(edge<.03)continue;
+  const side=j<.5?-1:1,half=half63(s);
+  if(blown>.045){
+   const p=road(s+(t-.5)*10,side*(half+1.35)-side*t*3.6,.23+.40*t);
+   if(visible(p,5.6,90))fx.sprite(p,2.4+2.7*t,.34+.46*t,0xdbab70,blown*edge*.28,45)
+  }
+  if(snow>.08){
+   const p=road(s+wind*(t-.5)*8,side*(half+.30)-side*t*2.7,.20+.48*t);
+   if(visible(p,5,90))fx.sprite(p,2.25+2.35*t,.33+.38*t,0xdbeaf8,snow*edge*.19,45)
+  }
+  const softMist=profile[5]*(.15+.52*wx.fog+.23*wet)*(1-.55*wx.dust);
+  if(softMist>.034&&cell%2===0){
+   const p=road(s+(t-.5)*7,side*(half*.62+j*2.3),.4+.58*t);
+   if(visible(p,7,93))fx.sprite(p,3.1+3*t,.60+.66*t,dusk>.55?0x7896a5:0xdfe3cd,softMist*edge*.21,45)
+  }
+  const steam=profile[3]*(.15+.65*wet+.26*dusk);
+  if(steam>.045&&cell%5===0){
+   const p=road(s,side*(half+1.8)+wind*t*.55,.25+2.6*t);
+   if(visible(p,3,85))fx.sprite(p,.38+.83*t,.70+1.0*t,dusk>.55?(side>0?0xa6cde6:0xc6a2d1):0xdde7eb,steam*edge*.27,45)
+  }
+ }
+ // Coastal/forest birds now share the existing FX batch rather than requiring
+ // two separate draw calls for every wing. The flock is anchored in route space.
+ if(profile[6]>.15&&dusk<.76&&wx.rain<.64&&snow<.30){
+  const cell=Math.floor((m+55)/156),t=wrap(clock*.029+fxHash68(cell,0,91),1);
+  const s=cell*156+35-distanceBase,rel=s-player.s;
+  const alpha=profile[6]*outside*sin(PI*t)*ease((rel+25)/22)*(1-ease((rel-119)/48));
+  if(alpha>.028)for(let i=0;i<min(7,detail*3);i++){
+   const a=i*.37+clock*.71,x=(t-.5)*49+(i%3-1)*2.7,sz=.43+.12*(i%3);
+   const p=road(s+i*3.4,x,13.5+1.9*sin(a));
+   if(!visible(p,2,165))continue;
+   const wing=sz*(.72+.28*sin(clock*5.7+i)),flap=sz*.55*sin(clock*5.7+i);
+   for(const side of [-1,1])fx.quad(p,add(p,[side*wing,flap,-.14*sz]),add(p,[side*wing*.46,flap*.6,.24*sz]),p,0x333c49,alpha,14)
+  }
+ }
+}
+// A local visual-only wheel wake. Spray rises from the actual rear tyre
+// stations, trails behind the car and decays instead of moving the car.
+function wheelWake68(cars,dusk,profile,detail){
+ const film=visualWet67(wet,wx.snow),snow=wx.snow;
+ const dryDust=profile[4]*(1-film)*(.09+.43*wx.dust);
+ const strength=Math.max(film,snow*.78,dryDust);
+ if(strength<.04||wx.cover>.9)return;
+ let remaining=detail>=2?5:2;
+ for(const p of cars){
+  if(!remaining)break;
+  const speed=abs(p.v||0);
+  if(p.tumbling||speed<6||hypot(...sub(road(p.s,p.x),eye))>40||!visible(road(p.s,p.x),5,43))continue;
+  remaining--;const car=vehicle(p),sign=Math.sign(p.v)||1,force=ease((speed-6)/23)*strength;
+  const dir=cos(p.yaw),yaw=sin(p.yaw),count=detail>=2?5:3;
+  const tail=car.axles[0]*car.size;
+  for(const side of [-1,1])for(let j=0;j<count;j++){
+   const rnd=fxHash68(Math.round(p.x*16),j,side*9+18),a=wrap(clock*1.38+j/count+rnd*.11,1);
+   const along=tail-sign*(.18+a*(2.7+min(speed,48)*.12)),sx=side*(car.width*.81+a*(.53+force*.85));
+   const s=p.s+along*dir-sx*yaw,xx=p.x+sx*dir+along*yaw;
+   const x=clamp(xx,-half63(s)+.07,half63(s)-.07),height=.12+(.32+force*.56)*sin(PI*a*.74);
+   const at=road(s,x,height),fade=(1-a)*(1-wx.cover)*force;
+   if(!visible(at,2,49))continue;
+   const rgb=snow>.13?0xe7f1f9:film>.15?0xc6d9e6:0xe0bc84;
+   fx.sprite(at,.31+a*.99,.19+a*.52,rgb,fade*(snow>.13?.49:film>.15?.45:.25),45);
+   if(film>.18&&detail>=2&&j%2===0){
+    const q=road(s+.1,x,height+.12);
+    fxShape68(glow,q,.035+.017*rnd,.10+.10*a,.5*side,0xd8ecff,fade*.43,11)
+   }
+  }
+ }
+}
+// Project an offshore effect with the *same* bounded cross-section rotation
+// used by highwayMesh63; ordinary road(s,x) is not used far from the lanes.
+function sceneryPoint68(absolute,x,y){
+ const s=absolute-distanceBase,w=half63(s),a=yaw63(absolute),shifted=x+w-10,b=clamp(shifted,-w-11,w+11);
+ return [bend63(absolute)+shifted+b*(cos(a)-1),rise63(absolute)+y,z70(absolute)-z70(distanceBase)-b*sin(a)]
+}
+function coastSurface68(absolute,offset){
+ if(extraTour58()){
+  const id=city60(absolute),water=tourWater58(absolute);
+  if((id!==11&&id!==12)||!water||water[2]<.78)return null;
+  return [water[0]+offset,water[1]-rise63(absolute)]
+ }
+ if(zoneAt(absolute)!==4||visualWeights31(absolute)[4]<.9||riverBanks82(absolute))return null;
+ const x=coastLandline56(absolute)+offset;
+ return [x,terrainSample67(absolute,1,x)]
+}
+function seaSurf68(dusk,detail){
+ if(detail<2)return;
+ const absS=player.s+distanceBase,cell=Math.floor((absS-20)/11);
+ for(let j=0;j<11;j++){
+  const a=(cell+j)*11+1.2,b=a+8;
+  const t=wrap(clock*.28+fxHash68(cell+j,0,124),1),offset=.55+4.2*(1-t);
+  const l=coastSurface68(a,offset),r=coastSurface68(b,offset);
+  if(!l||!r)continue;
+  const o=coastSurface68(a,offset+.72),p=coastSurface68(b,offset+.72);if(!o||!p)continue;
+  const A=sceneryPoint68(a,l[0],l[1]+.07),B=sceneryPoint68(a,o[0],o[1]+.07),
+        C=sceneryPoint68(b,p[0],p[1]+.07),D=sceneryPoint68(b,r[0],r[1]+.07);
+  if(visible(A,9,145))fx.quad(A,B,C,D,0xd5edf1,sin(PI*t)*(.23+.22*wx.gust),47)
+ }
+}
+function lighthouseFX68(dusk){
+ if(!cfg.tour60||dusk<.27||!cfg.beams||cfg.quality<1)return;
+ const k=Math.floor((player.s+distanceBase)/120);
+ for(let j=k-1;j<=k+2;j++){
+  if(wrap(j,11)!==3||city60(j*120+60)!==4||railSite60(j))continue;
+  const s=j*120+63,local=s-distanceBase,a=yaw63(s),w=half63(local),x=41.5+w-10,b=clamp(x,-w-11,w+11);
+  const p=[bend63(s)+x+b*(cos(a)-1),rise63(s)+roadGround68(j,63,1,41.5)+16.15,z70(s)-z70(distanceBase)-b*sin(a)];
+  if(!visible(p,31,170))continue;
+  const angle=clock*.48+j*.7,dx=cos(angle),dz=sin(angle);
+  const far=[p[0]+dx*37,p[1]-.75,p[2]+dz*37],strength=(.20+.46*dusk)*(.29+.71*wx.fog);
+  glow.sprite(p,.47,.46,0xffe5b4,.45+.4*dusk);
+  for(const axis of [[-dz,0,dx],[0,1,0]]){
+   glow.quad(sub(p,mul(axis,.16)),add(p,mul(axis,.16)),add(far,mul(axis,3.1)),sub(far,mul(axis,3.1)),0xffe0aa,strength*.17,18)
+  }
+ }
+}
+function environmentFX68(cars,dusk){
+ if(!landscape()||inStudio||wx.cover>.93||!['play','pause','photo','finish','replay'].includes(state))return;
+ const detail=ambientBudget68();if(!detail)return;
+ const profile=envProfile68(player.s+distanceBase);
+ ambientParticles68(dusk,profile,detail);wheelWake68(cars,dusk,profile,detail);seaSurf68(dusk,detail);lighthouseFX68(dusk)
+}
 function fxScene(cars,dusk){
  if(state!=='photo')render81()
  for(let c of cars)shadow(c,dusk);
@@ -273,7 +474,7 @@ function fxScene(cars,dusk){
  glow.plane(p.pos,mul(axis,fire?.013:.008),mul(p.vel,fire?.005:.0018),fire?0x55dfff:0xc2eaff,a*(fire?.91:.49),11);
  if(fire)glow.sprite(p.pos,.16,.16,0x118fff,a*.73)
  }else if(p.kind===3){
- fx.sprite(p.pos,w*1.24,w*.72,0xc4ddf3,(.15+.19*wx.rain)*a*wet,17)
+ fx.sprite(p.pos,w*1.24,w*.72,wx.snow>.13?0xe3edf5:0xc4ddf3,(.15+.19*wx.rain+.22*wx.snow)*a*Math.max(wet,wx.snow*.65),17)
  }else{
  fx.sprite(p.pos,w*(1.38+.42*(1-a)),w, p.kind?(dusk>.52?0x987763:0xd8ae83):(dusk>.52?0x77869d:0xc8d2e2),.46*a,17);
  if(cfg.particles>1)fx.sprite(add(p.pos,[.12,w*.37,.09]),w*.86,w*.81,p.kind?0xe2be98:0xe4edf8,.21*a,17)
@@ -289,5 +490,5 @@ function fxScene(cars,dusk){
  if(wet)glow.plane(base,[.66,0,0],[0,0,8.7],0xffd08d,wet*strength*.55,11)
  }
  }
- lowWeather();fx.flush();glow.flush(true)
+ lowWeather();environmentFX68(cars,dusk);fx.flush();glow.flush(true)
 }

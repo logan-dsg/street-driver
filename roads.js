@@ -148,6 +148,7 @@ function highwayTile(j,k=null,type=0){
   if(!expanded&&weight82(k*120+60)>.28)worldPass67(m,k,bridge);
   if(expanded)composeTour58(m,k,place);
   else{roadside(m,k,type,tokyo);if(!tokyo&&!miami)vergeDetails53(m,k);composeScenery56(m,k)}
+  roadsideReference68(m,k,type);
   highwayMesh63(m,k)
  }else vergeDetails53(m,j,0);
  return m.bake()

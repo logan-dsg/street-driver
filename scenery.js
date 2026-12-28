@@ -192,6 +192,22 @@ function jungle56(m,x,z,h,tropical=false){
 }
 // Broad tropical undergrowth breaks up the plain ground, anchored at the
 // verge's actual height. Low leaves stay clear of the carriageway.
+function vines68(m,x,z,h,k){
+ const side=Math.sign(x)||1,xx=x-side*Math.min(1.8,Math.max(0,abs(x)-11.2));
+ for(let j=0;j<2;j++){
+  const H=h*(.72+.09*j),lower=H-Math.min(5.2,h*.47);
+  const Z=z+(j-.5)*2.2;
+  let prev=[x,H,Z];
+  for(let n=1;n<=5;n++){
+   const t=n/5,a=[mix(x,xx,t)+side*.34*sin(t*PI+j),mix(H,lower,t),Z+.21*sin(t*TAU+j)];
+   beam(m,prev,a,.035,.036,0x635a38);
+   if(n%2===1){
+    m.q(a,[a[0]+side*.30,a[1]-.23,a[2]-.18],[a[0]+side*.45,a[1]-.33,a[2]],[a[0]+side*.25,a[1]-.19,a[2]+.16],j%2?0x557e35:0x859544)
+   }
+   prev=a
+  }
+ }
+}
 function jungleFloor67(m,x,z,y,h,key){
  const shade=[0x537c33,0x3d7132,0x71963c,0x255733,0x66934a];
  for(let j=0;j<6;j++){
@@ -470,7 +486,7 @@ function scenery56(m,side,k,type){
   for(let i=0;i<3;i++){const z=i*40+21,w=visualWeights31(k*120+z)[2];if(visualProp31(k,z,side,w))mesa56(m,side*(53+rnd()*60),z,18+rnd()*23,(27+rnd()*59)*(.56+.44*w))}
   for(let i=0;i<8;i++){const z=i*15+5;if(visualProp31(k,z,side,visualWeights31(k*120+z)[2]))cactus56(m,side*(12.6+rnd()*5),z,2.4+rnd()*3.4)}
  }else if(type===3){
-  for(let i=0;i<19;i++){const z=i*6+3,w=visualWeights31(k*120+z)[3];if(visualProp31(k,z,side,w))jungle56(m,side*(19+rnd()*13),z,(14+rnd()*18)*(.64+.36*w),true)}
+  for(let i=0;i<19;i++){const z=i*6+3,w=visualWeights31(k*120+z)[3];if(visualProp31(k,z,side,w)){const x=side*(19+rnd()*13),h=(14+rnd()*18)*(.64+.36*w);jungle56(m,x,z,h,true);if(i%4===0)vines68(m,x,z,h,k)}}
   for(let i=0;i<9;i++){
    const z=i*13+6;if(!visualProp31(k,z,side,visualWeights31(k*120+z)[3]))continue;
    palm56(m,side*(12+rnd()*5),z,8+rnd()*9);
@@ -796,6 +812,117 @@ function autobahnFields67(m,k){
   m.at();
  }
 }
+// Physical sign meshes: a compact vector alphabet avoids a new raster
+// atlas or changes to the existing Japanese storefront/sign textures.
+const routeLetters68={
+ A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[14,17,16,16,16,17,14],
+ D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],
+ G:[14,17,16,23,17,17,14],H:[17,17,17,31,17,17,17],I:[31,4,4,4,4,4,31],
+ J:[7,2,2,2,2,18,12],K:[17,18,20,24,20,18,17],L:[16,16,16,16,16,16,31],
+ M:[17,27,21,21,17,17,17],N:[17,25,21,19,17,17,17],O:[14,17,17,17,17,17,14],
+ P:[30,17,17,30,16,16,16],Q:[14,17,17,17,21,18,13],R:[30,17,17,30,20,18,17],
+ S:[15,16,16,14,1,1,30],T:[31,4,4,4,4,4,4],U:[17,17,17,17,17,17,14],
+ V:[17,17,17,17,17,10,4],W:[17,17,17,21,21,27,17],X:[17,17,10,4,10,17,17],
+ Y:[17,17,10,4,4,4,4],Z:[31,1,2,4,8,16,31], ' ':[0,0,0,0,0,0,0]
+};
+const worldNames68=['TOKYO','ALPS','DUBAI','DUSHANBE','MIAMI','AUTOBAHN','NORWAY','LAS VEGAS','SCOTLAND','HONG KONG','ARIZONA','ICELAND','AMALFI','ROTTERDAM'];
+function roadName68(s){
+ if(isJourney())return ['DUSHANBE','VARZOB','TAKOB','ANZOB','ISKANDARKUL','KHUJAND'][stageAt(s)]||'JOURNEY';
+ if(varzob82(s))return 'VARZOB';
+ return cfg.tour60?worldNames68[city60(s)]||'STREET DRIVER':['CITY','ALPINE','DESERT','JUNGLE','COAST'][zoneAt(s)]
+}
+function signText68(m,word,x,y,z,width,height,col=0xf2f2e6){
+ const unit=Math.min(height/7,width/(word.length*6)),left=x-word.length*6*unit*.5,top=y+unit*3.5;
+ for(let i=0;i<word.length;i++){
+  const glyph=routeLetters68[word[i]]||routeLetters68[' '];
+  for(let r=0;r<7;r++)for(let a=0;a<5;){
+   if(!(glyph[r]&(16>>>a))){a++;continue}
+   let b=a+1;while(b<5&&(glyph[r]&(16>>>b)))b++;
+   const X=left+(i*6+a)*unit,XX=left+(i*6+b)*unit,Y=top-r*unit;
+   m.q([X,Y-unit*.90,z],[XX-.02*unit,Y-unit*.90,z],[XX-.02*unit,Y,z],[X,Y,z],col,46);a=b
+  }
+ }
+}
+function roadGround68(k,z,side,x){
+ const s=k*120+z;
+ return extraTour58()?worldGround58(s,x,side):terrainSample67(s,side,x)
+}
+function guideBoard68(m,k,z,word,type){
+ const x=13.9,w=3.72,ground=roadGround68(k,z,1,x),Y=1.95+ground;
+ const bg=type===1?0x28537b:type===4?0x76553d:0x255747,edge=0xe4e7da;
+ // Two metal posts touch terrain, outside the driving rail.
+ for(const d of [-1,1])m.box(x+d*1.13,ground+1.03,z,.095,2.22,.10,0x737b7b,36);
+ m.box(x,Y,z,w+.13,1.22,.18,0x424c50,36);
+ m.box(x,Y,z-.11,w,1.10,.044,bg,46);
+ for(const d of [-1,1]){
+  m.box(x,Y+d*.514,z-.14,w-.05,.032,.015,edge,46);
+  m.box(x+d*(w/2-.035),Y,z-.14,.032,1.0,.015,edge,46)
+ }
+ signText68(m,word,x-.18,Y+.08,z-.165,w-.72,.48);
+ const X=x+w/2-.46;
+ // Up arrow: real route continuation, not an invented distance.
+ m.box(X,Y-.24,z-.164,.072,.34,.016,edge,46);
+ m.q([X-.16,Y-.11,z-.17],[X+.16,Y-.11,z-.17],[X,Y+.11,z-.17],[X,Y+.11,z-.17],edge,46)
+}
+function cautionBoard68(m,k,z,type){
+ const x=12.48,y=roadGround68(k,z,1,x),Y=y+1.69;
+ m.box(x,y+.73,z,.083,1.57,.09,0x777d7b,36);
+ m.box(x,Y,z,1.06,1.06,.123,0x3a4144);
+ m.box(x,Y,z-.08,.99,.99,.04,0xe7a12c,46);
+ // Symbols are made out of thick vector strokes, and reflect at night.
+ const col=0x263039;
+ const stroke=(a,b,w=.06)=>beam(m,[x+a[0],Y+a[1],z-.116],[x+b[0],Y+b[1],z-.116],w,.036,col);
+ if(type===1){ // ice/snowflake
+  for(let i=0;i<6;i++){const a=i*TAU/6;stroke([0,0],[.34*cos(a),.34*sin(a)],.05)}
+ }else if(type===2){ // blowing sand/dust
+  for(let n=-1;n<=1;n++)for(let i=0;i<3;i++)stroke([-.32+i*.20,n*.18+.055*sin(i*2)],[ -.12+i*.20,n*.18+.055*sin((i+1)*2)],.05)
+ }else if(type===3||type===4){ // winding road
+  stroke([-.13,-.35],[.10,-.08]);stroke([.10,-.08],[-.11,.09]);stroke([-.11,.09],[.15,.34]);stroke([.15,.34],[.11,.14]);stroke([.15,.34],[-.05,.31]);
+ }else{ // general bend
+  stroke([-.18,-.31],[-.18,.08]);stroke([-.18,.08],[.22,.29]);stroke([.22,.29],[.04,.31]);stroke([.22,.29],[.12,.11])
+ }
+}
+function roadsideReference68(m,k,type){
+ const s=k*120+58,local=s-distanceBase;
+ if(mountainBridge82(s)||covered58(local)||shelter67(local)>.18)return;
+ if(wrap(k,3)===0)guideBoard68(m,k,58,roadName68(s),type);
+ else if(wrap(k,3)===1&&type!==0)cautionBoard68(m,k,27,type);
+ // Irregular snow banks behind the existing rail; never spill onto asphalt.
+ if(type===1&&!riverBanks82(s)){
+  for(const side of [-1,1])for(let j=0;j<4;j++){
+   const z=12+j*29,x=13.8+hashBeauty56(k,j+side*3)*1.2,y=roadGround68(k,z,side,x);
+   const h=.46+.67*hashBeauty56(k,j+49);
+   stone67(m,side*x,y-.14,z,.79,.88,h,k*53+j+side,20,0xb9cbd8);
+   // Separate packed-snow cap with soft light; the rock remains anchored.
+   stone67(m,side*x,y+h*.40,z,.67,.76,h*.61,k*53+j+side+17,0,0xe2edf5)
+  }
+ }
+}
+function coastLighthouse68(m,k){
+ if(railSite60(k)||wrap(k,11)!==3)return;
+ const z=63,x=41.5,ground=roadGround68(k,z,1,x);
+ // Rocky promontory is founded below the sampled terrain. No unsupported
+ // objects in the sea, and no road or rail changes.
+ for(let i=0;i<6;i++){
+  const a=i*TAU/6,xx=x+cos(a)*4.2,zz=z+sin(a)*5.4;
+  stone67(m,xx,ground-.47,zz,3.7,3.3,2.3+hashBeauty56(k,i),k*71+i,20,0xaa9d87)
+ }
+ m.box(x,ground+1.08,z,6.2,2.68,6.1,0xbdb3a0,37);
+ const base=ground+2.42,H=12.6,r=1.82;
+ for(let j=0;j<5;j++){
+  const u=j/5,v=(j+1)/5;
+  frustum56(m,x,base+H*u,z,r*(1-.32*u),r*(1-.32*v),H/5,j%2?0xbd5b49:0xf0e7cc,12,37)
+ }
+ frustum56(m,x,base+H,z,1.43,1.72,.35,0xe7d3ae,12,37);
+ frustum56(m,x,base+H+.35,z,1.22,1.22,1.66,0x25424c,12);
+ for(let j=0;j<12;j++){
+  const a=j*TAU/12;
+  m.box(x+1.23*cos(a),base+H+1.15,z+1.23*sin(a),.087,1.54,.083,0x5a3328);
+ }
+ frustum56(m,x,base+H+2.01,z,1.60,.13,.93,0x9c382b,12,37);
+ frustum56(m,x,base+H+.55,z,.55,.55,1.16,0xffe2ad,10,27);
+ m.box(x-1.74,base+.81,z,.11,1.42,.79,0x60574c)
+}
 function composeScenery56(m,k){
  const absolute=k*120+60,id=vergeRegion53(absolute),[kind,accent,trim]=vergeProfiles53[id],v=wrap(k,6);
  const B=(x,y,z,w,h,l,c,mat=0)=>m.box(x,y,z,w,h,l,c,mat);
@@ -875,6 +1002,7 @@ function composeScenery56(m,k){
    m.q([72,0,z0+12],[78,0,z0+15],[72,8,z0+12],[72,8,z0+12],0xffecd6,22);
    m.q([65,-.34,z0-14],[69,-.34,z0-15],[65,6,z0-14],[65,6,z0-14],0xffbc89,22);
   }
+  coastLighthouse68(m,k);
   return
  }
  if(kind==='coast'||kind==='lake'){

@@ -237,7 +237,7 @@ void main(){
  float light=1.-tunnelLight*.83;
  int k=int(T.z+.5);
  float sunShade=0.;
- if(solarPower>0.&&mirror<.5&&dist<113.&&k!=6&&k!=7&&k!=8&&k!=10&&k!=11&&k!=17&&k!=18&&k!=27&&k!=38)
+ if(solarPower>0.&&mirror<.5&&dist<113.&&k!=6&&k!=7&&k!=8&&k!=10&&k!=11&&k!=17&&k!=18&&k!=27&&k!=38&&k!=43&&k!=44&&k!=45)
   sunShade=surfaceShadow((P-sunAnchor)*sunAxes,n)*(1.-smoothstep(82.,113.,dist))*solarPower;
  vec3 lit=mix(vec3(.64,.72,.84),vec3(.36,.455,.72),dusk)*(.70+.30*n.y)
   +vec3(1.,.78,.52)*ndl*(.88-.67*dusk)*light*(1.-sunShade*.82);
@@ -561,6 +561,31 @@ void main(){
   float across=pow(max(0.,1.-abs(uv.x*2.-1.)),1.65);
   float breakup=.40+.60*texture(grain,vec2(P.x*7.,(P.z+rockOrigin)*1.2)).r;
   alpha*=across*breakup;col=C.rgb;
+ }else if(k==47){
+ float across=1.-smoothstep(.06,1.,abs(uv.x*2.-1.));
+ float along=sin(3.14159*uv.y);
+ float bubbles=.45+.55*texture(grain,uv*vec2(.6,3.8)+vec2((P.z+rockOrigin)*.013,tm*.018)).r;
+ alpha*=across*along*bubbles;col=C.rgb*(1.-.43*dusk);
+ }else if(k==46){
+ // Retroreflective road furniture: readability at dusk and night, no
+ // independent light source, and no change to collision geometry.
+ float retro=pow(max(0.,abs(dot(n,view))),5.)*exp(-dist*.026);
+ col=C.rgb*(.77+.23*(1.-dusk)+dusk*.42*retro);
+ }else if(k==43||k==44){
+  vec2 q=uv*2.-1.;
+  float taper=k==43?.94-.72*abs(q.y):.88-.40*abs(q.y);
+  float outline=k==43?abs(q.x)/max(.14,taper):length(vec2(q.x/(taper+.015),q.y));
+  float mask=(1.-smoothstep(.86,1.,outline))*(1.-smoothstep(.88,1.,abs(q.y)));
+  alpha*=mask;
+  float vein=k==43?1.-smoothstep(.018,.095,abs(q.x)):0.;
+  col=C.rgb*(.79+.21*(1.-q.y)*.5+.18*vein);
+ }else if(k==45){
+  // A transparent soft-coverage plume with world-stable turbulence.
+  vec2 q=uv*2.-1.;
+  float radial=1.-smoothstep(.12,1.,length(q));
+  float turbulence=texture(grain,uv*.81+vec2((P.z+rockOrigin)*.014+tm*.012,P.x*.033)).r;
+  alpha*=radial*radial*(.40+.60*turbulence);
+  col=C.rgb*(.83+.27*turbulence);
  }else if(k==17){
  vec2 p=uv*2.-1.;
  float tex=texture(grain,uv*.43+P.xz*.058+vec2(tm*.042,tm*.017)).r;
@@ -759,7 +784,7 @@ void main(){
  if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),tokyo31*(.32+.53*dusk)*(1.-storm.w));
  col=mix(col,airTone,k==27?fog*.68:fog);
  if(solarPower>0.&&mirror<.5){
-  if(k!=6&&k!=7&&k!=11&&k!=18&&k!=38)col*=1.-sunShade*vec3(.20,.16,.12);
+  if(k!=6&&k!=7&&k!=11&&k!=18&&k!=38&&k!=43&&k!=44&&k!=45)col*=1.-sunShade*vec3(.20,.16,.12);
   col+=rays(-view,dist)*max(vec3(0.),1.-.92*col)*(k==5?.66:1.);
  }
  if(k==1)col=mix(col,vec3(.86,.91,.97)*lit,broken60.z*smoothstep(.31,.89,n.y));
@@ -865,12 +890,14 @@ texture(2,'windows',512,(g,s)=>{
 const labels=['STREET   /   DRIVER','ДУШАНБЕ     ↑     МАРКАЗ','V  /  01        RUSH','SOMON     //     CITY','› › › › › › › ›','‹ ‹ ‹ ‹ ‹ ‹ ‹ ‹','P A M I R    07','T J     •     01','ШОҲРОҲИ ДӮСТӢ','FINISH    //    ФИНИШ','N O V A','T J    0 0 1'];
 labels.push('ИСТИҚЛОЛ','КОХИ НАВРӮЗ','ПАРЧАМ','АЗС','МОЙКА','DRIFT ARENA','82 МКР','91 МКР','92 МКР','ХУҶАНД  ↑','ЧОЙХОНА','ВАРЗОБ  ↑');
 texture(3,'signs',2048,(g,s)=>{
- paintTokyo31(g);shops33(g);
+ paintTokyo31(g);
  for(let i=0;i<labels.length;i++){
  let x=i%2*512,y=floor(i/2)*160;
  g.fillStyle=['#191d29','#126450','#ed5024','#1d283d','#191e2b','#191e2b','#a32b56','#101625','#105d77','#ef5120','#4046a8','#e8e5da'][i]||'#126450';
  g.fillRect(x,y,512,160);g.fillStyle=i===11?'#141924':i===4||i===5?'#ff8a30':'white';g.font='italic 900 '+(i===4||i===5?'132':'80')+'px sans-serif';g.textBaseline='middle';g.textAlign='center';g.fillText(labels[i],x+256,y+82,473)
- }},false);
+ }
+ shops33(g)
+},false);
 function panel(m,a,b,c,d,id){
  let x=id%2*.25,y=floor(id/2)*160/2048;
  m.q(a,b,c,d,0xffffff,9,[x+.002,y+.0755,x+.248,y+.002])

@@ -51,7 +51,7 @@ function head68(p,dt,from,target){
 }
 let leaf68,bird68;
 function air68(dusk){
- if(inStudio||wx.cover>.95||cfg.particles===0)return;
+ if(inStudio||landscape()||wx.cover>.95||cfg.particles===0)return; // landscape uses the shared batched region FX
  if(!leaf68){
  let m=new Mesh();m.q([-.12,0,0],[0,.033,-.062],[.13,0,0],[0,.024,.061],0xb78235);leaf68=m.bake();
  m=new Mesh();m.q([0,0,0],[.53,.08,-.12],[.31,.05,.064],[0,0,.115],0x192030);bird68=m.bake()

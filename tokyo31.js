@@ -175,7 +175,9 @@ function boulevard32(m,d,block){
 function shops33(g){
  g.save();
  for(let i=0;i<4;i++){
-  g.save();g.translate(i%2*512,1776+132*(i>>1));
+  // Four compact storefronts fit the unused bottom 128 px of the left atlas.
+  // Do not overwrite route labels 22/23 (y=1760..1919).
+  g.save();g.translate(i*256,1920);g.scale(.5,128/132);
   const color=['#ff934f','#56e5fc','#f05683','#fff69a'][i];
   let bg=g.createLinearGradient(0,0,0,132);
   bg.addColorStop(0,'#181f32');bg.addColorStop(.28,color);bg.addColorStop(.77,'#35273e');bg.addColorStop(1,'#a26953');
@@ -201,8 +203,8 @@ function shops33(g){
  g.restore()
 }
 function shop33(m,x,z,d,w,i){
- const u=i%2*512,v=1776+132*(i>>1),a=z+d*w/2,b=z-d*w/2;
- m.q([x,.32,a],[x,.32,b],[x,2.99,b],[x,2.99,a],0xffffff,9,[(u+3)/2048,(v+129)/2048,(u+509)/2048,(v+3)/2048])
+ const u=i*256,v=1920,a=z+d*w/2,b=z-d*w/2;
+ m.q([x,.32,a],[x,.32,b],[x,2.99,b],[x,2.99,a],0xffffff,9,[(u+2)/2048,(v+125)/2048,(u+254)/2048,(v+3)/2048])
 }
 function avenue33(m,d,block){
  if(block===0&&d>0)return;

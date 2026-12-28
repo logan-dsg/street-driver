@@ -9,7 +9,8 @@ void main(){
  float weight=smoothstep(.32,.79,length(d));
  vec2 streak=delta*(max(0.,velocity)*.022+flare*.012)*weight;
  vec2 stepUV=3.8/vec2(textureSize(scene,0));
- vec2 warp=shimmer60>0.?vec2(.0026*sin(345.*uv.y+rainLens.y*7.)*shimmer60*exp(-abs(uv.y-.56)*21.),0.):vec2(0.);
+ // Subtle distant heat shimmer; avoid the distracting wavy-road look.
+ vec2 warp=shimmer60>0.?vec2(.00058*sin(118.*uv.y+rainLens.y*3.2)*shimmer60*exp(-abs(uv.y-.56)*34.),0.):vec2(0.);
  vec3 a=texture(scene,uv+warp).rgb;
  vec3 light=vec3(0.);
  if(intensity>0.||velocity<-.5){
