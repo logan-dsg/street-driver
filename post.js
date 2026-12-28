@@ -71,7 +71,11 @@ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
 gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
 for(let key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
 function finishFrame(v,boost){
- if(perfManager.compact||cfg.quality<1||disablePost||(!cfg.halo&&cfg.quality===1&&!cfg.grade62&&cfg.exp62===2))return;
+ const photo=state==='photo',filter=photo?(photo65.grade??cfg.grade62):cfg.grade62;
+ const exposure=(.7+cfg.exp62*.15)*(photo?Math.pow(2,photo65.ev*.25):1);
+ const limited=perfManager.compact||cfg.quality<1;
+ const photoCorrection=photo&&(photo65.ev!==0||photo65.grade!==null);
+ if(disablePost||(limited&&!photoCorrection)||(!cfg.halo&&cfg.quality===1&&!filter&&exposure===1&&!photoCorrection))return;
  const first=sw!==view.width||sh!==view.height;
  gl.activeTexture(gl.TEXTURE5);
  if(sw!==view.width||sh!==view.height){
@@ -80,9 +84,9 @@ function finishFrame(v,boost){
  }
  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,sw,sh);
  if(first&&gl.getError()!==gl.NO_ERROR){disablePost=true;return}
- gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);if(cfg.halo)bloomPass();
- gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,9);gl.uniform1f(grade.u.intensity,cfg.halo*(inStudio?.17:.34+.18*visualFrameAt31()[5]));
- gl.uniform2f(grade.u.tone62,cfg.grade62,.7+cfg.exp62*.15);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
+ gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);if(cfg.halo&&!limited)bloomPass();
+ gl.useProgram(grade.p);gl.uniform1i(grade.u.halos,cfg.halo&&!limited?9:5);gl.uniform1f(grade.u.intensity,(limited?0:cfg.halo)*(inStudio?.17:.34+.18*visualFrameAt31()[5]));
+ gl.uniform2f(grade.u.tone62,filter,exposure);gl.uniform1f(grade.u.shimmer60,wx.dust);gl.uniform2f(grade.u.rainLens,cfg.cam!==3&&cfg.quality>1&&!inStudio?wx.rain:0,clock);
  gl.uniform1i(grade.u.scene,5);gl.uniform1f(grade.u.velocity,state==='photo'&&focus80?-1:cfg.speed63&&v>0?clamp((v-29)/45+.21*(player.flow90||0),.18*(player.flow90||0),1):0);gl.uniform1f(grade.u.flare,boost?1:0);
  gl.drawArrays(gl.TRIANGLES,0,3)
 }

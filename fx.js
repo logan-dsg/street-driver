@@ -225,7 +225,7 @@ function shadow(p,dusk){
  }
 }
 function fxScene(cars,dusk){
- render81()
+ if(state!=='photo')render81()
  for(let c of cars)shadow(c,dusk);
  if((high60(player)||player.long62)&&!inStudio){
  let m=frameFor(player,true);

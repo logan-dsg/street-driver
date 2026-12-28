@@ -208,14 +208,105 @@ function statusLine(){
  default:return Math.round(player.s)+' / '+(mode===5?402:mode===7?1000:804)+' М'
  }
 }
+// Street Photo: export the actual rendered scene, never the HUD or a concept image.
+const photoRatios65=[16/9,4/3,1];
+const photo65={aspect:0,grid:false,signature:false,grade:null,ev:0,queued:false,busy:false,url:null,serial:0,message:''};
+function photoCrop65(w,h,aspect){
+ const r=photoRatios65[aspect]||photoRatios65[0];
+ const cw=Math.max(1,Math.min(w,Math.round(h*r))),ch=Math.max(1,Math.min(h,Math.round(w/r)));
+ return {x:Math.floor((w-cw)/2),y:Math.floor((h-ch)/2),w:cw,h:ch}
+}
+function resetPhoto65(){
+ photo65.serial++;photo65.queued=photo65.busy=false;
+ if(photo65.url)URL.revokeObjectURL(photo65.url);
+ Object.assign(photo65,{url:null,message:'',grade:null,ev:0,aspect:0,grid:false,signature:false})
+}
+function requestPhoto65(){
+ if(state!=='photo'||photo65.busy||photo65.queued)return;
+ photo65.queued=true;photo65.message='Подготовка снимка…'
+}
+function photoLocation65(){
+ return landscape()?String(zoneLabel(zoneAt(player.s+distanceBase))||'Street Driver'):'Street Driver'
+}
+function capturePhoto65(){
+ if(!photo65.queued)return;
+ photo65.queued=false;
+ if(state!=='photo')return;
+ const serial=++photo65.serial;photo65.busy=true;
+ const fail=()=>{if(serial===photo65.serial){photo65.busy=false;photo65.message='Не удалось создать снимок. Повторите.'}};
+ try{
+  const crop=photoCrop65(view.width,view.height,photo65.aspect);
+  if(view.width<2||view.height<2)throw Error('Frame unavailable');
+  const canvas=document.createElement('canvas');
+  canvas.width=crop.w;canvas.height=crop.h;
+  const ctx=canvas.getContext('2d');
+  if(!ctx)throw Error('Canvas unavailable');
+  // Called in the same frame, after the WebGL post-pass and before the HUD.
+  ctx.drawImage(view,crop.x,crop.y,crop.w,crop.h,0,0,crop.w,crop.h);
+  if(photo65.signature){
+   const size=Math.max(12,Math.round(crop.h*.036)),margin=Math.round(crop.h*.038);
+   ctx.font='600 '+size+'px system-ui, sans-serif';ctx.textBaseline='bottom';
+   ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=size*.45;
+   ctx.fillStyle='#ff782e';ctx.fillText('STREET PHOTO',margin,crop.h-margin-size*1.35,crop.w-margin*2);
+   ctx.fillStyle='#fff';ctx.fillText(photoLocation65(),margin,crop.h-margin,crop.w-margin*2)
+  }
+  canvas.toBlob(blob=>{
+   if(serial!==photo65.serial||state!=='photo')return;
+   if(!blob){fail();return}
+   try{
+    const url=URL.createObjectURL(blob);
+    if(photo65.url)URL.revokeObjectURL(photo65.url);
+    photo65.url=url;photo65.busy=false;photo65.message='Готово · '+crop.w+' × '+crop.h;
+   }catch{fail()}
+  },'image/png')
+ }catch{fail()}
+}
+function savePhoto65(){
+ if(state!=='photo'||!photo65.url)return;
+ const a=document.createElement('a');a.href=photo65.url;
+ a.download='StreetPhoto-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
+ a.click()
+}
+function photoChip65(x,y,w,h,label,fn,active=false){
+ box(x,y,w,h,active?'#a8491cdb':'#121519d9',9,active?'#ff782e':'#ffffff44');
+ text(label,x+w/2,y+h/2,19,white,'center',false,w-12);
+ tap(x,y,w,h,fn)
+}
 function photoUI(){
- if(!cfg.clean){
- photoBar62();btn(30,35,212,57,'Назад',backGame);
- btn(W-252,35,222,57,'Скрыть UI',()=>cfg.clean=true);
- choice(30,625,340,'Фильтр',...cycleVal('grade62',['Ориг.','Тепло','Холод','Ч/Б','Неон','Кино','Альпы']));
- choice(W-370,625,340,'Свет',...cycleVal('exp62',['70%','85%','100%','115%','130%']));
- choice(W/2-202,625,404,'Расстояние',photoZoom.toFixed(1),d=>photoZoom=clamp(photoZoom+d*.5,3.9,14))
+ if(cfg.clean)return;
+ const crop=photoCrop65(view.width,view.height,photo65.aspect);
+ const x=crop.x*W/view.width,y=crop.y*H/view.height,w=crop.w*W/view.width,h=crop.h*H/view.height;
+ // Frame guides follow actual pixel dimensions, including ultrawide phones.
+ if(x>0){box(0,0,x,H,'#06080ab5');box(x+w,0,W-x-w,H,'#06080ab5')}
+ if(y>0){box(x,0,w,y,'#06080ab5');box(x,y+h,w,H-y-h,'#06080ab5')}
+ if(photo65.grid){
+  for(let i=1;i<3;i++){line(x+w*i/3,y,x+w*i/3,y+h,'#ffffff65',1);line(x,y+h*i/3,x+w,y+h*i/3,'#ffffff65',1)}
+  box(x+1,y+1,w-2,h-2,'transparent',0,'#ffffff55')
  }
+ photoBar62();
+ photoChip65(24,35,120,57,'‹  Назад',backGame);
+ text('STREET PHOTO',24,116,22,white);
+ photoChip65(W-204,35,180,57,'Скрыть UI',()=>cfg.clean=true);
+ const bottom=H-74,bx=20,bw=W-40,gap=8;
+ box(10,H-149,W-20,139,'#101215dd',16,'#ffffff26');
+ // Second row matches the compact camera reference: ratio, grid, exposure, signature, shutter, download.
+ const weights=[1,1,1,1.18,.8,1.1,.8,1.45,1.4,1.42],sum=weights.reduce((a,b)=>a+b,0),unit=(bw-gap*(weights.length-1))/sum;
+ let px=bx,i=0;
+ const chip=(label,fn,active=false)=>{const ww=weights[i++]*unit;photoChip65(px,bottom,ww,55,label,fn,active);px+=ww+gap};
+ ['16:9','4:3','1:1'].forEach((label,j)=>chip(label,()=>photo65.aspect=j,photo65.aspect===j));
+ chip('Сетка',()=>photo65.grid=!photo65.grid,photo65.grid);
+ chip('−',()=>photo65.ev=Math.max(-4,photo65.ev-1));
+ chip((photo65.ev>0?'+':'')+(photo65.ev*.25).toFixed(2)+' EV',()=>photo65.ev=0,photo65.ev!==0);
+ chip('+',()=>photo65.ev=Math.min(4,photo65.ev+1));
+ chip('Подпись',()=>photo65.signature=!photo65.signature,photo65.signature);
+ chip(photo65.busy||photo65.queued?'…':'●  Снимок',requestPhoto65,true);
+ chip(photo65.url?'↓ Скачать':'Нет фото',savePhoto65,!!photo65.url);
+ const rowY=H-139,third=(bw-2*gap)/3,filters=['Оригинал','Тепло','Холод','Ч/Б','Неон','Кино','Альпы'];
+ const filter=photo65.grade??cfg.grade62;
+ photoChip65(bx,rowY,third,52,'Фильтр · '+filters[filter],()=>photo65.grade=(filter+1)%filters.length,filter!==0);
+ photoChip65(bx+third+gap,rowY,third*.47,52,'− Зум',()=>photoZoom=clamp(photoZoom-.5,3.9,14));
+ photoChip65(bx+third+gap+third*.47+gap,rowY,third*.53-gap,52,'+ '+photoZoom.toFixed(1),()=>photoZoom=clamp(photoZoom+.5,3.9,14));
+ text(photo65.message||'Сохраняется настоящий кадр без интерфейса',bx+2*(third+gap)+14,rowY+26,18,white,'left',false,third-26)
 }
 function rumble(ms){if(cfg.vibrate&&window.SV)SV.pulse(ms)}
 let moving=null,currentControl58='gas',layoutControls58=[];

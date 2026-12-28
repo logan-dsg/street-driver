@@ -153,6 +153,7 @@ function renderScene20(dt){
  if(cfg.cam<3||state==='photo'||menu&&!pausedView)cars.push(p);
  for(let v of cars)drawCar(v,v===p);if(!inStudio){air68(dusk);backdrop(dusk)}fxScene(cars,dusk);weatherVolume(dusk);
  finishFrame(menu?0:speed,p.boost&&!menu);
+ if(state==='photo')capturePhoto65();
  if(cfg.cam===3&&(!rearPhase||abs(rearYaw)<1.74)&&(state==='play'||state==='pause'||state==='finish'||pausedView))driverInterior(dusk);drawUI(menu,dusk);
  if(!ready){let load=document.getElementById("loading");if(load&&window.streetLoad)window.streetLoad.finish(load);else if(load&&cine66.active){load.style.pointerEvents="none";load.style.transition="opacity .28s";load.style.opacity="0";setTimeout(()=>load.remove(),320)}else load?.remove();ready=true}
 }
