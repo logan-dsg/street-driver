@@ -141,6 +141,170 @@ function coastQuay58(m,s,z){
   m.box(xx,sea+.42,zz,.59,.22,2.65,0xebd7b4);
  }
 }
+// Belvedere: a compact sea-facing architectural landmark built from the
+// generated coastal reference. It remains outside the road/guardrail.
+function belvedereFlowers66(m,x,y,z,seed66,scale=1){
+ const colors=[0xdd3278,0xa82c66,0xe96ba1,0xc74685,0xec8fb5];
+ // Grounded foliage and clustered blossoms, using a small deterministic mesh.
+ for(let j=0;j<7;j++){
+  const a=j*2.399+seed66,r=(.16+.28*((j%4)/3))*scale,h=(.16+.31*coastRandom58(seed66,j+20))*scale;
+  const px=x+cos(a)*r,pz=z+sin(a)*r,py=y+h;
+  const leaf=.20*scale,petal=(.115+.035*(j%3))*scale;
+  m.q([px-leaf,py-.16*scale,pz],[px+leaf,py-.16*scale,pz],[px+leaf*.7,py+.10*scale,pz+.07],[px-leaf*.7,py+.13*scale,pz+.07],0x536e38);
+  m.q([px,py+petal,pz],[px+petal,py,pz],[px,py-petal*.7,pz],[px-petal,py,pz],colors[j%5]);
+  m.q([px,py+petal,pz],[px,py,pz+petal],[px,py-petal*.7,pz],[px,py,pz-petal],colors[(j+2)%5])
+ }
+}
+function belvederePot66(m,x,y,z,seed66,s=1){
+ frustum56(m,x,y,z,.25*s,.43*s,.50*s,0xb16d48,8);
+ frustum56(m,x,y+.48*s,z,.44*s,.44*s,.10*s,0xd3976b,8);
+ frustum56(m,x,y+.57*s,z,.38*s,.32*s,.07*s,0x54432d,8);
+ belvedereFlowers66(m,x,y+.60*s,z,seed66,s)
+}
+const belvedereLetters66={
+ B:['11110','10001','10001','11110','10001','10001','11110'],
+ E:['11111','10000','10000','11110','10000','10000','11111'],
+ L:['10000','10000','10000','10000','10000','10000','11111'],
+ V:['10001','10001','10001','10001','10001','01010','00100'],
+ D:['11110','10001','10001','10001','10001','10001','11110'],
+ R:['11110','10001','10001','11110','10100','10010','10001']
+};
+function belvederePlaque66(m,x,y,z){
+ const word='BELVEDERE',cell=.084,span=word.length*6*cell;
+ m.box(x+.045,y,z,.09,.82,span+.54,0xb8946c,37);
+ m.box(x-.014,y,z,.045,.68,span+.36,0xe6cfaa);
+ for(let j=0;j<word.length;j++)for(let r=0;r<7;r++){
+  const row=belvedereLetters66[word[j]][r];
+  for(let a=0;a<5;){
+   if(row[a]!=='1'){a++;continue}
+   let b=a+1;while(b<5&&row[b]==='1')b++;
+   const Z=z+span*.5-(j*6+a)*cell,ZZ=Z-(b-a)*cell*.99,Y=y+.29-r*cell;
+   m.q([x-.039,Y-cell*.91,ZZ],[x-.039,Y-cell*.91,Z],[x-.039,Y,Z],[x-.039,Y,ZZ],0x4b4335);a=b
+  }
+ }
+}
+function amalfiBelvedere66(m,z){
+ const stone=0xc4ad91,cream=0xf1d7ac,wood=0x8c6242,iron=0x36443d;
+ const pavers=[0xc5b29b,0xd3c0a6,0xbfae9a,0xcebca5,0xc9b397];
+ const near=12.05,far=28.05,a=z-18,b=z+18,top=.22;
+ // Paved terrace, with masonry founded below the actual coastal slope.
+ // Split length into short sections so the road's curve can warp them smoothly.
+ for(let p=a;p<b;p+=3){
+  m.box((near+far)/2,-.42,p+1.5,far-near,1.25,3,stone,37);
+  // Continuous outer retaining faces; invisible interior faces omitted.
+  for(const xx of [far-4.9,far]){
+   m.q([xx,-15.45,p],[xx,-15.45,p+3],[xx,.15,p+3],[xx,.15,p],0x978574,37);
+   m.q([xx,-1.20,p],[xx,-1.20,p+3],[xx,-.88,p+3],[xx,-.88,p],0xc4b19b,37);
+  }
+  if(p===a||p===b-3){
+   const zz=p===a?a:b;
+   m.q([far-4.9,-15.45,zz],[far,-15.45,zz],[far,.15,zz],[far-4.9,.15,zz],stone,37)
+  }
+  m.box(near-.10,.09,p+1.5,.28,.26,3,0xc1b29e,37);
+  for(let j=0;j<6;j++){
+   const X=near+j*(far-near)/6,XX=near+(j+1)*(far-near)/6;
+   for(let q=0;q<2;q++){
+    const Z=p+q*1.5,shade=pavers[(Math.round(p-a)+j+q*2)%pavers.length];
+    m.q([X+.014,top,Z+1.487],[XX-.014,top,Z+1.487],[XX-.014,top,Z+.013],[X+.014,top,Z+.013],shade,37)
+   }
+  }
+  m.box(far-.24,.47,p+1.5,.48,.5,3,stone,37);
+  m.box(far-.24,.745,p+1.5,.62,.13,3,cream,37);
+  m.box(far-.24,1.32,p+1.5,.09,.09,3,iron,36);
+  for(let j=0;j<5;j++){
+   const Z=p+.3+j*.6,X=far-.24;
+   m.q([X-.024,.77,Z],[X+.024,.77,Z],[X+.024,1.30,Z],[X-.024,1.30,Z],iron);
+   m.q([X,.77,Z-.024],[X,.77,Z+.024],[X,1.30,Z+.024],[X,1.30,Z-.024],iron)
+  }
+  // Roadside low bollards on the terrace side of the existing guardrail.
+  if(Math.round((p-a)/3)%2===0){m.box(near+.40,.62,p+1.5,.09,.73,.09,iron,36);
+  m.box(near+.40,1.02,p+1.5,.19,.13,.19,iron,36)}
+ }
+ for(const Z of [a+.4,z-6,z+6,b-.4]){
+  m.box(far-.25,.78,Z,.72,1.13,.72,stone,37);
+  m.box(far-.25,1.40,Z,.9,.17,.9,cream,37)
+ }
+ for(const Z of [a+.18,b-.18]){
+  m.box((near+far)/2,.47,Z,far-near,.5,.36,stone,37);
+  m.box((near+far)/2,.75,Z,far-near,.13,.58,cream,37)
+ }
+ // Cream espresso kiosk: tiled gable roof, recessed rolling shutter and striped awning.
+ const X=21.1,Z=z+10,front=X-2.25,roofY=3.65;
+ m.box(X,1.96,Z,4.5,3.48,6.35,cream,14);
+ m.box(X,.53,Z,4.61,.57,6.47,stone,37);
+ m.box(X,3.53,Z,4.79,.24,6.63,0xf0dab4);
+ for(const d of [-1,1]){
+  const e=X+d*2.61;
+  const roofFace=[[e,roofY,Z-3.54],[X,roofY+1.05,Z-3.54],[X,roofY+1.05,Z+3.54],[e,roofY,Z+3.54]];
+  if(d<0)roofFace.reverse();m.q(...roofFace,0xbd7650,14);
+  m.q([e,roofY,Z-3.51],[X,roofY+1.05,Z-3.51],[X,roofY,Z-3.51],[X,roofY,Z-3.51],0xd1b28d,37);
+  for(let t=0;t<13;t+=2)beam(m,[e,roofY+.045,Z-3.48+t*.55],[X,roofY+1.09,Z-3.48+t*.55],.065,.072,t%2?0xb86d4b:0x965138)
+ }
+ m.box(X,roofY+1.09,Z,.19,.12,7.12,0xc38153);
+ m.box(front-.035,1.87,Z,.12,1.65,3.33,0x333d3b);
+ m.box(front-.104,1.88,Z,.055,1.47,3.11,0x747975,36);
+ for(let n=0;n<12;n++){const y=1.2+n*.119,x=front-.14;m.q([x,y,Z-1.56],[x,y,Z+1.56],[x,y+.029,Z+1.56],[x,y+.029,Z-1.56],0x9a9b93)}
+ m.box(front-.19,1.02,Z,.41,.105,3.55,cream,37);
+ belvederePlaque66(m,front-.10,3.10,Z);
+ const awningRoot=front-.11,awningTip=front-1.70;
+ for(let j=0;j<12;j++){
+  const za=Z-1.83+j*.305,zb=za+.305,col=j%2?0x64715d:0xe8d8b8;
+  m.q([awningRoot,2.76,za],[awningTip,2.36,za],[awningTip,2.36,zb],[awningRoot,2.76,zb],col);
+  m.q([awningTip,2.36,za],[awningTip,2.18,za],[awningTip,2.18,zb],[awningTip,2.36,zb],col)
+ }
+ for(const d of [-1,1]){
+  beam(m,[front-.07,2.12,Z+d*1.76],[awningTip,2.36,Z+d*1.76],.05,.065,iron);
+  m.box(front-.14,3.21,Z+d*2.68,.18,.29,.23,iron);
+  m.box(front-.23,3.13,Z+d*2.68,.16,.12,.173,0xffcc7a,6);
+  belvederePot66(m,front-1.14,top,Z+d*2.38,111+d,1.03);
+  // An anchored vine connects the planter to the kiosk façade.
+  beam(m,[front-1.13,top+.64,Z+d*2.38],[front-.18,2.99,Z+d*2.94],.075,.08,0x59603a);
+  belvedereFlowers66(m,front-.21,2.22,Z+d*2.86,135+d,.90)
+ }
+ // Pergola and benches overlook the ocean, with cream shade fabric, wooden
+ // slats and bougainvillea trailing from posts rather than floating in air.
+ const px=22.5,pz=z-8,rx=3.65,rz=6.3;
+ for(const d of [-1,1])for(const q of [-1,1]){
+  const xx=px+d*rx,zz=pz+q*rz;
+  m.box(xx,1.68,zz,.22,2.92,.23,wood);
+  m.box(xx,.42,zz,.42,.40,.42,stone,37);
+  if((d===-1&&q===1)||(d===1&&q===-1)){
+   for(let j=0;j<4;j++)belvedereFlowers66(m,xx+.15,top+.50+j*.67,zz+.08,40+j+q*3,.86)
+  }
+ }
+ for(const d of [-1,1])m.box(px+d*rx,3.20,pz,.27,.30,rz*2+.7,wood);
+ for(let j=0;j<11;j++){
+  const zz=pz-rz+j*rz*.20;m.box(px,3.31,zz,rx*2+.75,.15,.15,wood);
+  if(j%3===0)belvedereFlowers66(m,px+rx-.22,3.39,zz,77+j,1.3)
+ }
+ for(let j=0;j<3;j++){
+  const za=pz-rz+j*4.2,zb=za+3.55,mid=(za+zb)/2;
+  const xx=px-rx;
+  // A draped valance reads from car height as well as from above.
+  m.q([xx,3.04,za],[xx,2.85,mid],[xx,3.06,mid],[xx,3.28,za],0xe8cda4,14);
+  m.q([xx,2.85,mid],[xx,3.04,zb],[xx,3.28,zb],[xx,3.06,mid],0xe8cda4,14);
+  for(let t=0;t<4;t++){
+   const x0=px-rx+t*rx*.5,x1=x0+rx*.5;
+   m.q([x0,3.05,mid],[x1,3.05,mid],[x1,3.28,za],[x0,3.28,za],0xf2deba,14);
+   m.q([x0,3.28,zb],[x1,3.28,zb],[x1,3.05,mid],[x0,3.05,mid],0xe7cda2,14)
+  }
+ }
+ for(const q of [-1,1]){
+  const zz=pz+q*3.05;
+  for(const d of [-1,1]){
+   m.box(px,.40,zz+d*1.04,.37,.36,.09,iron);
+   beam(m,[px-.27,.37,zz+d*1.04],[px-.35,1.13,zz+d*1.04],.07,.07,iron)
+  }
+  for(let j=0;j<4;j++){
+   m.box(px-.25+j*.16,.61,zz,.135,.08,2.44,wood);
+   m.box(px-.35,.79+j*.11,zz,.065,.09,2.44,wood)
+  }
+ }
+ for(const q of [-1,1]){
+  coastCypress58(m,far-1.9,top,z+q*15.45,5.8+q*.4);
+  belvederePot66(m,far-3.65,top,z+q*14.75,81+q,1.2)
+ }
+}
 function sceneAmalfi58(m,k,s,strength){
  const sea=coastSea58(12),rand=i=>coastRandom58(k+617,i);
  for(let j=0;j<11;j++){
@@ -152,6 +316,8 @@ function sceneAmalfi58(m,k,s,strength){
  const center=s+60, village=
    (center>30&&center<650)||(center>956&&center<1530)||(center>1740&&center<2180);
  const chapel=282-s;
+ // One signature lookout each 2.4 km scenery cycle; wholly inside its tile.
+ const overlook=300-s;if(strength>.82&&overlook>=24&&overlook<=96)amalfiBelvedere66(m,overlook);
  if(village){
   for(let row=0;row<3;row++){
    const x=-17.7-row*9.5, y=.48+row*3.5;
