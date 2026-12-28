@@ -49,6 +49,7 @@ function tokyoTile31(m,k,strength=1){
  // Place the near avenue even at biome transitions. The distant skyline
  // is the layer that thins out, never the recognizable street frontage.
  tokyoAvenue56(m,k,block);
+ if(strength>.65){tokyoViaduct69(m,k);tokyoReferenceSigns69(m,k)}
  if(strength<.57)return;
  if(block===4)station33(m);
  if(block===5){
@@ -81,7 +82,7 @@ function tokyoTile31(m,k,strength=1){
    m.box(d*(x+7),h/2,z,14,h,w,color);
    m.box(d*(x+6),h+1.2,z,6,2.4,w*.44,0x474958);
    let X=d*(x-.05),a=z-d*(w/2-.42),b=z+d*(w/2-.42);
-   m.q([X,4,a],[X,4,b],[X,h-.65,b],[X,h-.65,a],color,4,[0,0,w/46,(h-4)/52]);
+   m.q([X,4,a],[X,4,b],[X,h-.65,b],[X,h-.65,a],0xffffff,50,[0,0,w/9,(h-4)/6]);
    m.q([X,4,z-w/2-.05],[X+d*13,4,z-w/2-.05],[X+d*13,h-.6,z-w/2-.05],[X,h-.6,z-w/2-.05],color,4,[0,0,.29,(h-4)/52]);
    m.box(d*(x-.22),1.7,z,.55,2.85,w-.55,0x302837);
    shop33(m,d*(x-.65),z,d,w-.64,id%4);
@@ -136,7 +137,7 @@ function glass32(m,x,z,r,h,c){
  const band=(i,y,t,col,k=27,s=1.015)=>m.q(point(i,y,s),point(i+1,y,s),point(i+1,y+t,s),point(i,y+t,s),col,k);
  for(let i=0;i<n;i++){
   let u=TAU*r/46/n;
-  m.q(point(i,0),point(i+1,0),point(i+1,h),point(i,h),0x384b72,4,[i*u,0,(i+1)*u,h/52]);
+  m.q(point(i,0),point(i+1,0),point(i+1,h),point(i,h),0xffffff,50,[i*u*5.3,0,(i+1)*u*5.3,h/6]);
   band(i,0,3.8,0x18203c,0);band(i,.5,2.85,i%3?0x674254:0x36426a,27,1.018);band(i,3.8,.27,0xffe0bc);
   band(i,5,.38,c);band(i,h-1.2,.47,c);band(i,h-2,.1,0xf0e2ff);
   beam(m,point(i,.3,1.023),point(i,3.8,1.023),.16,.16,0x1e2438);
@@ -148,7 +149,7 @@ function glass32(m,x,z,r,h,c){
 }
 function boulevard32(m,d,block){
  if(block===0&&d>0){
-  wheel32(m);
+  landmark31(m,49,106);
   for(let j=0;j<7;j++){
    let z=8+j*16;
    m.box(24,1.7,z,6,3.4,15.8,0x252643);
@@ -157,7 +158,7 @@ function boulevard32(m,d,block){
   }
   return true
  }
- if(block===6&&d>0)return true;
+ if(block===6&&d>0){wheel32(m);return true;}
  if((block===0&&d<0)||(block===1&&d>0)||block===5){
   for(let j=0;j<4;j++){
    let z=15+30*j,c=(j+(d>0?1:0))%2?0x57cdff:0xff419f;
@@ -247,7 +248,7 @@ function tokyoAvenue56(m,k,block){
   for(let z=0;z<120;z+=3){
    const inside=side*10.88;
    m.q([inside,.44,z],[outer,.44,z],[outer,.44,z+3],[inside,.44,z+3],0x565166,13,[0,z/4,2,(z+3)/4]);
-   m.q([edge,1.092,z],[edge,1.092,z+3],[edge,1.18,z+3],[edge,1.18,z],side<0?0xff4288:0x58dfff,27);
+   m.q([edge,1.092,z],[edge,1.092,z+3],[edge,1.18,z+3],[edge,1.18,z],side<0?0xa47b39:0x8b9198,36);
    m.q([outer,.581,z],[outer,.581,z+3],[outer,.64,z+3],[outer,.64,z],0xffb76e,6)
   }
   for(let j=0;j<4;j++){
@@ -286,5 +287,50 @@ function tokyoAvenue56(m,k,block){
    m.box(x,h-.42,z-.91,2.05,.079,.089,0xffce87,27)
   }
   banner(m,0,8.79,z-1.39,7.52,1.22,0)
+ }
+}
+
+// Raised urban expressway along the right edge, complete with real columns.
+function tokyoViaduct69(m,k){
+ const X=22.5;
+ for(let z=0;z<120;z+=6){
+  const a=X+1.1*sin((k*120+z)*.009),b=X+1.1*sin((k*120+z+6)*.009);
+  m.q([a-4.4,9.2,z],[a+4.4,9.2,z],[b+4.4,9.2,z+6],[b-4.4,9.2,z+6],0x6c6971,37);
+  for(const d of [-1,1]){
+   m.q([a+d*4.4,8.18,z],[b+d*4.4,8.18,z+6],[b+d*4.4,9.28,z+6],[a+d*4.4,9.28,z],0x807b7d,37);
+   beam(m,[a+d*4.48,9.59,z],[b+d*4.48,9.59,z+6],.16,.23,0x8f969e,36);
+   if(d===-1)beam(m,[a+d*4.44,8.91,z],[b+d*4.44,8.91,z+6],.045,.07,0xffc996,27)
+  }
+  if(z%24===12){
+   m.box(a,4.15,z,1.5,8.3,1.95,0x8b8780,37);
+   m.box(a,8.12,z,5.2,.68,2.40,0x827e7c,37)
+  }
+ }
+}
+
+function tokyoReferenceSigns69(m,k){
+ if(wrap(k,3)===0){
+  const z=48;
+  for(const d of [-1,1]){
+   m.box(d*11.7,3.85,z,.29,7.7,.34,0x68717c,36);
+   m.box(d*4.20,6.91,z,7.4,2.05,.26,0x286550,46);
+   for(const e of [-1,1]){
+    m.box(d*4.20,6.91+e*.98,z-.155,7.27,.06,.04,0xedf4e5,46);
+    m.box(d*4.20+e*3.63,6.91,z-.155,.06,1.96,.04,0xedf4e5,46);
+   }
+   signText68(m,d<0?'SHIBUYA':'SHINJUKU',d*4.20,7.19,z-.18,6.85,.58);
+   signText68(m,d<0?'TOKYO':'GINZA',d*4.20,6.45,z-.18,5.9,.39);
+  }
+  m.box(0,8.15,z,24.3,.25,.35,0x78818a,36)
+ }
+ for(let z=7;z<120;z+=14){
+  const x=-12.78,y=.43,h=5.3+.72*sin(z*.3);
+  frustum56(m,x,y,z,.22,.13,h*.55,0xffffff,7,53);
+  forestCards67(m,x,z,h,2.48,28,y);
+  // Black and amber warning chevrons at lane edge echo the expressway.
+  for(let j=0;j<2;j++){
+   const Z=z+j*1.6,X=-9.90;
+   m.q([X,.48,Z-.38],[X,.86,Z+.08],[X,.86,Z+.38],[X,.48,Z-.08],0xf5ad2d,46);
+  }
  }
 }

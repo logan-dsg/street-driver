@@ -137,20 +137,21 @@ function canyonWall58(m,k,d,strength,s){
  const sample=(site,level)=>{
   const local=s+site-k*120,t=site*.0191;
   const gap=max(0,min(1,(min(local-1140,1620-local))/96));
-  const opening=gap*gap*(3-2*gap),base=22+21*opening;
+  const opening=gap*gap*(3-2*gap),base=28+27*opening+11*pow(abs(sin(site*.0035+d*1.2)),3);
   const face=base+5.8*sin(t)+2.9*sin(site*.081+d)+1.4*cos(site*.21+level*.59)+.72*sin(site*.63+level*1.2);
-  const lift=(30+14*sin(t*.61+d*.42)+8*sin(site*.011+d*2))*(.47+.53*strength)*(1-.42*opening);
+  const gap69=.21+.79*ease((sin(site*.015+d*.97)+.34)/1.1);
+  const lift=Math.max(5.,(25+16*sin(t*.61+d*.42)+11*sin(site*.011+d*2)+11*pow(abs(cos(site*.007+d)),4))*(.47+.53*strength)*(1-.42*opening)*gap69);
   const slope=[0,.8,2.4,4.7,6.1,7,12.6,15.5,22][level];
   const y=-3+lift*[0,.13,.23,.35,.405,.51,.70,.83,1][level]+1.1*sin(site*.045+level+.67);
   return [d*(Math.max(17.2,face)+slope),y,site-k*120]
  };
- for(let z=0;z<120;z+=6)for(let i=0;i<8;i++){
-  const s=k*120+z,e=s+6;
+ for(let z=0;z<120;z+=3)for(let i=0;i<8;i++){
+  const s=k*120+z,e=s+3;
   const a=sample(s,i),b=sample(e,i),u=sample(s,i+1),v=sample(e,i+1);
   if(d===1)m.q(a,b,v,u,desertBands58[i],21);else m.q(b,a,u,v,desertBands58[i],21)
  }
- for(let z=0;z<120;z+=12){
-  const a=sample(k*120+z,8),b=sample(k*120+z+12,8);
+ for(let z=0;z<120;z+=3){
+  const a=sample(k*120+z,8),b=sample(k*120+z+3,8);
   const c=[a[0]+d*35,a[1]+.45,a[2]],e=[b[0]+d*35,b[1]+.45,b[2]];
   if(d===1)m.q(a,c,e,b,0xb86b46,21);else m.q(a,b,e,c,0xb86b46,21)
  }
@@ -205,6 +206,10 @@ function sceneDesert58(m,k,id,s,strength){
  if(id!==10||block<0||block>21)return;
  const open=block===10||block===11||block===12;
  for(let d of [-1,1])canyonWall58(m,k,d,strength,s);
+ if(!open)for(let d of [-1,1]){
+  const z=24+58*desertHash58(k,d+101),x=d*(38+16*desertHash58(k,d+57));
+  canyonPillar58(m,x,z,5.8+4.5*desertHash58(k,d+63),12+19*desertHash58(k,d+78));
+ }
  if(open){
   // Low gorge faces are paired with bridge sides; the driveable deck is the
   // existing road mesh, so there is no new collision shape in the driving lane.

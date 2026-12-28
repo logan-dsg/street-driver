@@ -77,8 +77,10 @@ function tourTerrain58(id,s,x,side,absS){
  if(id===8)h+=max(0,x-18)*(.052+n*.114)+(.25+1.48*n)*skirt;
  if(id===9)h+=side<0?max(0,x-28)*(.044+n*.145):0;
  if(id===10){
-  const terrace=floor(max(0,x-23)/21),slot=abs(sin(s*.003+side*.55));
-  h+=skirt*(max(0,x-18)*(.24+n*.22)*(.78+.31*slot)+terrace*(1.2+1.75*n));
+  // Open desert basin: low gravel shoulder and distant terraced plateau.
+  const terrace=floor(max(0,x-66)/25),slot=abs(sin(s*.003+side*.55));
+  h+=skirt*((max(0,x-20)*(.032+n*.058))+
+    ease((x-54)/82)*(max(0,x-58)*(.18+.14*n)*(.65+.45*slot)+terrace*(1.15+1.7*n)));
   h=mix(h,-12.4+n*3.2,ease((wrap(s,2400)-1160)/90)*ease((1600-wrap(s,2400))/100)*ease((x-11)/17)*ease((115-x)/40))
  }
  if(id===11)h+=side<0?(max(0,x-31)*(.185+n*.28)+n*.89*skirt):0;

@@ -155,7 +155,7 @@ function forestCards67(m,x,z,h,halfWidth,mat,y=-.43,lean=0){
  }
 }
 function fir56(m,x,z,h){
- frustum56(m,x,-.5,z,.22,.11,h*.48,0x63544a,5);
+ frustum56(m,x,-.5,z,.22,.11,h*.48,0xffffff,5,53);
  forestCards67(m,x,z,h+.48,Math.min(h*.269,Math.max(.75,abs(x)-10.8)),39)
 }
 function greenPine67(m,x,z,h,y){
@@ -167,7 +167,7 @@ function palm56(m,x,z,h){
  // reshuffle any other objects in the deterministic tile.
  for(let i=0;i<11;i++)rnd();
  const lean=sin(x+z)*h*.075;
- frustum56(m,x,-.41,z,h*.025,h*.013,h*.73,0x83664b,6,0,lean*.73);
+ frustum56(m,x,-.41,z,h*.025,h*.013,h*.73,0xffffff,6,53,lean*.73);
  forestCards67(m,x,z,h*1.04,Math.min(h*.277,Math.max(.90,abs(x)-10.7)),41,-.41,lean)
 }
 function riverPoplar(m,k,z,x,h){
@@ -181,7 +181,7 @@ function riverPoplar(m,k,z,x,h){
 }
 function jungle56(m,x,z,h,tropical=false){
  if(tropical){
-  frustum56(m,x,-.40,z,Math.max(.12,h*.031),h*.015,h*.63,0x615242,6);
+  frustum56(m,x,-.40,z,Math.max(.12,h*.031),h*.015,h*.63,0xffffff,6,53);
   forestCards67(m,x,z,h,Math.min(h*.39,Math.max(.7,abs(x)-10.55)),40);return
  }
  m.box(x,h*.24,z,.49,h*.54,.49,0x413e33);
@@ -209,16 +209,8 @@ function vines68(m,x,z,h,k){
  }
 }
 function jungleFloor67(m,x,z,y,h,key){
- const shade=[0x537c33,0x3d7132,0x71963c,0x255733,0x66934a];
- for(let j=0;j<6;j++){
-  const a=j*2.399+key*.72,reach=h*(.58+.43*hashBeauty56(key,j+91));
-  const dx=cos(a),dz=sin(a),wide=reach*.19;
-  const pt=(u,w)=>[x+dx*reach*u-dz*wide*w,y+h*(.64*sin(u*PI*.70)+.19*u),z+dz*reach*u+dx*wide*w];
-  const root=[x,y+.05,z],mid=pt(.55,0),tip=pt(1,0),l=pt(.55,-1),r=pt(.55,1);
-  // Rising midrib and softly curved leaf surface.
-  m.q(root,l,tip,mid,shade[j%shade.length]);m.q(root,mid,tip,r,shade[(j+1)%shade.length]);
-  beam(m,root,mid,.025,.026,0x8b9b42);beam(m,mid,tip,.021,.022,0x9da85f);
- }
+ const spread=min(h*.79,Math.max(.45,abs(x)-10.4));
+ forestCards67(m,x,z,h,spread,56,y-.045)
 }
 function mesa56(m,x,z,r,h){
  for(let i=0;i<7;i++){
@@ -337,6 +329,9 @@ function terrainHeight56(x,side,v,w,banks){
   // Slow folds give real high/low silhouettes across successive terrain tiles.
   const fold=.46*sin(v*.0104+side*.8)+.29*sin(v*.0062-x*.017)+.18*cos(v*.021+x*.011);
   let peak=pow(max(0,x-12),1.03)*(.064+n*.49)+1.25+ease((x-67)/81)*(20+43*fold);
+  const alpine=cfg.tour60&&!isJourney()&&!varzob82(v)&&city60(v)===1;
+  const ridges=alpine?ease((x-46)/130)*(21+76*abs(sin(v*.007+x*.006+side)) + 36*pow(abs(sin(v*.017-x*.016)),3)):0;
+  peak+=ridges;
   let dune=(.54+.24*sin(v*.043+x*.081)+.22*sin(v*.024-x*.087))*min(16,(x-10)*.31);
   let hill=max(x-19,0)*(.16+.39*n);
   let h=-.31+(w[1]*peak+w[2]*dune+w[3]*hill+w[4]*(side<0?hill:0))*clamp((x-10)/5,0,1);
@@ -360,6 +355,15 @@ function terrainHeight56(x,side,v,w,banks){
     const left=ease((x-banks.a+7)/5.5),right=ease((banks.b+12-x)/8);
     h=mix(h,banks.y-1.45,left*right*banks.fade)
    }
+  }
+  if(cfg.tour60&&!isJourney()&&!varzob82(v)){
+   const [A,B,t]=visualTransition31(v);
+   const regionWeight=id=>(A===id?1-t:0)+(B===id?t:0);
+   const heritage=regionWeight(8),rural=regionWeight(10);
+   // Mountain chain behind the city and rolling open rural horizon. No near
+   // road terrain moves; the road itself and geometry stations are unchanged.
+   const mountain=ease((x-73)/132)*(55+95*pow(abs(sin(v*.008+x*.005+side*.4)),2)+43*abs(sin(v*.019-x*.009)));
+   h+=heritage*mountain+rural*ease((x-32)/180)*(5+15*n+11*fold);
   }
   // Buildable Tokyo shelves and the gentle coastal landform share the same
   // absolute-space height sampler as the neighbouring terrain tiles.
@@ -415,6 +419,16 @@ function scenery56(m,side,k,type){
     for(let n=0;n<3;n++)c[n]=mix(c[n],ground[n],woods*.93);
     const shale=bank?max(0,1-abs(d)/4.5):0;
     rock*=1-valley*.96*(1-shale*.55);
+   }
+   if(cfg.tour60&&!isJourney()&&!varzob82(mid)){
+    const [A,B,t]=visualTransition31(mid);
+    const weight=id=>(A===id?1-t:0)+(B===id?t:0);
+    const far=ease((xs[i]-72)/96)*weight(8),elevation=(p[1]+q[1]+r[1]+s[1])*.25;
+    const snow=far*ease((elevation-48)/100);
+    for(let n=0;n<3;n++)c[n]=mix(mix(c[n],[.42,.47,.51][n],far),[.84,.89,.93][n],snow);
+    rock=max(rock,far*.97);
+    const rural=weight(10);
+    for(let n=0;n<3;n++)c[n]=mix(c[n],[.46,.47,.24][n],rural*.91);
    }
    const uv=[rock,w[2],rock,w[2]];
    c.push(1);
@@ -476,7 +490,7 @@ function scenery56(m,side,k,type){
      }else jungle56(m,x,z,h*.87)
     }
    }else if(!bridge&&bank&&i%2===0)jungle56(m,side*(12.9+rnd()*2),z,h);
-   else if(!bridge)fir56(m,side*x,z,h)
+   else if(!bridge&&(!(cfg.tour60&&city60(k*120+z)===1&&side>0)||i%4===0))fir56(m,side*x,z,h)
   }
   if(!bridge)for(let i=0;i<5;i++){
    m.box(side*10.47,1.38,12+i*24,.103,2.7,.103,0xff4624,6);
@@ -796,7 +810,7 @@ function autobahnFields67(m,k){
    for(let z=3;z<118;z+=19){
     let e=min(119,z+18.7);
     let p=(x,t)=>[side*x,terrainSample67(k*120+t,side,x)+.018,t];
-    m.q(p(x1,z),p(x2,z),p(x2,e),p(x1,e),row%2?grass:straw,13,[0,0,3,5])
+    m.q(p(x1,z),p(x2,z),p(x2,e),p(x1,e),row%2?grass:straw,55,[0,0,3,5])
    }
   }
   if(wrap(k+side,3)!==0)continue;
@@ -937,11 +951,41 @@ function composeScenery56(m,k){
  const face=(side,x,y,z,w,h,c)=>{
   m.q([side*x,y,z-side*w/2],[side*x,y,z+side*w/2],[side*x,y+h,z+side*w/2],[side*x,y+h,z-side*w/2],c,6)
  };
+ if(kind==='dushanbe'){dushanbeReference69(m,k);return}
+ if(kind==='autobahn'){ruralAutobahn69(m,k);return}
  if(kind==='tokyo')return; // tokyoAvenue56() and existing unique landmarks.
  if(kind==='miami'){
   // Roadside hotel frontage on the inland side, separate pedestrian beach
   // promenade on the ocean side, with a visible causeway-scale focal point.
   const trainCrossing=railSite60(k);
+  if(!trainCrossing&&[2,3,4].includes(wrap(k,11))){
+   // The scenic lighthouse approach opens directly onto palms, rocks and ocean.
+   for(let j=0;j<9;j++){
+    const z=5+j*13.1,x=13.4+3.8*hashBeauty56(k,j);
+    const h=10.4+4.2*hashBeauty56(k,j+33),y=terrainSample67(k*120+z,-1,x);
+    m.at([0,y,z]);palm56(m,-x,0,h);m.at();
+    const g=terrainSample67(k*120+z,-1,x+3.3);
+    jungleFloor67(m,-x-3.3,z,g,2.25,k*73+j);
+    if(j%2===0){
+     const XX=coastLandline56(k*120+z)-2.0,Y=terrainSample67(k*120+z,1,XX);
+     stone67(m,XX,Y-.8,z,3.7,3.3,2.2+1.9*hashBeauty56(k,j+11),k*73+j,54,0xffffff)
+    }
+   }
+   // Layered shore break: irregular mid-sized stones and low groundcover
+   // with varied footprints, preserving the dense detail of the beach ribbon.
+   for(let i=0;i<18;i++){
+    const z=3.6+i*6.60,edge=coastLandline56(k*120+z);
+    const x=edge-4.5-2.8*hashBeauty56(k,i+91),y=terrainSample67(k*120+z,1,x);
+    const r=.83+1.8*hashBeauty56(k,i+42),h=.65+2.1*hashBeauty56(k,i+56);
+    stone67(m,x,y-.35,z,r,r*.84+.48,h,k*131+i,54,0xffffff);
+    if(i%2===0){
+     const xx=20.8+4.5*hashBeauty56(k,i+63),yy=terrainSample67(k*120+z,-1,xx);
+     woodland67(m,k,z,-1,xx,8.4+4.2*hashBeauty56(k,i+84),.30,0xffffff,40,3,true);
+     jungleFloor67(m,-xx+1.8,z,yy,1.8,k*31+i)
+    }
+   }
+   coastLighthouse68(m,k);return
+  }
   const hotels=[0xf2b8b6,0x80cfc4,0xf1ddb8,0xb4bcdf,0xd3eadb,0xffc99d];
   for(let j=0;j<6;j++){
    const z=10+20*j,a=wrap(k+j,6),c=hotels[a],h=7.8+(a%3)*1.62;
@@ -957,6 +1001,7 @@ function composeScenery56(m,k){
     continue
    }
    B(-x,h*.5,z,10.6,h,17.5,c);
+   facade69(m,-1,x-5.32,z,17.45,3.12,h-3.35,51,0xffffff,2,1);
    B(-x,h+.35,z,10.9,.72,18.07,0xffeadd);
    B(-x-1.1,h+1.4,z,6.3,1.53,10.8,c);
    B(-x+.24,h+2.3,z,4.3,.7,8.9,0xffecd8);
@@ -1172,10 +1217,7 @@ function composeScenery56(m,k){
    }
    for(let j=0;j<10;j++){
     const zz=6+j*11.9,x=13.24+hashBeauty56(k+side,j+98)*1.6,h=.65+hashBeauty56(k,j+9)*1.22,c=side*x,y=terrainSample67(k*120+zz,side,x);
-    for(let n=0;n<5;n++){
-     const a=n*TAU/5+k*.17,tip=[c+1.1*cos(a),y+h*.43,zz+1.1*sin(a)],root=[c,y,zz];
-     m.q(root,[c+.57*cos(a)-.18*sin(a),y+h,zz+.57*sin(a)+.18*cos(a)],tip,[c+.57*cos(a)+.18*sin(a),y+h,zz+.57*sin(a)-.18*cos(a)],n%2?0x618343:0x365c33,29)
-    }
+    forestCards67(m,c,zz,h*1.65,min(1.25,x-10.4),56,y-.045);
    }
    if(wrap(k+side,4)===0){
     mesa56(m,side*41,z,10,21);mesa56(m,side*48,z+8,16,26);
@@ -1375,4 +1417,192 @@ function worldPass67(m,k,bridge){
 function hashBeauty56(k,j){
  let x=Math.imul(k*101+j*211+735,0x45d9f3b);
  return ((x^(x>>>16))>>>0)/4294967296
+}
+
+// 6.9 reference compositions: authored 3D foreground, middle depth, landmarks.
+// Keep all geometry outside the driveable corridor; no new physics shapes.
+function facade69(m,side,x,z,w,y,h,mat,tint=0xffffff,repeatX=1,repeatY=1){
+ const X=side*x,a=z-w/2,b=z+w/2;
+ m.q([X,y,a],[X,y,b],[X,y+h,b],[X,y+h,a],tint,mat,[0,0,repeatX,repeatY])
+}
+function ornateLamp69(m,x,z){
+ const col=0x4b3d28;
+ frustum56(m,x,.18,z,.22,.11,1.03,col,8);
+ frustum56(m,x,1.18,z,.075,.045,3.52,col,8);
+ for(const side of [-1,1]){
+  beam(m,[x,4.05,z],[x+side*.65,4.46,z+.12],.08,.08,col);
+  beam(m,[x+side*.65,4.46,z+.12],[x+side*.76,4.82,z+.12],.052,.052,col);
+  frustum56(m,x+side*.76,4.66,z+.12,.13,.22,.16,0xb99c60,9);
+  frustum56(m,x+side*.76,4.82,z+.12,.22,.18,.32,0xffe9ba,10,6);
+ }
+ frustum56(m,x,4.56,z,.13,.22,.14,0xb99c60,9);
+ frustum56(m,x,4.70,z,.23,.17,.40,0xffefce,10,6);
+}
+function dushanbeReference69(m,k){
+ const v=wrap(k,5);
+ for(const d of [-1,1]){
+  for(let j=0;j<4;j++){
+   const z=14.5+30*j,x=23.4+hashBeauty56(k,j+d)*1.6,h=9.8+hashBeauty56(k,j*2+d)*3.8,w=27.8,front=x-7.9;
+   m.box(d*x,h*.5,z,15.8,h,w,0xd4c2a4,37);
+   // Textured end walls remain convincing on curves and from the approach.
+   for(const a of [-1,1]){
+    const Z=z+a*(w*.5+.035),X1=d*(x-7.9),X2=d*(x+7.9);
+    m.q([X1,.47,Z],[X2,.47,Z],[X2,h-.33,Z],[X1,h-.33,Z],0xffffff,48,[0,0,2,2])
+   }
+   // Three-dimensional pilasters between actual recessed architectural texture bays.
+   for(let n=0;n<3;n++){
+    const zz=z+(n-1)*9;
+    facade69(m,d,front-.025,zz,8.92,.47,h-.80,48,0xffffff,1,2);
+    m.box(d*(front-.26),h*.5,zz-4.52,.46,h,.48,0xf0dfc6,37);
+    m.box(d*(front-.38),h-.68,zz-4.52,.72,.42,.8,0xe2cbae,37);
+   }
+   m.box(d*(front-.27),.22,z,.62,.44,w+.23,0xb6a288,37);
+   m.box(d*(front-.30),h+.07,z,.75,.34,w+.48,0xf1e0c7,37);
+   m.box(d*x,h+.41,z,16.6,.45,w+.65,0xf1ddbc,37);
+   m.box(d*(front-.03),h*.55,z,.17,.16,w,0xceb690,37);
+   // Ornamented side elevation and turquoise dome on a civic building.
+   if(j===1&&((k+d)&3)===1){
+    frustum56(m,d*x,h+.44,z,5.2,5.2,1.45,0xdacfbc,24,37);
+    for(let a=0;a<8;a++){
+     const t=a/8*PI/2,u=(a+1)/8*PI/2;
+     frustum56(m,d*x,h+1.89+5.15*sin(t),z,5.2*cos(t),5.2*cos(u),5.15*(sin(u)-sin(t)),0x58a9ad,24,49);
+    }
+    frustum56(m,d*x,h+7.03,z,.32,.02,1.42,0xf4cf7d,12,6)
+   }
+   // A continuous bed of red/white flowers and clipped shrubs, not isolated props.
+   const bed=d*12.35;
+   m.box(bed,.39,z,1.21,.27,27.4,0xc7b8a0,37);
+   m.box(bed,.53,z,1.07,.05,27.14,0x4d6c35);
+   for(let q=0;q<18;q++){
+    const zz=z-12.4+q*1.42,Y=.52,x2=bed+d*.12*sin(q*2.7);
+    forestCards67(m,x2,zz,.69+.15*hashBeauty56(k,q+j*31),.61,58,Y);
+   }
+   ornateLamp69(m,d*11.38,z-6.4);
+   // Trees behind the flowers keep the sidewalk visible and architecture readable.
+   if(j%3!==1){
+    const xx=d*(13.8+.35*v);
+    frustum56(m,xx,.38,z+7,.28,.15,6,0xffffff,10,53);
+    forestCards67(m,xx,z+7,8.7,2.55,19,.35)
+   }
+  }
+ }
+ // Large roadside iwan portal inspired by the photograph, not a cross-road arch.
+ if(wrap(k,4)===0){
+  const x=22.6,z=62,front=14.6,H=16.4;
+  m.box(x,H*.5,z,16,H,19.6,0xe0cba8,37);
+  facade69(m,1,front-.055,z,19.5,.35,H-.2,49,0xffffff,3,3);
+  for(const a of [-1,1]){
+   const Z=z+a*9.84;
+   m.q([front,.35,Z],[front+16,.35,Z],[front+16,H-.13,Z],[front,H-.13,Z],0xffffff,49,[0,0,2,3]);
+   m.box(front+1.0,H*.5,Z,.35,H,.22,0xe2cbaa,37)
+  }
+  const X=front-.10,A=7.1,bot=.40,spring=8.65;
+  // Dark alcove in the portal, carved stone rim with raised blue ceramic band.
+  const arc=(a,r)=>[X,spring+r*pow(sin(a),.78),z+r*cos(a)];
+  m.q([X,bot,z-A],[X,bot,z+A],[X,spring,z+A],[X,spring,z-A],0x4a3b30);
+  for(let i=0;i<18;i++){
+   const a=i*PI/18,b=(i+1)*PI/18,p=arc(a,A),q=arc(b,A),r=arc(b,A+.48),t=arc(a,A+.48);
+   m.q([X,spring,z],p,q,[X,spring,z],0x44362b);
+   m.q(p,q,r,t,0xeed6ad,37);
+   const Z=p[2],Y=p[1];
+   beam(m,[X-.13,Y,Z],[X-.13,q[1],q[2]],.19,.19,0xd3bb99)
+  }
+  for(const e of [-1,1]){
+   m.box(X-.12,(spring+bot)/2,z+e*(A+.22),.48,spring-bot,.58,0xe6d3af,37);
+   m.box(X-.19,H*.5,z+e*8.76,.54,H, .70,0xe8d6b4,37)
+  }
+  m.box(X-.26,H-.25,z,.60,.44,20.05,0xf2ddbc,37)
+ }
+}
+function forestReference69(m,k,snow,deep){
+ // Near-ground shrubs and distinct trunk positions, plus an offset second forest row.
+ for(const d of [-1,1])for(let i=0;i<12;i++){
+  const z=5+i*9.75,xx=13.3+2.3*hashBeauty56(k,i+d*43),y=terrainSample67(k*120+z,d,xx)-.16;
+  if(riverBanks82(k*120+z)||shelter67(k*120+z-distanceBase)>.18)continue;
+  const h=snow?7.9+5.7*hashBeauty56(k,i+54):deep?14.5+6.8*hashBeauty56(k,i+41):9+5.4*hashBeauty56(k,i+41);
+  frustum56(m,d*xx,y,z,h*.034,h*.015,h*.78,0xffffff,8,53);
+  forestCards67(m,d*xx,z,h,Math.min(h*(deep?.43:.26),xx-10.3),snow?39:deep?40:42,y);
+  if(!snow&&deep){
+   // Interleaved large tropical leaves and climbing branches near the road.
+   const near=11.85+.85*hashBeauty56(k,i+88),yy=terrainSample67(k*120+z,d,near);
+   jungleFloor67(m,d*near,z,yy-.04,1.75+.70*hashBeauty56(k,i+98),k*97+i+d);
+   if(i%3===1){
+    const z2=z+3.6,h2=7.3+hashBeauty56(k,i+43)*1.6;
+    const end=[d*5.4,h2+1.1,z2],start=[d*xx,y+h*.76,z];
+    beam(m,start,end,.23,.16,0xffffff,53);
+    for(let q=0;q<4;q++){
+     const a=q/4,px=mix(start[0],end[0],a),py=mix(start[1],end[1],a),pz=mix(start[2],end[2],a);
+     beam(m,[px,py,pz],[px+d*.18,Math.max(6.8,py-2.8),pz+.3],.047,.03,0x535d31);
+    }
+   }
+  }
+  if(i%2===0){
+   const far=xx+8.4+6.6*hashBeauty56(k,i+47);
+   woodland67(m,k,z+2.7,d,far,h*1.30,snow?.27:.34,0xffffff,snow?39:deep?40:42,3,true)
+  }
+ }
+}
+function mountainWalls69(m,k){
+ // A convincing retaining wall along the inside of the alpine switchback,
+ // open mountain panorama outside. The foot follows the actual terrain.
+ for(let i=0;i<20;i++){
+  const z=3+i*6,x=11.51,y=terrainSample67(k*120+z,-1,x);
+  m.box(-x,y+.48,z,1.05,1.45,5.93,0xffffff,52);
+  m.box(-x,y+1.22,z,1.15,.17,5.98,0xc0bcb0,37);
+  if(i%2===0){
+   const x2=17.2+hashBeauty56(k,i+21)*4.7,g=terrainSample67(k*120+z,-1,x2);
+   stone67(m,-x2,g-.7,z,3.4,3.6,4.7+hashBeauty56(k,i)*3.6,k*37+i,20,0x989996);
+  }
+ }
+}
+function ruralAutobahn69(m,k){
+ for(const d of [-1,1]){
+  for(let i=0;i<19;i++){
+   const z=4+i*6.15,x=15.1,y=terrainSample67(k*120+z,d,x);
+   m.box(d*x,y+.49,z,.145,1.06,.17,0x6b6049,53);
+   const e=Math.min(119.7,z+6.15),yy=terrainSample67(k*120+e,d,x);
+   for(const h of [.35,.83])beam(m,[d*x,y+h,z],[d*x,yy+h,e],.075,.066,0x776344);
+   if(i%2===0){
+    const xx=12.5+1.25*hashBeauty56(k,i+d),yy=terrainSample67(k*120+z,d,xx);
+    forestCards67(m,d*xx,z,.64+.30*hashBeauty56(k,i),.52,57,yy);
+   }
+  }
+  if(wrap(k+d,5)===0){
+   const z=42,x=d*28,y=terrainSample67(k*120+z,d,28);
+   m.box(x,y+1.65,z,7.2,3.7,13.4,0xa8896a,37);
+   for(const a of [-1,1])m.q([x+a*4,y+3.52,z-7.05],[x,y+5.45,z-7.05],[x,y+5.45,z+7.05],[x+a*4,y+3.52,z+7.05],0x6a4e3d);
+   m.box(x,y+1.25,z-6.75,2.8,2.7,.12,0x514236,53)
+  }
+ }
+ autobahnFields67(m,k);
+ // Solar weather station and service sign have grounded post footings.
+ if(wrap(k,3)===0){
+  const x=13.8,z=74,y=terrainSample67(k*120+z,1,x);
+  m.box(x,y+3.8,z,.19,7.6,.19,0x68737a,36);
+  m.q([x-1.0,y+5.4,z-.68],[x+1.0,y+5.4,z-.68],[x+1.0,y+6.45,z+.62],[x-1.0,y+6.45,z+.62],0x224c72,50);
+  beam(m,[x-1,y+7.55,z],[x+1,y+7.55,z],.072,.07,0x7e8386);
+  for(let i=0;i<3;i++)m.box(x+(i-1)*.71,y+7.72,z,.20,.34,.22,0x495457)
+ }
+}
+function coastReference69(m,k){
+ if(railSite60(k)||wrap(k,11)!==3)return;
+ const z=63,xx=41.5,y=roadGround68(k,z,1,xx);
+ // Continuous irregular rocky headland rises behind the beach and supports
+ // the lighthouse visually; the existing beacon remains at its original site.
+ for(let i=0;i<14;i++){
+  const Z=40+i*3.65,X=xx+8.8+hashBeauty56(k,i)*6.8,H=3.6+6.5*hashBeauty56(k,i+44);
+  const ground=roadGround68(k,Z,1,X);
+  stone67(m,X,Math.min(ground,y)-1.25,Z,4.4,4.1,H,k*71+i,54,0xffffff)
+ }
+}
+function referenceScene69(m,k,type){
+ const at=k*120+60;
+ if(mountainBridge82(at)||shelter67(at-distanceBase)>.18||covered58(at-distanceBase))return;
+ const id=visualRegion31(at),strength=visualTransition31(at);
+ if(strength[0]!==strength[1]&&strength[2]>.22&&strength[2]<.78)return;
+ if(id===3)forestReference69(m,k,false,true);
+ else if(id===11)forestReference69(m,k,true,false);
+ else if(id===6)mountainWalls69(m,k);
+ else if(id===13)forestReference69(m,k,false,false);
+ else if(id===9)coastReference69(m,k);
 }

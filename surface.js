@@ -3,11 +3,12 @@ let indoor=0,driverPos=zero,blur=0;
 // Legacy atlas columns 0–2 are intact; additional alpha-tested tree species
 // use columns 3–6. The exact UV mapping is shared by the sun-depth pass.
 const leafUv67=`
-bool foliageMat67(int k){return k==16||k==19||k==28||k==35||k==39||k==40||k==41||k==42;}
+bool foliageMat67(int k){return k==16||k==19||k==28||k==35||k==39||k==40||k==41||k==42||(k>=56&&k<=58);}
 vec2 leafCoord67(vec2 uv,int k){
+ if(k>=56&&k<=58)return vec2((7.+mix(.004,.996,uv.x))/8.,(float(k-56)*170.+mix(1.,169.,uv.y))/512.);
  float part=k==35?2.:k==39?3.:k==40?4.:k==41?5.:k==42?6.:0.;
  float size=(k==16||k==19||k==28)?2.:1.;
- return vec2((part+mix(.003,size-.003,uv.x))/7.,uv.y);
+ return vec2((part+mix(.003,size-.003,uv.x))/8.,uv.y);
 }
 `;
 const air=leafUv67+`
@@ -228,6 +229,14 @@ if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;
 uniform mat3 basis;uniform vec4 wheelFinish;uniform vec4 style68,dim68;uniform vec3 planeNormal;uniform float rockOrigin;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
 uniform vec3 paint,driver;uniform float brake,boost,tm,tunnelLight,speed;uniform sampler2D tags62;uniform float slot62;uniform vec3 pave63;uniform sampler2D signs,windows,asphalt,leaves,granite;
+// A padded 4x4 atlas shares the existing granite texture unit (WebGL2 minimum 16).
+// Distance-based LOD avoids sampling a neighbouring padded cell at long range.
+vec3 worldMaterial69(float tile,vec2 coords,float dist69){
+ vec2 cell=vec2(mod(tile,4.),floor(tile*.25));
+ vec2 st=(cell*256.+8.+fract(coords)*240.)/1024.;
+ float lod=clamp(log2(max(1.,dist69*.10)),0.,5.);
+ return textureLod(granite,st,lod).rgb;
+}
 void main(){
  if(casting>.5){result=vec4(1.);return;}
  if(broken60.x*modelPos.z>2.12&&modelPos.y<.45)discard;
@@ -456,6 +465,11 @@ void main(){
   float tyre=smoothstep(.095,.18,abs(lane-.225));
   // Diffuse mineral aggregate is retained even when a wet film forms.
   col=mix(vec3(.213,.218,.225),vec3(.080,.095,.136),dusk)*(noise*.91+stain*.29+.29+.11*tyre);
+  if(detail30>.5){
+   vec3 scan69=worldMaterial69(0.,stableRoad*.39,dist);
+   float contrast69=dot(scan69,vec3(.299,.587,.114));
+   col*=mix(1.,.53+1.20*contrast69,1.-smoothstep(23.,84.,dist));
+  }
   float puddle=smoothstep(.53,.73,texture(grain,stableRoad*.019).r*.72+texture(grain,stableRoad*.066).r*.28)*dampRoad;
   col=mix(col,zenith(r)*(.43-.19*dusk),puddle*(.06+.12*f*f));
   col*=.91+.14*texture(asphalt,grainUV*2.7).r;
@@ -608,6 +622,19 @@ void main(){
   float edgeShine=.12+.20*pow(f,3.);
   col=base*lit*(.83+.12*mottled)+zenith(r)*edgeShine*(1.-dusk*.51);
   col+=vec3(1.,.82,.55)*halfSpec*(.67+.26*dampRoad)*light*(1.-sunShade*.9)*(1.-dusk);
+ }else if(k>=48&&k<=55){
+  float tile=k==48?8.:k==49?9.:k==50?10.:k==51?11.:k==52?12.:k==53?13.:k==55?14.:15.;
+  // Explicit face UV for architectural textures, world scale for stone/bark.
+  vec2 masonry69=vec2(P.z+rockOrigin+.35*P.x,-P.y);
+  vec2 tex69=k<=51?vec2(uv.x,-uv.y):k==55?vec2(P.x,P.z+rockOrigin)*.16:masonry69*(k==53?.48:.21);
+  vec3 albedo69=worldMaterial69(tile,tex69,dist);
+  col=albedo69*(k==55?mix(vec3(1.),C.rgb,.30):C.rgb)*(lit*.88+vec3(.17,.155,.135)*(1.-dusk*.68));
+  if(k==50){
+   float warm69=max(0.,albedo69.r-albedo69.b);
+   col+=albedo69*smoothstep(.15,.52,warm69)*(.40+.94*dusk);
+   col+=zenith(r)*.17*pow(f,3.);
+  }
+  if(k==49)col+=albedo69*.13*ndl;
  }else if(k==37){
   // Pylons/cafe stone and retaining-wall concrete: water runoff and pore
   // texture remain world-anchored after coordinates are periodically rebased.
@@ -646,8 +673,8 @@ void main(){
    if(detail30>.5&&dist<155.&&stone>.01){
     // World scale and rebase correction keep the strata fixed to the cutting.
     vec2 wall=vec2(stableXZ.y+.34*P.x,-P.y)+.46*vec2(pat-.5,.5-pat);
-    vec3 ore=textureLod(granite,wall*.126,max(0.,log2(max(dist,1.)*.112))).rgb;
-    float grit=textureLod(granite,wall*.041+vec2(.32,.11),max(0.,log2(max(dist,1.)*.039))).r;
+    vec3 ore=worldMaterial69(1.,wall*.126,dist);
+    float grit=worldMaterial69(1.,wall*.041+vec2(.32,.11),dist).r;
     vec2 tilt=ore.gb-.502;
     vec3 face=normalize(normal+vec3(.34*tilt.x,-tilt.y,tilt.x)*1.65);
     float rough=clamp(.96-.30*ore.r-.28*dampRoad,.42,1.);
@@ -666,16 +693,37 @@ void main(){
    float earth=dot(col,vec3(.33,.50,.17));
    col=mix(col,vec3(earth*1.22,earth*.97,earth*.74),.19*sandBlend);
    if(detail30>1.5&&dist<140.){
-    float grit67=textureLod(granite,vec2(stableXZ.y+.42*P.x,P.y)*.09,max(0.,log2(max(1.,dist)*.075))).r;
+    float grit67=worldMaterial69(2.,vec2(stableXZ.y+.42*P.x,-P.y)*.09,dist).r;
     col*=mix(1.,.76+.47*grit67,sandBlend*(1.-smoothstep(85.,140.,dist)));
    }
+  }
+  if(detail30>.5&&dist<240.){
+   vec2 ground69=stableXZ*.19;
+   vec2 wall69=vec2(stableXZ.y+.34*P.x,-P.y)*.15;
+   float slope69=1.-smoothstep(.40,.86,abs(normal.y));
+   float texture69=1.-smoothstep(140.,240.,dist);
+   if(k==21||(k==30&&C.r>C.g*1.17&&C.b<C.r*.80&&climate.w<.4)){
+    vec3 sandy69=worldMaterial69(3.,ground69*.62,dist);
+    vec3 strata69=worldMaterial69(2.,wall69,dist);
+    vec3 mineral69=mix(sandy69,strata69,max(slope69,k==21?.84:0.));
+    col=mix(col,mineral69*(.56+.64*lit)*(1.-sunShade*.72),texture69*.83);
+   }else if(k==30){
+    float green69=smoothstep(.012,.13,C.g-C.r);
+    float snow69=smoothstep(.62,.85,C.b)*smoothstep(-.02,.16,C.b-C.r+.04);
+    float tile69=green69>.25?(climate.z>.25?5.:7.):3.;
+    tile69=snow69>.30?6.:tile69;
+    vec3 env69=worldMaterial69(tile69,ground69*.77,dist);
+    if(rockBlend*slope69>.05)env69=mix(env69,worldMaterial69(1.,wall69,dist),rockBlend*slope69);
+    float strength69=clamp(max(green69,max(snow69,rockBlend)),0.,1.);
+    col=mix(col,env69*(.65+.57*lit)*(1.-sunShade*.69),texture69*(.22+.68*strength69));
+   }else if(k==20)col=mix(col,worldMaterial69(1.,wall69,dist)*(.63+.67*lit),texture69*.70);
   }
   col*=mix(vec3(1.07,1.,.97),vec3(.32,.39,.60),dusk);
   if(k==30&&climate.x>.01){
    float powder=climate.x*(.32+.68*storm.y);
    float settled=(.45+.55*smoothstep(.18,.89,abs(normal.y)))*(.72+.28*pat);
    vec3 snowCover=vec3(.76,.83,.89)*(.77+.25*max(0.,dot(normal,sun)))*(1.-.52*dusk);
-   col=mix(col,snowCover,powder*settled*.88);
+   col=mix(col,snowCover,powder*settled*.52);
   }
  }
  if(k==23){
@@ -904,7 +952,7 @@ function panel(m,a,b,c,d,id){
 }
 
 // Generate a leaf atlas once. The trunk and branch silhouettes are part of each crossed card.
-let forestReady67=false;
+let forestReady67=false,plantsReady69=false;
 const treeAtlas=texture(4,'leaves',512,(g,s)=>{
  g.strokeStyle='#2a2630';g.lineCap='round';
  function branch(x,y,r,h,w){g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(r,h);g.stroke()}
@@ -926,6 +974,7 @@ const treeAtlas=texture(4,'leaves',512,(g,s)=>{
  if(g.canvas){
   g.drawImage(g.canvas,0,0,512,512,512,0,256,512);
   // Safe per-species fallback while alpha assets load.
+  for(let i=0;i<3;i++)g.drawImage(g.canvas,0,0,512,512,1792,i*170,256,170);
   g.drawImage(g.canvas,0,0,512,512,1024,0,256,512);
   g.drawImage(g.canvas,0,0,512,512,1280,0,256,512);
   g.drawImage(g.canvas,0,0,512,512,1536,0,256,512);
@@ -938,7 +987,7 @@ const treeAtlas=texture(4,'leaves',512,(g,s)=>{
    g.fillStyle='#d9e8ed';g.beginPath();g.moveTo(x,y-52);g.lineTo(x-w*.85,y+63);g.lineTo(x+w*.85,y+63);g.closePath();g.fill();
   }
  }
-},false,1792);
+},false,2048);
 function uploadPoplar(img){
  const g=treeAtlas.c.getContext('2d');
  g.clearRect(512,0,256,512);g.drawImage(img,512,0,256,512);
@@ -958,7 +1007,16 @@ if(typeof Image!=='undefined'){
   gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);forestReady67=true;
   if(typeof solarCache!=='undefined')solarCache.owner=null
  };
- forest.src='foliage67.webp?v=67'
+ forest.src='foliage67.webp?v=67';
+ const plants=new Image();
+ plants.onload=()=>{
+  const g=treeAtlas.c.getContext('2d');g.clearRect(1792,0,256,512);g.drawImage(plants,1792,0,256,512);
+  gl.activeTexture(gl.TEXTURE0+4);gl.bindTexture(gl.TEXTURE_2D,treeAtlas.handle);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,treeAtlas.c);
+  gl.generateMipmap(gl.TEXTURE_2D);gl.activeTexture(gl.TEXTURE0);plantsReady69=true;
+  if(typeof solarCache!=='undefined')solarCache.owner=null
+ };
+ plants.src='plants69.webp?v=69'
 }
 // HDR studio and street probes are packed as fourth-root encoded RGB.
 {
@@ -982,10 +1040,11 @@ function uploadGranite(img){
 }
 uploadGranite(null);
 gl.useProgram(main.p);gl.uniform1i(main.u.granite,15);
+let worldTexturesReady69=false;
 if(typeof Image!=='undefined'){
  const stoneImage=new Image();
- stoneImage.onload=()=>uploadGranite(stoneImage);
- stoneImage.src='granite.png?v=63'
+ stoneImage.onload=()=>{uploadGranite(stoneImage);worldTexturesReady69=true};
+ stoneImage.src='world-materials69.webp?v=69'
 }
 
 

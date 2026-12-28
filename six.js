@@ -123,8 +123,8 @@ function travel60(m,k){
  let x=d*12.7;
  if(id===1||id===6)for(let j=0;j<5;j++){
  let z=8+j*24;
- if(id===1)fir56(m,d*13,z,6+j%3);
- else{m.box(d*16,1.84,z,5,3.6,5,0xa13c29);m.box(d*16,3.82,z,5.6,.39,5.6,0xf2ffff);m.box(d*16,2,z-2.51,2,1,.11,0xffd298,6)}
+ if(id===1){if(d<0&&j%2===0)fir56(m,d*13,z,6+j%3)}
+ else fir56(m,d*(13.9+j%2*1.2),z,8.6+j%3)
  }
  if(id===2){
  for(let i=0;i<7;i++)m.box(d*(29+4*sin(k)),i*11+5,66,15-i*1.86,11,15-i*1.86,0x92bcd6,4);
