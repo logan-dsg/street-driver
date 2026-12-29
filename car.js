@@ -643,6 +643,11 @@ function brakeHardware(){
   const point=(n,r)=>[.021,r*cos(n*TAU/32),r*sin(n*TAU/32)];
   m.q(point(i,.128),point(i+1,.128),point(i+1,.043),point(i,.043),0x696c76,24)
  }
+ // Hat and machined outer lip in the existing brake mesh.
+ for(let i=0;i<32;i++){
+  const edge=(n,r)=>[.0225,r*cos(n*TAU/32),r*sin(n*TAU/32)];
+  for(const r of [.054,.126])m.q(edge(i,r),edge(i+1,r),edge(i+1,r-.004),edge(i,r-.004),0xb6b7b8,24);
+ }
  m.box(.022,.013,-.113,.046,.123,.046,0x953931);
  m.box(.047,.013,-.112,.008,.08,.026,0xb74b36);
  return frontBrake=m.bake()

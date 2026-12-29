@@ -274,8 +274,9 @@ function ambientBudget68(){
  return perfManager.level>=3||cfg.quality===0?1:cfg.particles===1?1:cfg.particles===2?2:3
 }
 function fxShape68(batch,p,w,h,angle,col,opacity,mat){
- const c=cos(angle),s=sin(angle),X=cam.slice(0,3),Y=cam.slice(3,6);
- batch.plane(p,add(mul(X,w*c),mul(Y,w*s)),add(mul(X,-h*s),mul(Y,h*c)),col,opacity,mat)
+ const c=cos(angle),s=sin(angle);
+ batch.planeAxes(p,w*(cam[0]*c+cam[3]*s),w*(cam[1]*c+cam[4]*s),w*(cam[2]*c+cam[5]*s),
+  h*(cam[3]*c-cam[0]*s),h*(cam[4]*c-cam[1]*s),h*(cam[5]*c-cam[2]*s),col,opacity,mat)
 }
 function ambientParticles68(dusk,profile,detail){
  const m=player.s+distanceBase,base=Math.floor((m-24)/12),last=Math.floor((m+91)/12);
@@ -340,19 +341,52 @@ function ambientParticles68(dusk,profile,detail){
    if(visible(p,3,85))fx.sprite(p,.38+.83*t,.70+1.0*t,dusk>.55?(side>0?0xa6cde6:0xc6a2d1):0xdde7eb,steam*edge*.27,45)
   }
  }
- // Coastal/forest birds now share the existing FX batch rather than requiring
- // two separate draw calls for every wing. The flock is anchored in route space.
- if(profile[6]>.15&&dusk<.76&&wx.rain<.64&&snow<.30){
-  const cell=Math.floor((m+55)/156),t=wrap(clock*.029+fxHash68(cell,0,91),1);
-  const s=cell*156+35-distanceBase,rel=s-player.s;
-  const alpha=profile[6]*outside*sin(PI*t)*ease((rel+25)/22)*(1-ease((rel-119)/48));
-  if(alpha>.028)for(let i=0;i<min(7,detail*3);i++){
-   const a=i*.37+clock*.71,x=(t-.5)*49+(i%3-1)*2.7,sz=.43+.12*(i%3);
-   const p=road(s+i*3.4,x,13.5+1.9*sin(a));
-   if(!visible(p,2,165))continue;
-   const wing=sz*(.72+.28*sin(clock*5.7+i)),flap=sz*.55*sin(clock*5.7+i);
-   for(const side of [-1,1])fx.quad(p,add(p,[side*wing,flap,-.14*sz]),add(p,[side*wing*.46,flap*.6,.24*sz]),p,0x333c49,alpha,14)
+ if(profile[6]>.15&&dusk<.76&&wx.rain<.64&&snow<.30)passingFlock(m,profile[6]*outside,detail);
+}
+// Route cells own their flight windows. Fade before crossing a cell boundary
+// so a flock cannot teleport when the player reverses or stops.
+const wingPoints=Array.from({length:10},()=>new Float32Array(3));
+let lastBirdCall=-Infinity;
+function passingFlock(m,density,detail){
+ const cell=floor((m+125)/220),seed=fxHash68(cell,0,91);
+ const s=cell*220+36-distanceBase,rel=s-player.s;
+ const t=wrap(clock*.074+seed,1);
+ const alpha=(.24+.76*density)*ease(t*6)*ease((1-t)*6)*ease((rel-8)/26)*ease((159-rel)/48);
+ if(alpha<.04||seed>.74||covered58(s))return;
+ const across=(t-.5)*76,sign=seed>.37?1:-1;
+ const origin=road(s,sign*across,6.6+5.8*t+1.4*sin(PI*t));
+ if(!visible(origin,16,166))return;
+ const a=angle(s),c=cos(a)*sign,d=-sin(a)*sign;
+ const dst=wingPoints;
+ let X,Y,Z,bank;
+ function point(j,x,y,z){
+  const p=dst[j];p[0]=X+x*c-z*d;p[1]=Y+y+bank*z;p[2]=Z+x*d+z*c
+ }
+ for(let i=0;i<min(9,detail*3);i++){
+  if(i%2===0&&abs(across)<half63(s)-2&&rel<68){
+   const ground=road(s-i*.5,sign*across,.051);
+   fx.planeAxes(ground,.57,0,0,0,0,.29,0x182333,alpha*.19,10)
   }
+  const phase=i*1.727,wing=sin(clock*(7+seed*2)+phase),span=.54+.15*sin(phase);
+  const back=-i*1.45,offset=(i%2?1:-1)*i*.83;bank=.26*sin(t*TAU+phase);
+  Y=origin[1]+.57*sin(phase+t*7),X=origin[0]+back*c-offset*d,Z=origin[2]+back*d+offset*c;
+
+  point(0,.24,0,0);point(1,-.19,.025,0);point(2,0,.10,0);point(3,0,-.073,0);
+  for(let side=-1;side<=1;side+=2){
+   const z=side*span;
+   point(4,.11,0,.068*side);point(5,-.15,0,.054*side);
+   point(6,.096,.14*wing,z*.51);point(7,-.097,.14*wing,z*.51);
+   point(8,-.17,.34*wing-.04,z);point(9,-.37,.035,.078*side);
+   fx.quad(dst[0],dst[4],dst[5],dst[1],0x232c35,alpha,14);
+   fx.quad(dst[0],dst[2],dst[1],dst[5],0x202832,alpha,14);
+   fx.quad(dst[0],dst[3],dst[1],dst[5],0x778184,alpha,14);
+   fx.quad(dst[4],dst[6],dst[7],dst[5],0x43505a,alpha,14);
+   fx.quad(dst[6],dst[8],dst[7],dst[7],0x232932,alpha,14);
+   fx.quad(dst[1],dst[9],dst[5],dst[5],0x303841,alpha,14);
+  }
+ }
+ if(state==='play'&&alpha>.28&&rel<66&&abs(across)<19&&clock-lastBirdCall>4&&ac&&cfg.sound){
+  lastBirdCall=clock;tone(2180,.16,.037,'sine',3240,ambientBus54);tone(2990,.24,.018,'sine',2070,ambientBus54)
  }
 }
 // A local visual-only wheel wake. Spray rises from the actual rear tyre
@@ -371,7 +405,7 @@ function wheelWake68(cars,dusk,profile,detail){
   const dir=cos(p.yaw),yaw=sin(p.yaw),count=detail>=2?5:3;
   const tail=car.axles[0]*car.size;
   for(const side of [-1,1])for(let j=0;j<count;j++){
-   const rnd=fxHash68(Math.round(p.x*16),j,side*9+18),a=wrap(clock*1.38+j/count+rnd*.11,1);
+   const rnd=fxHash68(17,j,side*9+18),a=wrap(clock*1.38+j/count+rnd*.11,1);
    const along=tail-sign*(.18+a*(2.7+min(speed,48)*.12)),sx=side*(car.width*.81+a*(.53+force*.85));
    const s=p.s+along*dir-sx*yaw,xx=p.x+sx*dir+along*yaw;
    const x=clamp(xx,-half63(s)+.07,half63(s)-.07),height=.12+(.32+force*.56)*sin(PI*a*.74);
@@ -490,5 +524,60 @@ function fxScene(cars,dusk){
  if(wet)glow.plane(base,[.66,0,0],[0,0,8.7],0xffd08d,wet*strength*.55,11)
  }
  }
- lowWeather();environmentFX68(cars,dusk);fx.flush();glow.flush(true)
+ lowWeather();environmentFX68(cars,dusk);fx.flush();glow.flush(true);drawWheelSpray(dusk)
+}
+
+// Analytic spray. Each particle occupies six vertex IDs in a bounded pool.
+// The GPU reconstructs its lifespan, velocity and ballistic arc without a
+// dynamic buffer upload. Existing smoke and splash batches supply the mist.
+let sprayProgram;
+function makeSpray(){
+ return program(cameraGL+`
+ uniform vec3 origin;
+ uniform vec4 tyres,flow,weather;
+ out vec2 uv;
+ out vec4 tint;
+ void main(){
+  int i=gl_VertexID/6,j=gl_VertexID%6;
+  uv=vec2(j==1||j==2||j==4?1.:-1.,j==2||j==4||j==5?1.:-1.);
+  float side=(i%2==0)?-1.:1.;
+  float id=float(i+1);
+  vec3 seed=fract(vec3(.618034,.754878,.414214)*id+fract(id*id*.0177));
+  float t=fract(flow.x*(1.8+seed.x*.84)+seed.y);
+  float arc=4.*t*(1.-t);
+  vec2 dir=tyres.xy;
+  vec2 across=vec2(dir.y,-dir.x);
+  float along=tyres.w-flow.y*t*(.066+.124*seed.z);
+  float spread=side*(tyres.z+t*(.27+seed.y*1.32))+flow.z*t*t;
+  vec3 p=origin;
+  p.xz+=along*dir+spread*across;
+  p.y+=.09+arc*flow.w*(.22+.93*seed.x);
+  vec3 v=(p-eye)*cam;
+  float size=(.006+.014*seed.y)*weather.w;
+  v.xy+=uv*vec2(size,size*(1.+weather.x*abs(1.-2.*t)*2.2));
+  gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);
+  vec3 rgb=mix(vec3(.61,.47,.32),vec3(.79,.9,1.),weather.x);
+  tint=vec4(mix(rgb,vec3(.94,.97,1.),weather.y),arc*weather.z*(1.-t*.55));
+ }`,`
+ in vec2 uv;in vec4 tint;out vec4 result;
+ void main(){result=vec4(tint.rgb,tint.a*(1.-smoothstep(.11,1.,dot(uv,uv))));}`)
+}
+function drawWheelSpray(dusk){
+ const p=player,budget=ambientBudget68();
+ if(inStudio||!budget||cfg.quality<1||!p||p.tumbling||abs(p.v)<8||wx.cover>.94||cfg.cam>=3)return;
+ const speed=ease((abs(p.v)-8)/31),snow=wx.snow,water=wet*(1-snow);
+ const shoulder=layout===1?ease((abs(p.x)-half63(p.s)+.98)/.86):0;
+ const amount=max(shoulder,water,snow)*speed*(1-wx.cover);
+ if(amount<.035)return;
+ if(!sprayProgram)sprayProgram=makeSpray();
+ const car=spec(),yaw=angle(p.s)+p.yaw+p.slip,u=sprayProgram.u;
+ gl.useProgram(sprayProgram.p);gl.bindVertexArray(null);
+ gl.uniform3fv(u.eye,eye);gl.uniformMatrix3fv(u.cam,false,cam);gl.uniform2fv(u.lens,lens);
+ gl.uniform3fv(u.origin,driverPos);
+ gl.uniform4f(u.tyres,sin(yaw),cos(yaw),car.width*.81,car.axles[p.v<0?1:0]*car.size);
+ gl.uniform4f(u.flow,clock,p.v,(wx.gust||0)*.58-p.slip*1.8,speed*(.46+.64*water+.26*abs(p.slip)));
+ gl.uniform4f(u.weather,water,snow,.83*amount*(1.-.31*dusk),snow>.1?1.65:1);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ gl.drawArrays(gl.TRIANGLES,0,6*min(budget,cfg.quality)*48);
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(main.p)
 }

@@ -5,7 +5,7 @@ const width22=()=>rotate22()?innerHeight:innerWidth;
 const height22=()=>rotate22()?innerWidth:innerHeight;
 
 const view=document.querySelector('#view'),hud=document.querySelector('#hud'),ui=hud.getContext('2d');
-document.title='Street Driver 6.10';
+document.title='Street Driver 6.11';
 function context22(options){try{return view.getContext('webgl2',options)}catch{return null}}
 // Avoid multisampling the entire back buffer on memory-constrained devices.
 const limitedGPU=(navigator.deviceMemory>0&&navigator.deviceMemory<=2)||
@@ -81,6 +81,11 @@ function begin(a,b,fov,d=0,scale=1){
  eye=a;let z=unit(sub(b,a)),x=unit(cross(up,z));cam=compose([...x,...cross(z,x),...z],rot(0,0,bank90));let fy=1/Math.tan(fov*PI/360);lens=[fy*h/w,fy];
  gl.clearColor(.83,.54,.5,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);setup(main,d);gl.uniform1f(main.u.tunnelLight,indoor);gl.uniform1f(main.u.rockOrigin,landscape()?z70(distanceBase):0);gl.uniform1f(main.u.tm,clock);gl.uniform3fv(main.u.driver,driverPos);gl.uniform1f(main.u.speed,blur);
+ const headlights=!inStudio&&player&&cfg.beams&&cfg.quality>0&&!player.tumbling;
+ const high=headlights&&(high60(player)||player.long62);
+ const power=headlights?(high?1:max(d,indoor,wx.fog*.7)):0;
+ gl.uniform3f(main.u.beamPower,power&&!lamp60(player,-1)?power:0,power&&!lamp60(player,1)?power:0,high?55:33);
+ if(power)gl.uniformMatrix3fv(main.u.beamFrame,false,frameFor(player,true));
 }
 function color(c){return typeof c=='number'?[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255,1]:c}
 // Every Mesh emits the same two triangles per quad. Share their GPU indices.

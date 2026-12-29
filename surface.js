@@ -159,7 +159,7 @@ void main(){
    float crag=.44*abs(sin(x*19.+h*17.))+.21*abs(sin(x*57.-h*37.))+.35*scree;
    vec3 rock=mix(vec3(.19,.283,.395),vec3(.56,.63,.71),crag);
    
-   float snow=smoothstep(.068,.124,h+.092*(scree-.5)+.058*(crag-.56)+.022*sin(x*61.+h*48.));
+   float snow=smoothstep(.128,.232,h+.092*(scree-.5)+.058*(crag-.56)+.022*sin(x*61.+h*48.));
    vec3 alpine=mix(rock,vec3(.82,.913,1.)*(.74+.31*crag),snow*(1.-.72*climate.x*(1.-storm.y)));
    vec3 hill=mix(alpine,vec3(.072,.28,.23),climate.z);
    hill=mix(hill,vec3(.874,.485,.238),climate.y);
@@ -246,7 +246,7 @@ void main(){modelPos=pos;vec3 panel=pos;
 if(casting>.5){gl_Position=vec4((P.xz-driver.xz+lightSlope*(P.y-driver.y))/20.,0.,1.);return;}vec3 v=(P-eye)*cam;gl_Position=vec4(v.xy*lens,v.z*1.0002-.24002,v.z);}`,cameraGL+air+`
 in vec3 P,N,T,modelPos;in vec4 C;out vec4 result;
 uniform mat3 basis;uniform vec4 wheelFinish;uniform vec4 style68,dim68;uniform vec3 planeNormal;uniform float rockOrigin;uniform float flash68,rim68;uniform vec4 broken60;uniform vec4 dents;uniform float rotorHeat;uniform sampler2D localMap;uniform float useLocal;uniform sampler2D shadeMap;uniform float casting,shadePower,freeway;uniform vec2 lightSlope;uniform sampler2D probe;uniform float studio;uniform float vinyl,damage,mirror,dampRoad,mist,coat,tint;uniform vec2 viewport;uniform sampler2D reflections;
-uniform vec3 paint,driver;uniform float brake,boost,tm,tunnelLight,speed;uniform sampler2D tags62;uniform float slot62;uniform vec3 pave63;uniform sampler2D signs,windows,asphalt,leaves,granite;
+uniform mat3 beamFrame;uniform vec3 beamPower;uniform vec3 paint,driver;uniform float brake,boost,tm,tunnelLight,speed;uniform sampler2D tags62;uniform float slot62;uniform vec3 pave63;uniform sampler2D signs,windows,asphalt,leaves,granite;
 // A padded 4x4 atlas shares the existing granite texture unit (WebGL2 minimum 16).
 // Distance-based LOD avoids sampling a neighbouring padded cell at long range.
 vec3 worldMaterial69(float tile,vec2 coords,float dist69){
@@ -501,7 +501,17 @@ void main(){
  // Dielectric microfacet BRDF. Road roughness follows aggregate and water film.
  if(detail30>1.5&&dist<70.&&pave63.x<1.5){
   float film=clamp(.52*dampRoad+.48*puddle,0.,1.);
-  float rough=mix(.70+.16*noise,.37+.14*noise,film);
+  float rough=mix(.64+.21*noise,.26+.21*noise,film);
+  // Stagger repairs in world space. Worn tar is smoother than loose grit.
+  vec2 segment=stableRoad*vec2(.29,.18);
+  float pick=textureLod(grain,(floor(segment)+.5)/64.,0.).r;
+  vec2 cut=abs(fract(segment)-.5)+.042*(noise-.5);
+  float repairMask=(1.-smoothstep(.30,.34,max(cut.x,cut.y)))*smoothstep(.84,.94,pick);
+  float falloff=1.-smoothstep(20.,54.,dist);
+  float fissure=abs(fract(stableRoad.y*.107+.06*stableRoad.x+.085*stain+.016*noise)-.5);
+  float split=(1.-smoothstep(.0008,.008+fwidth(fissure),fissure))*smoothstep(.35,.64,stain);
+  col*=1.-falloff*(repairMask*.17+split*.40);
+  rough=max(.21,rough-.105*repairMask*falloff);
   vec2 tilt=(aggregate.gb-vec2(128./255.))*(.78-.38*film);
   vec3 micro=normalize(vec3(tilt.x,1.,tilt.y)+vec3(n.x,0.,n.z)*sign(n.y));
   vec3 halfway=normalize(view+sun+vec3(.00001));
@@ -536,22 +546,23 @@ void main(){
     float wheel=fract((uv.x*4.+pave63.y)/max(2.6,pave63.z));
     float tracks=smoothstep(.055,.17,min(abs(wheel-.26),abs(wheel-.74)));
     float powder=climate.x*storm.y*tracks*(.18+.28*stain);
+    col+=vec3(.83,.92,1.)*powder*smoothstep(.73,.91,noise)*light*(1.-sunShade)*(1.-dusk)*.44;
     col=mix(col,vec3(.54,.63,.73)*(.73+.36*noise)*(1.-.53*dusk),powder);
    }
    col*=1.-climate.z*.19*smoothstep(.35,.75,stain);
    float wheelPath=abs(abs(mod(uv.x*4.,pave63.z)-.5*pave63.z)-.88);
    float scuff=(1.-smoothstep(.08,.51,wheelPath))*(.11+.1*stain);
-   float cut=abs(mod(P.z+.015*noise,30.)-15.);
+   float cut=abs(mod(stableRoad.y+.015*noise,30.)-15.);
    float seam=1.-smoothstep(.016,.034+fwidth(P.z),cut);
    col*=1.-scuff-.29*seam*(1.-smoothstep(8.,47.,dist));
-   float poolLight=pow(.5+.5*cos(P.z*.2617994),3.)*exp(-.084*pow(abs(abs(uv.x*4.)-pave63.y+3.03),2.));
+   float poolLight=pow(.5+.5*cos(stableRoad.y*.2617994),3.)*exp(-.084*pow(abs(abs(uv.x*4.)-pave63.y+3.03),2.));
    col+=vec3(.22,.131,.058)*poolLight*(.24+dusk)*(.63+.5*noise);
    col*=1.-.37*(1.-dot(climate,vec4(1.)))*(1.-smoothstep(5.7,9.3,abs(mod(P.z+120.,360.)-316.)))*(1.-.72*dusk);
   }
   float trees=smoothstep(.48,.82,texture(grain,uv*.16).r);
   col*=1.-.25*trees*smoothstep(.28,.87,side)-.15*smoothstep(.2,.96,side)*(.5+.5*sin(uv.y*1.83));
   if(tokyo31>.0){
-   float band=sin(P.z*.47+sign(uv.x)*1.8);
+   float band=sin(stableRoad.y*.47+sign(uv.x)*1.8);
    vec3 neon=mix(vec3(.03,.29,.59),vec3(.65,.025,.31),.5+.5*band);
    col+=tokyo31*neon*smoothstep(.17,.94,side)*(.36+.64*dusk)*(.32+.64*dampRoad)*(.28+.72*noise)*abs(band);
   }
@@ -584,6 +595,11 @@ void main(){
   if(k==6&&abs(modelPos.x)<.69&&modelPos.z>1.84&&modelPos.z<2.03&&dist<24.){
    float ribs=.5+.5*cos(modelPos.x*286.);
    col*=.76+.24*ribs+.25*smoothstep(.67,.77,modelPos.y);
+  }
+  if(k==6&&dist<12.&&detail30>1.5&&abs(modelPos.x)>.43&&modelPos.z>1.6){
+   float prism=modelPos.x*305.+modelPos.y*18.;
+   float facets=cos(prism)*(1.-smoothstep(.65,3.,fwidth(prism)));
+   col*=.95+.05*facets;
   }
   if(k==7)col+=vec3(.23,.043,.013)*smoothstep(.25,.9,fract(abs(modelPos.x)*43.));
   if(k==7)col.gb+=vec2(.25,.09)*brake;
@@ -706,6 +722,11 @@ void main(){
     float glint=pow(max(0.,dot(face,normalize(view+sun))),mix(56.,9.,rough));
     vec3 stoneLight=vec3(.55,.63,.73)+vec3(1.,.75,.49)*max(0.,dot(face,sun))*(1.-sunShade*.85);
     vec3 mineral=bedrock*(.29+1.04*ore.r+.36*grit)*stoneLight+glint*(1.-rough)*.26*(1.-sunShade);
+    float vein=abs(fract(wall.y*.53+wall.x*.18+pat*.17+grit*.08)-.5);
+    float joint=(1.-smoothstep(.003,.032+fwidth(vein),vein))*smoothstep(.2,.65,pat);
+    float moss=smoothstep(.45,.71,grit*.6+pat*.4)*(1.-climate.y)*(1.-storm.y)*(.19+.35*dampRoad);
+    mineral=mix(mineral,mineral*vec3(.53,.85,.38),moss);
+    mineral*=1.-.39*joint*(1.-smoothstep(35.,95.,dist));
     bedrock=mix(mineral,bedrock,smoothstep(92.,155.,dist));
    }
    col=mix(col,bedrock*(.54+.67*pat),stone*.98*rockBlend);
@@ -817,7 +838,7 @@ void main(){
    reflected=mix(reflected,blur30,(1.-smoothstep(38.,68.,dist))*(.88-.30*pool));
    col*=1.-.07*pool*dampRoad;
  }
- float slick=clamp(dampRoad*(.11+.28*pow(f,1.25)+.36*pool),0.,.65);
+ float slick=clamp(dampRoad*(.08+.24*pow(f,1.25)+.39*pool),0.,.64);
  if(mirror<-.5){
   vec3 bright33=max(vec3(0.),reflected-.30);
   reflected+=bright33*(.26+.28*pool+.30*tokyo31*dusk);
@@ -845,6 +866,20 @@ void main(){
  }
  col*=1.-occ*fade*shadePower;
  }
+ // Evaluate the twin headlamp footprint on the visible geometry.
+ if(mirror<.5&&beamPower.x+beamPower.y>0.&&dist<72.&&(k==5||k==13||k==36||k==37||k==9||k==26||k==0||k==20)){
+  vec3 localLight=(P-driver)*beamFrame;
+  float z=localLight.z-1.95;
+  if(z>.0&&z<beamPower.z){
+   float width=.32+.19*z;
+   vec2 dx=(localLight.x+vec2(.78,-.78))/width;
+   vec2 lamps=clamp(1.-dx*dx,0.,1.);
+   float dy=(localLight.y-.64+.035*z)/(.22+.09*z);
+   float cutoff=1.-smoothstep(.31,.65,dy);
+   float amount=dot(lamps*lamps,beamPower.xy)*cutoff*max(0.,1.-dy*dy)*(1.-smoothstep(4.,beamPower.z,z));
+   col+=vec3(.75,.85,1.)*amount*(1.-clamp(col,0.,1.))*(k==9||k==26||k==36?.53:.20);
+  }
+ }
  float low=exp(-max(0.,P.y-driver.y)*.092);
  float haze=(.00135+.0038*climate.z+.00054*climate.y+.007*mist)*low*smoothstep(18.,122.,dist);
  float fog=1.-exp(-(.00174+.008*mist+haze)*dist-.000002*dist*dist);
@@ -852,6 +887,14 @@ void main(){
  vec3 airTone=mix(horizon(-view),vec3(.53,.59,.67)*(1.-.53*dusk),mist*.82);
  airTone=mix(airTone,vec3(.794,.874,.964)*(1.-.55*dusk),storm.y*.84);
  airTone=mix(airTone,vec3(.89,.578,.305)*(1.-.57*dusk),storm.z);
+ if(studio<.5&&detail30>.5&&dist>15.){
+  float twilight=smoothstep(.09,.29,dusk)*(1.-smoothstep(.46,.71,dusk));
+  float valley=clamp(climate.x+climate.z+mist,0.,1.)*(1.-tunnelLight);
+  float groundMist=valley*twilight*smoothstep(15.,120.,dist)*exp(-abs(P.y-driver.y)*.092);
+  float backlit=pow(max(0.,dot(-view,sun)),6.);
+  airTone=mix(airTone,vec3(1.,.702,.412),twilight*backlit*.57);
+  fog+=groundMist*.32*(1.-fog);
+ }
  fog=1.-(1.-fog)*exp(-dist*(storm.z*.009+storm.y*.0045));
  if(k!=6&&k!=7&&k!=11&&k!=18&&studio<.5)col*=1.-storm.x*vec3(.215,.151,.094);
  if(tokyo31>.0)airTone=mix(airTone,vec3(.39,.205,.44),tokyo31*(.32+.53*dusk)*(1.-storm.w));
@@ -891,6 +934,8 @@ void main(){
    }else{
      float sidewall=radius/wheelFinish.y;
      float bead=smoothstep(.83,.86,sidewall)*(1.-smoothstep(.89,.92,sidewall));
+     float ridge=(1.-smoothstep(.004,.012+fwidth(sidewall),abs(sidewall-.936)));
+     col+=vec3(.029,.030,.033)*ridge*(1.-.5*dusk);
      float stamp=1.-smoothstep(.09,.22+blur*.57,abs(a-1.8));
      col+=vec3(.19,.185,.17)*bead*stamp*(1.-.85*blur)*(1.-.6*dusk);
    }

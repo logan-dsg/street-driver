@@ -111,7 +111,25 @@ function coastHouse58(m,x,y,z,w,d,h,paint,kind=0){
    const p=z+sz*d*.25;
    coastFront58(m,x+w*.5+.018,yy,p,.90,1.18,panel);
    coastFront58(m,x+w*.5+.023,yy+.14,p,.47,.83,glass);
-   if(i===1&&kind===1)m.box(x+w*.5+.21,yy-.03,p,.48,.138,1.17,0x9f795d);
+   if(x>-34){
+    const face=x+w*.5;
+    coastFront58(m,face+.032,yy+.12,p,.048,.89,0xd9ccb8);
+    for(const side of [-1,1])coastFront58(m,face+.034,yy+.12,p+side*.42,.22,.98,panel);
+    if(i===1){
+     m.box(face+.22,yy-.052,p,.48,.136,1.48,0xd9bd92);
+     coastFront58(m,face+.462,yy,p,1.44,.32,0x364d4a);
+     for(const side of [-1,1])coastFront58(m,face+.23,yy,p+side*.71,.46,.32,0x344844,true);
+     m.box(face+.44,yy+.34,p,.08,.065,1.49,0x322e30);
+    }
+   }
+  }
+  if(x>-36){
+   for(const side of [-1,1]){
+    const xx=x+side*w*.30;
+    coastFront58(m,xx,yy,f-.024,.88,1.05,panel,true);
+    coastFront58(m,xx,yy+.09,f-.037,.54,.89,glass,true);
+    m.box(xx,yy-.03,f-.09,1.04,.11,.25,0xe8c599);
+   }
   }
   coastFront58(m,x,yy,f-.021,.84,1.17,panel,true);
   coastFront58(m,x,yy+.13,f-.026,.48,.86,glass,true);

@@ -104,10 +104,25 @@ function soundHit(k=1,rub=0){
  if(k>.45)burst(3710,.56*k,.11+.25*k,850);
  if(rub>1)burst(1870,min(.47,rub*.027),min(.68,.14+rub*.022),530)
 }
+let railNoise;
+function viaductSound(play,p){
+ let level=0;
+ if(play&&layout===1&&landscape()&&cfg.tour60){
+  const m=distanceBase+p.s,k=floor(m/120);
+  for(let j=k-1;j<=k+1;j++)if(railSite60(j)){
+   const t=railTravel60(time,j),range=hypot(m-j*120-60,max(0,abs(t)-trainHalf60));
+   const rolling=sqrt(max(0,1-(t/railRun60)**2));
+   level=max(level,(1-ease(range/95))*rolling*(.105+.035*cos(t*1.72)));
+  }
+ }
+ if(level>.002&&!railNoise)railNoise=hiss(218,.67,ambientBus54);
+ if(railNoise)volume(railNoise,level,.14)
+}
 function sound(){
  updateMusic59();
  if(!ac)return;
  let p=player,t=ac.currentTime,play=state==='play'&&!player.off62&&cfg.sound&&!document.hidden,c=spec(),ev=c.motor==='Электро';
+ viaductSound(play,p);
  volume(engineBus54,clamp((cfg.engineVol54??10)/10,0,1),.1);
  volume(ambientBus54,clamp((cfg.ambientVol54??10)/10,0,1),.1);
  volume(master,cfg.sound&&!document.hidden?.1025*(cfg.volume??10)*(cfg.cam===3?.76:1):0);

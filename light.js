@@ -56,13 +56,20 @@ void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,
 in vec2 uv;uniform sampler2D img;out vec4 frag;
 void main(){
  vec2 s=1./vec2(textureSize(img,0));vec3 sum=vec3(0.);
+ // Quarter-resolution local contrast rejects large bright panels and
+ // continuous snowfields. Compare highlights to a wider four-tap surround.
+ vec2 r=s*6.;
+ vec3 surround=.25*(texture(img,uv+r).rgb+texture(img,uv-r).rgb+
+   texture(img,uv+vec2(r.x,-r.y)).rgb+texture(img,uv+vec2(-r.x,r.y)).rgb);
+ float background=max(surround.r,max(surround.g,surround.b));
  for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){
  vec3 c=texture(img,uv+vec2(i,j)*s*1.35).rgb;
  float v=max(c.r,max(c.g,c.b));
  float chroma=v-min(c.r,min(c.g,c.b));
  float lamp=smoothstep(.69,.98,v)*smoothstep(.18,.62,chroma);
  float whiteHot=smoothstep(.87,1.,v);
- sum+=c*c*max(lamp*1.35,whiteHot*.76);
+ float isolation=smoothstep(.105,.56,v-background);
+ sum+=c*c*isolation*max(lamp*1.12,whiteHot*.83);
  }
  frag=vec4(sum/9.,1.);
 }`);

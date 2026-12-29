@@ -69,6 +69,16 @@ function highwayTile(j,k=null,type=0){
  let z=i*12;
  if(k===null)stretch(m,side*4.92,side*5.08,z,z+5,.022,0xe5e1d7);
  if(k===null&&side===1)stretch(m,-.083,.083,z,z+5,.024,0xffce77);
+ // Cast drain frames attached to the outer shoulder, between the
+ // painted edge and the rail. Included in the existing static tile.
+ if(i%3===1){
+  const X=side*9.69,Z=z+4.5;
+  m.box(X,.012,Z,.36,.023,1.32,0x282e33,36);
+  for(let bar=-3;bar<=3;bar++){
+   const t=Z+bar*.18;
+   m.q([X-.17,.026,t],[X-.17,.026,t+.051],[X+.17,.026,t+.051],[X+.17,.026,t],0x747d81,36)
+  }
+ }
  if(heritage){
   for(let l=0;l<4;l++){
    m.box(side*10.16,.17,z+l*3+1.5,.43,.34,3,0xe0cdb7,37);
@@ -283,7 +293,9 @@ function drawRoutes(){
  tile([0,0,landscape()?z70(z+distanceBase)-z70(distanceBase):z]);
  if(!reflectPass)for(let s of [-1,1])for(let i=0;i<5;i++){
   const by=z+24*i,absolute=by+distanceBase,city=!landscape()||zoneAt(z+distanceBase+60)===0;
-  if((i===0&&!mountainBridge82(absolute+60))||city&&(!landscape()||visualProp31(k+Math.round(distanceBase/120),24*i,s,visualWeights31(absolute)[0])))
+  const at=z+distanceBase+60;
+  if(landscape()&&(mountainBridge82(at)||(cfg.tour60&&!varzob82(at)&&[3,5].includes(city60(at)))))continue;
+  if(i===0||city&&(!landscape()||visualProp31(k+Math.round(distanceBase/120),24*i,s,visualWeights31(absolute)[0])))
    streetLights.push(road(by,(half63(by)-3.03)*s,9.54))
  }
  }

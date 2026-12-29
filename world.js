@@ -128,6 +128,16 @@ function tower(m,x,z,w,l,h,y=-9,far=false){
  };
  floorBlock(a,b,0,h);
  if(far)return;
+ // Upper-storey bays on near residential towers. The canopy already
+ // projects further than the balconies.
+ if(h>19&&w>9&&l>10&&abs(x)>w*.5+13&&Math.floor(abs(z))%3===0){
+  const side=x>0?-1:1;
+  for(let level=8;level<min(h-2,29);level+=4.1){
+   m.box(side*(a+.35),level,0,.80,.18,l*.68,0xa2a4a3);
+   m.box(side*(a+.71),level+.57,0,.064,.99,l*.68,0x364654);
+   m.box(side*(a+.71),level+1.1,0,.086,.07,l*.69,0xabaeb1);
+  }
+ }
  // Recessed ground floor with a wrapped canopy and facade ribs.
  if(h>10){
   m.box(0,4.54,0,w+1.6,.49,l+1.6,0x33374b);

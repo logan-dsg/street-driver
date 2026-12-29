@@ -84,11 +84,18 @@ void main(){
  col+=vec3(.57,.73,.95)*(.04+.12*fres)*sky;
  col+=vec3(1.,.71,.42)*(.05+.11*max(0.,N.y))*lamps;
  if(k==1)col+=vec3(.7,.8,.98)*(.065+.29*sky+.19*pow(abs(r.y),9.))*(1.-night*.48);
- if(k==5)col=mix(col,vec3(.58,.73,.92),.1+.14*sky)+.028*sin(1130.*(p.x+p.y));
+ if(k==5){
+  // Fade fine brushing when the projected period drops below two pixels.
+  float grainPhase=1130.*(p.x+p.y);
+  float brushed=.028*sin(grainPhase)*(1.-smoothstep(1.,3.14,fwidth(grainPhase)));
+  col=mix(col,vec3(.58,.73,.92),.1+.14*sky)+brushed;
+ }
  if(k==0){
   vec2 leatherUV=(p.xy+p.z*vec2(.87,-.23))*58.;
   float pore=texture(grain,leatherUV).r;
-  col*=.82+.32*pore;
+  float seam=abs(p.y+.286+.013*abs(p.x));
+  float groove=(1.-smoothstep(.001,.004+fwidth(p.y),seam))*smoothstep(.54,.57,p.x);
+  col*=(.82+.32*pore)*(1.-.36*groove);
   col+=vec3(.17,.21,.29)*pow(fres,1.35)*(.6+.4*pore);
   float bounce=exp(-abs(p.y+.323)*37.)*smoothstep(.12,.39,abs(p.x));
   col+=vec3(.023,.099,.162)*bounce*(.56+night);

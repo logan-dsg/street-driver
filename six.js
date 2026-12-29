@@ -267,7 +267,21 @@ function makeTrain60(m){
   m.box(0,2.89,z,2.53,.27,12.7,0x626e7d);
   m.box(0,1.87,z,2.89,1.01,12.95,0x243747);
   m.box(0,1.12,z,2.91,.17,13.44,0xe0653a);
-  for(let i=-3;i<=3;i++)m.box(0,1.92,z+i*1.74,2.906,.64,1.39,0xffd49c,6);
+  for(let i=-3;i<=3;i++)m.box(0,1.92,z+i*1.74,2.906,.64,1.39,(i+j+4)%3?0x577382:0xc3aa83,(i+j+4)%3?0:6);
+  // Window dividers, doors and roof cooling packs share the train VAO.
+  for(const side of [-1,1]){
+   for(let i=-3;i<=3;i++){
+    const x=side*1.464,t=z+i*1.74;
+    m.q([x,1.59,t-.032],[x,2.25,t-.032],[x,2.25,t+.032],[x,1.59,t+.032],0x344352);
+   }
+   for(const end of [-1,1]){
+    const t=z+end*6.04;
+    m.box(side*1.45,1.5,t,.069,2.11,.91,0x687780);
+    m.box(side*1.49,1.92,t,.04,.66,.62,0x223646)
+   }
+   m.box(0,3.12,z+side*3.55,1.76,.26,2.4,0x46515c);
+  }
+  if(j<3)m.box(0,1.31,z+7,2.14,1.92,.49,0x222b32);
   for(const bogie of [-4.5,4.5]){
    m.box(0,.25,z+bogie,1.58,.49,1.32,0x292f36);
    for(const d of [-1,1])m.box(d*railGauge60,.19,z+bogie,.31,.38,1.06,0x25272d);
@@ -305,6 +319,15 @@ function transport60(){
     const basis=rot(PI/2+angle(z));
     const run=railTravel60(time,j);
     railDeck60(center,basis);
+    if(!reflectPass&&abs(z-player.s)<100){
+     // Contact shadows stay on the deck and follow the road gradient.
+     const shade=add(center,trans(basis,[0,railTop60+.012,run]));
+     fx.plane(shade,mul(basis.slice(0,3),1.53),mul(basis.slice(6,9),trainHalf60),0x101622,.68,14);
+     for(let step=-3;step<=3;step+=3){
+      const t=z+step,w=half63(t);
+      fx.quad(road(t,-w,.046),road(t,w,.046),road(t+3,w,.046),road(t+3,-w,.046),0x111824,step===0?.31:.14,14);
+     }
+    }
     rail60(add(center,trans(basis,[0,railTop60,run])),basis)
    }
   }

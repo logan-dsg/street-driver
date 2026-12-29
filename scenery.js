@@ -1246,18 +1246,33 @@ function composeScenery56(m,k){
 }
 // Angular, uneven solid rock; vertices are shared between rings, so there are
 // no holes / floating planar props. The existing granite shader textures it.
+// Base, shoulder, crown, ridge height and shear. All rings share
+// angular samples so a fissure follows the same seam through the rock.
+const rockCuts=[
+ [1,.87,.58,.79,.04],[.93,.63,.18,.87,.16],[.96,.96,.29,.66,-.06],
+ [1,.69,.62,.91,-.12],[.83,.94,.42,.83,.08],[.98,.82,.22,.94,-.17]
+];
 function stone67(m,x,y,z,rx,rz,h,key,mat=20,tone=0x8a8071){
- const count=6,phase=hashBeauty56(key,11)*TAU,point=(i,j)=>{
-  const n=wrap(i,count),a=n*TAU/count+phase,g=.83+.22*hashBeauty56(key,n+3),v=[1,.78,.36][j];
-  return [x+rx*cos(a)*g*v+.13*rx*sin(j*.9+phase),y+h*([0,.52,.93][j]+(j===0?0:.15*(hashBeauty56(key,n+19)-.55))),z+rz*sin(a)*g*v];
- };
+ const cut=rockCuts[wrap(Math.floor(key),6)],count=7,phase=hashBeauty56(key,11)*TAU;
+ const rings=[];
+ for(let i=0;i<count;i++){
+  const a=i*TAU/count+phase;
+  const joint=i===wrap(Math.floor(key),count)?.68:1;
+  const rough=.86+.08*sin(3*a)+.055*cos(5*a+phase)+.05*hashBeauty56(key,i+3);
+  for(let j=0;j<3;j++){
+   const r=rough*cut[j]*(j?joint:1);
+   const rise=j===0?0:(j===1?.42:cut[3])+.10*sin(2*a+phase)+.06*(hashBeauty56(key,i+19)-.5);
+   rings.push([x+rx*(cos(a)*r+cut[4]*j*.5),y+h*rise,z+rz*sin(a)*r]);
+  }
+ }
+ const point=(i,j)=>rings[(i%count)*3+j];
  for(let j=0;j<2;j++)for(let i=0;i<count;i++){
   const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);
   const shade=.87+hashBeauty56(key,i+j*9)*.20,C=color(tone);
   m.q(a,b,c,d,[C[0]*shade,C[1]*shade,C[2]*shade,1],mat);
  }
  for(let i=0;i<count;i++){
-  let a=point(i,2),b=point(i+1,2),c=[x+.13*rx,y+h,z+rz*.09];
+  let a=point(i,2),b=point(i+1,2),c=[x+cut[4]*rx,y+h,z+rz*.06];
   m.q(a,b,c,c,tone,mat)
  }
 }
