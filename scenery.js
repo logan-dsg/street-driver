@@ -170,12 +170,12 @@ function palm56(m,x,z,h){
  frustum56(m,x,-.41,z,h*.025,h*.013,h*.73,0xffffff,6,53,lean*.73);
  forestCards67(m,x,z,h*1.04,Math.min(h*.277,Math.max(.90,abs(x)-10.7)),41,-.41,lean)
 }
-function riverPoplar(m,k,z,x,h){
+function riverPoplar(m,k,z,x,h,radius=.25){
  const y=vergeGround53(k,z,1,x,.14);
  if(y===null)return;
  
  for(let j=0;j<3;j++){
-  const angle=j*PI/3+z,u=h*.25*cos(angle),v=h*.25*sin(angle);
+  const angle=j*PI/3+z,u=h*radius*cos(angle),v=h*radius*sin(angle);
   m.q([x-u,y,z-v],[x+u,y,z+v],[x+u,y+h,z+v],[x-u,y+h,z-v],j===1?0xfff2da:0xd4edc8,35,[0,1,1,0])
  }
 }
@@ -1165,10 +1165,25 @@ function composeScenery56(m,k){
     for(let j=0;j<3;j++){
      const z=z0+j*17.5,x=14.7+j*.78,h=3.3+j*.57,w=5.1+j*.34;
      const c=green?[0xc5a68a,0x99684e,0xc1a278][j]:[0xba796e,0xad514d,0xa76b53][j];
-     B(d*x,h*.35,z,w,h,10.4,c);
-     m.q([x-w*.63,h,z-5.65],[x,h+1.95,z-5.65],[x,h+1.95,z+5.65],[x-w*.63,h,z+5.65],green?0x6b5048:0xeaf1f5);
-     m.q([x,h+1.95,z-5.65],[x+w*.63,h,z-5.65],[x+w*.63,h,z+5.65],[x,h+1.95,z+5.65],green?0x634944:0xdce7ed);
-     face(d,x-w*.52,.64,z,5.8,1.04,0xdca66c);
+     const ground=vergeGround53(k,z,1,x,w*.5);
+     if(ground===null||mountainBridge82(absolute)||wrap(k,5)===2)continue;
+     const base=ground-.55,top=ground+h,ridge=top+1.75,edge=x-w*.5;
+     B(x,(base+top)*.5,z,w,top-base,10.4,c);
+     B(x,ground+.14,z,w+.14,.55,10.53,0x74675d);
+     for(const side of [-1,1]){
+      const end=z+side*5.2,eave=x+side*w*.59;
+      m.q([x-w*.5,top,end],[x+w*.5,top,end],[x,ridge,end],[x,ridge,end],c);
+      m.q([eave,top-.1,z-5.65],[x,ridge,z-5.65],[x,ridge,z+5.65],[eave,top-.1,z+5.65],green?(side<0?0x65463a:0x88604a):0xeaf1f5);
+      B(eave,top-.15,z,.12,.19,11.33,0x513e35);
+      const win=z+side*3;
+      B(edge,ground+1.72,win,.18,1.58,2.18,0x725344);
+      B(edge-.1,ground+1.72,win,.06,1.35,1.92,0x405663);
+      B(edge-.14,ground+1.72,win,.05,1.39,.09,0xe5d7be);
+      B(edge-.13,ground+.94,win,.36,.12,2.26,0xd5c2aa);
+     }
+     B(edge,ground+1.17,z,.23,2.37,1.36,0x553a2e);
+     B(edge-.38,ground+2.5,z,1.02,.16,1.93,0x66483a);
+     B(x+.87,top+1.29,z+3.1,.53,2.21,.64,0x846853);
     }
    }
   }
@@ -1328,7 +1343,7 @@ function cuttingSlab67(m,k,z,x,rx,rz,relief,key){
   const spread=[1,.88,.69][level],b=.78+.38*hashBeauty56(key,wrap(i,7)+9);
   const X=x+rx*cos(a)*spread*b+(level?rx*.10:0),Z=z+rz*sin(a)*spread*b;
   const base=terrainSample67(k*120+Z,-1,X);
-  const rise=[-.75,relief*.35,relief*.91][level]+(level?.22*relief*hashBeauty56(key,wrap(i,7)+13):0);
+  const rise=[-2.1,relief*.35,relief*.91][level]+(level?.22*relief*hashBeauty56(key,wrap(i,7)+13):0);
   return [-X,base+rise,Z]
  };
  const tint=[0x9d8d7c,0xa69a87,0x898982][wrap(key,3)];
@@ -1362,7 +1377,7 @@ function worldPass67(m,k,bridge){
  for(let j=0;j<8;j++){
   const z=8+j*14.6+hashBeauty56(k,j)*2.2;
   for(let row=0;row<2;row++){
-   const n=key+j*11+row,x=16.5+row*12.6+hashBeauty56(n,2)*3.1,rx=2.65+hashBeauty56(n,5)*1.58,rz=3.3+hashBeauty56(n,7)*2.58;
+   const n=key+j*11+row,x=16.5+row*12.6+hashBeauty56(n,2)*3.1,rx=2.65+hashBeauty56(n,5)*1.58,rz=min((z-1)/1.16,(119-z)/1.16,7.8+hashBeauty56(n,7)*3.6);
    if(cafeTile67(k)&&z>19&&z<89&&x<29)continue;
    cuttingSlab67(m,k,z,x,rx,rz,1.25+hashBeauty56(n,9)*1.8,n);
   }
@@ -1386,6 +1401,19 @@ function worldPass67(m,k,bridge){
     const Z=z+.9+q*.59,W=sz*(1.3+.28*q),X=x+(.22-q*.07),Y=y+.014;
     m.q([max(r.a+.2,X-W),Y,Z],[X-W*.32,Y,Z-.35],[min(r.b-.2,X+W),Y,Z+.42],[X+W*.45,Y,Z+.19],0xa8d2cc,13);
    }
+  }
+ }
+ // Leave the wire corridor clear and keep groups off bridge approaches.
+ if(!bridge&&wrap(k,5)!==2&&varzob82(z0+60)){
+  for(let j=0;j<7;j++){
+   const z=9+15.8*j+hashBeauty56(key,j)*5,bank=riverBanks82(z0+z);
+   if(!bank||bank.lake>.01||bank.fade<.9)continue;
+   const x=17.45+hashBeauty56(key,j+17)*1.1;
+   const village=wrap(k,3)===1&&abs(z-(48.5+k%3*7))<28;
+   if(village||bank.a<x+1.8||hashBeauty56(key,j+35)<.23)continue;
+   const h=16+hashBeauty56(key,j+70)*5;
+   // Thin crowns stay clear of the power line.
+   riverPoplar(m,k,z,x,h,.139);
   }
  }
  // Mixed riparian stands: broadleaf understory, dense irregular poplar

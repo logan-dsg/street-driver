@@ -160,6 +160,11 @@ function sunDirection(dusk){return unit([.51+solarSweep(),.54-.99*dusk,.973])}
 function solarSweep(){
  return (cfg.day===0?.64*sin(time/36):cfg.day===4?.64*sin(hour63(duo?.live?duo.clock:time)*TAU/24):0)-.30*visualFrameAt31()[3]
 }
+// Only the longitudinal coordinate is rebased. Keep noise coordinates
+// small, with a full repeat at every integer texture coordinate.
+function cloudPhase(base,seconds){
+ return (base*.00082+seconds*.001)%1
+}
 function traceSun(pose,dusk){
  const c=solarCache,enabled=layout===1&&!inStudio&&cfg.beams&&cfg.quality>=2&&perfManager.level<3&&dusk<.57&&indoor<.98;
  const strength=enabled?(1-ease((clamp(dusk,.26,.67)-.26)/.41))*(1-.67*wx.rain)*(1-.73*wx.snow)*(1-indoor):0;
@@ -189,8 +194,11 @@ function traceSun(pose,dusk){
   }finally{sunTarget.end()}
  }
  solarCache.power=c.valid&&strength>.005?strength:0;
+ const seconds=duo?.live?duo.clock:clock;
+ const phase=cloudPhase(layout===1?(landscape()?z70(distanceBase):distanceBase):0,seconds);
  for(const p of [sky,main]){
   gl.useProgram(p.p);
+  gl.uniform2f(p.u.windPhase,(seconds*.004)%1,phase);
   gl.uniform1i(p.u.sunMap,14);
   gl.uniform1f(p.u.solarPower,solarCache.power);
   if(solarCache.power>.005){gl.uniform3fv(p.u.sunAnchor,c.anchor);gl.uniformMatrix3fv(p.u.sunAxes,false,c.axes)}

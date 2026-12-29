@@ -23,10 +23,17 @@ uniform mat3 sunAxes;uniform vec3 sunAnchor;uniform float solarPower;
 float shadowCompare(vec2 uv,float depth,float bias){
  return smoothstep(bias,bias+.0012,depth-textureLod(sunMap,uv,0.).r);
 }
+// Project both the road and scattering volume along the same light ray.
+// A single lookup per shaft, outside the integration loop.
+uniform vec2 windPhase;
+float cloudCover(vec3 point){
+ vec2 projected=point.xz-sun.xz*(point.y/max(.22,sun.y));
+ return smoothstep(.28,.73,textureLod(grain,projected*.00082+windPhase,0.).r);
+}
 float blocked(vec3 p){
  vec2 q=p.xy/vec2(110.,68.);
- float fade=1.-smoothstep(.43,.5,max(abs(q.x),abs(q.y)));
- return shadowCompare(q+.5,.5-p.z/310.,.00135)*fade;
+
+ return shadowCompare(q+.5,.5-p.z/310.,.00135);
 }
 float surfaceShadow(vec3 p,vec3 n){
  vec2 q=p.xy/vec2(110.,68.);float depth=.5-p.z/310.;
@@ -45,25 +52,36 @@ vec3 rays(vec3 rd,float distanceToHit){
  float mu=dot(rd,sun);
  if(solarPower<=0.||mu<.50||distanceToHit<3.)return vec3(0.);
  vec3 start=(eye-sunAnchor)*sunAxes,delta=rd*sunAxes;
- float reach=min(distanceToHit,88.);
+ // Stop at the cached frustum edge instead of sampling clamped depth.
+ vec2 extent=(vec2(54.8,33.8)-abs(start.xy))/max(abs(delta.xy),vec2(.0001));
+ float reach=min(min(distanceToHit,88.),min(extent.x,extent.y));
+ if(reach<=0.)return vec3(0.);
  // Bounded, stable sub-step jitter; cloud/terrain shadow boundaries
  // separate narrow illuminated volumes instead of drawing camera sprites.
  float jitter=.18+.64*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- int steps=detail30>2.5?12:6;
- float spacing=reach/float(steps),sum=0.;
+ int budget=detail30>2.5?12:6;
+ int steps=reach<24.?budget/2:budget;
+ float spacing=reach/float(steps),sum=0.,mass=0.;
  for(int i=0;i<12;i++){
   if(i>=steps)break;
   float t=(float(i)+jitter)*spacing;
   vec3 lp=start+t*delta;
-  float edge=1.-smoothstep(.37,.52,max(abs(lp.x/110.),abs(lp.y/68.)));
-  float visibility=mix(.30,1.-blocked(lp),edge);
+  float edge=1.-smoothstep(.36,.5,max(abs(lp.x/110.),abs(lp.y/68.)));
+  float visibility=1.-blocked(lp);
   float altitude=max(0.,eye.y-sunAnchor.y+t*rd.y);
-  sum+=visibility*exp(-.073*altitude-.010*t);
+  float weight=edge*exp(-.073*altitude-.010*t);
+  mass+=weight;
+  sum+=visibility*weight;
  }
  // Forward-scattering phase, concentrated toward the sun, plus a low
  // broad lobe. Transmission is exponential and bounded at any step count.
  float phase=.18*smoothstep(.50,.93,mu)+.82*pow(clamp(mu,0.,1.),9.);
- return vec3(1.,.786,.535)*solarPower*phase*(1.-.55*climate.y)*(1.+.42*climate.z)*(1.-exp(-sum*spacing*(.019+.014*storm.w+.023*climate.z)));
+ // Reduce the uniform veil in open sky. The lit gaps retain their
+ // warmth while dense canopy and cloud banks absorb scattered light.
+ float visible=sum/max(.001,mass);
+ float transmission=1.-.53*cloudCover(eye+rd*(reach*.39));
+ float shafts=mix(.45,1.12,smoothstep(.52,.97,mu))*(.58+.42*visible);
+ return vec3(1.,.775,.49)*transmission*shafts*solarPower*phase*(1.-.55*climate.y)*(1.+.42*climate.z)*(1.-exp(-sum*spacing*(.019+.014*storm.w+.023*climate.z)));
 }
 vec3 horizon(vec3 rd){
  float warmth=pow(max(0.,dot(rd,sun)),5.);
@@ -142,7 +160,7 @@ void main(){
    vec3 rock=mix(vec3(.19,.283,.395),vec3(.56,.63,.71),crag);
    
    float snow=smoothstep(.068,.124,h+.092*(scree-.5)+.058*(crag-.56)+.022*sin(x*61.+h*48.));
-   vec3 alpine=mix(rock,vec3(.82,.913,1.)*(.74+.31*crag),snow);
+   vec3 alpine=mix(rock,vec3(.82,.913,1.)*(.74+.31*crag),snow*(1.-.72*climate.x*(1.-storm.y)));
    vec3 hill=mix(alpine,vec3(.072,.28,.23),climate.z);
    hill=mix(hill,vec3(.874,.485,.238),climate.y);
    col=mix(col,mix(horizon(r),hill*(1.-.47*dusk),.41+.19*j),(1.-smoothstep(high-.006,high+.004,h))*smoothstep(0.,.19,climate.x+climate.y+climate.z));
@@ -180,7 +198,7 @@ void main(){
    col+=vec3(.67,.81,1.)*pointLight*(1.-smoothstep(.02,.18,length(fract(skyCell)-.5)))*smoothstep(.65,1.,dusk)*(1.-bank)*smoothstep(.02,.19,h);
   }
  }
- col+=rays(r,76.)*(1.-.76*col);
+ col+=rays(r,88.)*(1.-.76*col);
  col=max(col,vec3(0.));
  col-=.36*max(col-.91,0.)*smoothstep(.018,.074,s);
  if(solar60.z>.001)col+=solar60.z*vec3(.09,.74,.58)*exp(-abs(h-.38-.079*sin(a*40.+skyTime*.25))*10.)*(.65+.32*cos(a*280.))*dusk;
@@ -407,6 +425,13 @@ void main(){
     float viewBlend=smoothstep(.15,.48,insideRay.z)*(1.-smoothstep(12.,16.,dist));
     col=mix(col,glazing,viewBlend);
    }
+  }
+  // Compress bright paint as a single colour before bloom. Independent
+  // channel clipping otherwise shifts orange paint towards yellow.
+  if(k==1&&studio<.5){
+   float peak=max(col.r,max(col.g,col.b));
+   float excess=max(peak-.56,0.);
+   col*=1.-(1.-dusk)*excess*excess/((excess+.40)*max(.001,peak));
   }
   if(k==1||k==2){vec3 hot=max(col-.78,vec3(0.));col-=hot*hot/(hot+.23);}
  }else if(k==4){
@@ -838,7 +863,10 @@ void main(){
  if(k==1)col=mix(col,vec3(.86,.91,.97)*lit,broken60.z*smoothstep(.31,.89,n.y));
  if(k==2&&dents.x>.52){vec2 v=modelPos.xy-vec2(.24,.93);float crack=abs(sin(atan(v.y,v.x)*7.+length(v)*9.));col+=vec3(.4)*step(crack,.036);}
  if(k==6&&modelPos.z>1.5&&broken60.w*modelPos.x>.18)col*=.06;
- if(studio<.5&&k!=6&&k!=7&&k!=11&&k!=18&&k!=38)col*=1.-.19*(1.-dusk)*(1.-tunnelLight)*smoothstep(.39,.62,texture(grain,P.xz*.00082+vec2(tm*.004,tm*.001)).r);
+ if(studio<.5&&k!=6&&k!=7&&k!=11&&k!=18&&k!=38){
+  float cover=solarPower>0.?cloudCover(P):smoothstep(.39,.62,texture(grain,P.xz*.00082+windPhase).r);
+  col-=col*mix(vec3(.19),vec3(.26,.20,.12),solarPower)*(1.-dusk)*(1.-tunnelLight)*cover;
+ }
  // Wheel-local polar coordinates rotate with the mesh, including reverse.
  // Approximate angular exposure analytically, without sampling the road or body.
  if(wheelFinish.x>0. && modelPos.x>.012){
